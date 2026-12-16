@@ -26480,4 +26480,19 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
 })();
 
 </script>
+<style id="bm-sec85">
+/* SECTION 85: 폰 화면에서 상단 바가 화면 밖으로 밀려 전체가 옆으로 쏠리던 문제 (로그인 배지·클라우드 상태가 길어질 때) */
+@media (max-width:640px){
+  header>div:not(.brand){min-width:0;flex:1 1 auto;justify-content:flex-end;gap:8px!important;overflow:hidden}
+  #topmeta{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.bm-pregame #topmeta{display:none!important}
+  #bmAuthHeaderBadge{min-width:0;flex:0 1 auto;gap:4px!important;padding:4px 8px!important}
+  #bmAuthHeaderUser{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #bmCloudBadge{max-width:14px;overflow:hidden;white-space:nowrap;flex:none}
+  #bmAuthHeaderBadge>button{display:none!important}
+  #bmThemeModeBtn,header>div>button{flex:none}
+  html,body{overflow-x:clip}
+}
+
+</style>
 </body></html>
