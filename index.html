@@ -5072,7 +5072,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
         if((cnt[t.id]||0)>=4||bmOrgCount(t)>=(Number(window.BM_ORG_LIMIT)||68))continue;
         if(round===0&&Math.random()>chance(t))continue;
         const minOvr=base(t)-round*5-(S.month===3?4:0);
-        const cands=S.fa.filter(p=>p.overall>=minOvr).sort((x,y)=>y.overall-x.overall);
+        const fitB=p=>(typeof window.bmAIFitBonus==='function'?window.bmAIFitBonus(t,p):0);const cands=S.fa.filter(p=>p.overall>=minOvr).map(p=>({p,k:p.overall+fitB(p)})).sort((x,y)=>y.k-x.k).map(x=>x.p);
         const paidNow=Number(t.bmSalaryPaidYear)===Number(S.year);
         const pick1=cands.find(p=>{
           const years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p):Math.min(maxContractYears(p.age),3)),salary=Math.min(40,(faSalary(p.age,p.overall,p)*(1+Math.random()*0.12))),bonus=Math.round((p.marquee?rand(1,3):rand(0,1))*10)/10;
@@ -24711,7 +24711,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
     if(!a||typeof a!=='object'){
       a={};
       var main=p.pos==='지명타자'?(POS.indexOf(p.dhPosition)>=0?p.dhPosition:'1루수'):p.pos;
-      if(POS.indexOf(main)<0)main='1루수';
+      if(POS.indexOf(main)<0){var sp0=num(p.speed,60);main=p.pos==='외야수'?(sp0>=72?'중견수':(Math.random()<0.5?'좌익수':'우익수')):p.pos==='내야수'?(sp0>=70?'유격수':['2루수','3루수','1루수'][Math.floor(Math.random()*3)]):'1루수';}
       var def=num(p.defense,65),spd=num(p.speed,60);
       var mApt=p.pos==='지명타자'?clamp(48+(def-40)*0.4+rr(-4,4),35,66):clamp(80+(def-65)*0.45+rr(-3,3),68,97);
       a[main]=Math.round(mApt);
@@ -24985,11 +24985,11 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   }
 
   /* ---------- 4) 화면: 선수단 카드 · 지정 모달 · 선수 상세 ---------- */
-  var GK={'상':'H','중':'M','하':'L'};
+  var GK={'상':'H','중':'M','하':'L','?':'Q'};
   function isConf(p,pos){ensureApt(p);return !!(p.posAptConf&&p.posAptConf[pos]);}
-  function shownGrade(p,pos){ensureApt(p);return isConf(p,pos)?grade(apt(p,pos)):grade(apt(p,pos)+num(p.posAptNoise&&p.posAptNoise[pos]));}
+  function shownGrade(p,pos){ensureApt(p);if(window.bmAptHiddenFor&&window.bmAptHiddenFor(p,pos))return '?';return isConf(p,pos)?grade(apt(p,pos)):grade(apt(p,pos)+num(p.posAptNoise&&p.posAptNoise[pos]));}
   window.bmAptShown=function(p,pos){return {grade:shownGrade(p,pos),confirmed:isConf(p,pos)};};
-  function tagP(p,pos){var g=shownGrade(p,pos),c=isConf(p,pos);return '<span class="bm-apt g'+GK[g]+(c?'':' est')+'" title="'+(c?pos+' 적성 확정':pos+' 적성 추정 — 이 포지션에서 한 시즌(수비 '+FULL_INN+'이닝)을 뛰면 확정')+'">'+g+'</span>';}
+  function tagP(p,pos){var g=shownGrade(p,pos),c=isConf(p,pos);return '<span class="bm-apt g'+GK[g]+(c||g==='?'?'':' est')+'" title="'+(g==='?'?pos+' 적성 미확인 — 스카우팅(정밀 수비 평가)이나 KBO 한 시즌 출전으로 드러남':c?pos+' 적성 확정':pos+' 적성 추정 — 이 포지션에서 한 시즌(수비 '+FULL_INN+'이닝)을 뛰면 확정')+'">'+g+'</span>';}
   function tagV(v){var g=grade(v);return '<span class="bm-apt g'+GK[g]+' est">'+g+'</span>';}
   var LEGEND='<span class="bm-apt-legend"><span class="bm-apt gM">중</span> 확정 · <span class="bm-apt gM est">중</span> 추정(한 시즌 수비 '+FULL_INN+'이닝을 뛰면 확정)</span>';
   function cardHTML(){
@@ -25274,7 +25274,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
     var resAsk=perfAAV(p,pf.war)*ageF(age==null?p.age:age)*awardF(p)*mf;
     var ask=pf.rel*resAsk+(1-pf.rel)*ovrAsk;
     if(isRel(p))ask=Math.min(ask,15);
-    return clamp(r1(ask),0.8,window.bmAskCeil?window.bmAskCeil():45);
+    if(typeof window.bmUtilityAskMult==='function')ask*=window.bmUtilityAskMult(p);return clamp(r1(ask),0.8,window.bmAskCeil?window.bmAskCeil():45);
   }
 
   /* ---------- 시장 수급: 부족 포지션은 비싸게, 넘치는 포지션은 조금 싸게 ---------- */
@@ -25708,6 +25708,7 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
     var p=null;(S.teams||[]).some(function(t){p=(t.players||[]).find(function(x){return String(x.id)===String(id);});return !!p;});
     if(!p)p=(S.fa||[]).find(function(x){return String(x.id)===String(id);});
     if(!p)p=(S.releasedMarket||[]).find(function(x){return String(x.id)===String(id)&&x.marketStatus==='available';});
+    if(!p)p=(S.prospects||[]).find(function(x){return String(x.id)===String(id);});
     return p;
   }
   function unconfirmed(p){if(!isHitter(p))return 0;if(window.bmEnsurePosApt)window.bmEnsurePosApt(p);var c=p.posAptConf||{};return POS.filter(function(x){return !c[x];}).length;}
@@ -26495,4 +26496,233 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
 }
 
 </style>
+<script>
+/* ===== SECTION 86: 포지션 적성 — 영입 판단 · 로스터 구성 압박 =====
+   (1) 영입 판단: FA·방출 시장·트레이드 목록에 "우리 팀 어느 자리에 맞는지" 표시 (주전감 / 경쟁 / 백업 보강)
+       - 플레이어에게는 보이는 적성(추정·확정)으로만 판단한다. 숨은 적성은 스카우팅으로 드러난다.
+   (2) 신인(드래프트)·KBO 첫 시즌 외국인: 주 포지션 외 적성은 '?' (스카우팅하거나 KBO에서 한 시즌을 뛰면 드러남)
+   (3) 로스터 구성 압박: 포수 2명 · 유격수/중견수 백업 점검 → 선수단·FA 화면에 경고
+       여러 자리를 맡을 수 있는 유틸리티 선수는 FA 요구 연봉·트레이드 가치가 조금 높다
+       AI 구단도 FA 영입 때 빈자리·백업을 고려한다 */
+(function(){
+  if(window.__bmSec86)return;window.__bmSec86=1;
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수'];
+  var SHORT={'포수':'포수','1루수':'1루','2루수':'2루','3루수':'3루','유격수':'유격','좌익수':'좌익','중견수':'중견','우익수':'우익','지명타자':'지명'};
+  function isPit(p){return /투수|선발|계투|셋업|마무리|구원|릴리프|불펜/.test(String(p&&p.pos||''));}
+  function isHitter(p){return !!p&&!isPit(p)&&typeof p.pos==='string';}
+  function ensure(p){return window.bmEnsurePosApt?window.bmEnsurePosApt(p):null;}
+  function trueApt(p,pos){var a=ensure(p);return a?num(a[pos],0):0;}
+  function pen(a){return window.bmAptPenalty?window.bmAptPenalty(a):0;}
+  function conf(p,pos){ensure(p);return !!(p.posAptConf&&p.posAptConf[pos]);}
+
+  /* ---------- (2) 숨은 적성 ---------- */
+  function kboPlayed(p){
+    var s=p&&p.stats;if(!s)return false;
+    if(s.priorSeason&&num(s.priorSeason.pa)>0)return true;
+    var by=s.seasonByYear;if(by&&typeof by==='object')for(var y in by){if(by[y]&&num(by[y].pa)>0&&!by[y].__synthetic)return true;}
+    if(s.season&&num(s.season.pa)>=150)return true;
+    return false;
+  }
+  function inProspects(p){return typeof S!=='undefined'&&S&&Array.isArray(S.prospects)&&S.prospects.indexOf(p)>=0;}
+  var GROUP={'내야수':['1루수','2루수','3루수','유격수'],'외야수':['좌익수','중견수','우익수']};
+  function hiddenFor(p,pos){
+    if(!isHitter(p)||pos===p.pos||conf(p,pos))return false;
+    if(GROUP[p.pos]&&GROUP[p.pos].indexOf(pos)>=0)return false;   /* 드래프트 후보 '내야수/외야수'는 그 범위 안 포지션은 추정치 공개 */
+    if(p.posAptScoutYear)return false;
+    var newcomer=inProspects(p)||((p.rookie||p.bmDraftYear||p.isNewForeignSign||p.foreign)&&!kboPlayed(p));
+    return !!newcomer;
+  }
+  window.bmAptHiddenFor=hiddenFor;
+  /* 플레이어에게 보이는 적성 값 (숨김이면 null) */
+  function shownVal(p,pos){
+    if(hiddenFor(p,pos))return null;
+    var a=trueApt(p,pos);
+    return conf(p,pos)?a:a+num(p.posAptNoise&&p.posAptNoise[pos]);
+  }
+  window.bmAptShownVal=shownVal;
+
+  /* ---------- 팀 상황 ---------- */
+  var cache={key:'',map:{}};
+  function stamp(){return typeof S==='undefined'||!S?'':S.year+'-'+S.month+'-'+(S.teams||[]).map(function(t){return (t.players||[]).length;}).join(',')+'-'+(S.fa||[]).length;}
+  function teamCtx(t){
+    var k=stamp();if(cache.key!==k){cache={key:k,map:{}};}
+    if(cache.map[t.id])return cache.map[t.id];
+    var al=window.bmTeamDefAlign?window.bmTeamDefAlign(t):{rows:[]};
+    var rows={};al.rows.forEach(function(r){if(r.pos!=='지명타자')rows[r.pos]=r;});
+    var one=(t.players||[]).filter(function(p){return p.squad==='1군'&&!p.onIL;});if(one.length<20)one=t.players||[];
+    var ov=function(x){return num(x.overall,60);};
+    var sp=one.filter(function(x){return /선발/.test(String(x.pos||''));}).map(ov).sort(function(a,b){return b-a;});
+    var rp=one.filter(function(x){return isPit(x)&&!/선발/.test(String(x.pos||''));}).map(ov).sort(function(a,b){return b-a;});
+    var ctx={al:al,rows:rows,sp5:sp[4]!=null?sp[4]:50,rp6:rp[5]!=null?rp[5]:50,press:pressure(t,al)};
+    cache.map[t.id]=ctx;return ctx;
+  }
+  /* (3) 로스터 구성 점검: 1군 기준 */
+  function pressure(t,al){
+    var one=(t.players||[]).filter(function(p){return isHitter(p)&&p.squad==='1군';});
+    if(one.length<10)one=(t.players||[]).filter(isHitter);
+    var starters={};(al&&al.rows||[]).forEach(function(r){if(r.p)starters[r.p.id]=r.pos;});
+    var out=[];
+    var C=one.filter(function(p){return p.pos==='포수'||trueApt(p,'포수')>=68;});
+    if(C.length<2)out.push({pos:'포수',need:'backup',text:'포수 '+C.length+'명 — 2명 이상 필요',lvl:C.length?2:3});
+    [['유격수','유격수'],['중견수','중견수'],['2루수','2루수']].forEach(function(x){
+      var pos=x[0];
+      var bk=one.filter(function(p){return starters[p.id]!==pos&&p.pos!=='포수'&&trueApt(p,pos)>=68;});
+      if(!bk.length)out.push({pos:pos,need:'backup',text:pos+' 백업 없음',lvl:pos==='2루수'?1:2});
+    });
+    (al&&al.rows||[]).forEach(function(r){if(r.pos!=='지명타자'&&r.p&&r.pen>=5)out.push({pos:r.pos,need:'starter',text:r.pos+' 주전 적성 낮음 ('+esc(r.p.name)+')',lvl:2});});
+    return out;
+  }
+  window.bmRosterPressure=function(t){t=t||(typeof T==='function'?T():null);return t?teamCtx(t).press:[];};
+
+  /* (1) 이 선수가 우리 팀에 어떻게 맞는가 (forUser: 보이는 적성만 사용) */
+  function fit(t,p,forUser){
+    if(!t||!p)return null;
+    var c=teamCtx(t),o=num(p.overall,60);
+    if(isPit(p)){
+      if(/선발/.test(String(p.pos||''))){var g=o-c.sp5;return g>=3?{pos:'선발',gain:g,kind:'start',text:'선발 로테이션 보강 +'+g.toFixed(0)}:g>=-1?{pos:'선발',gain:g,kind:'comp',text:'5선발 경쟁'}:null;}
+      var g2=o-c.rp6;return g2>=3?{pos:'불펜',gain:g2,kind:'start',text:'불펜 필승조 보강 +'+g2.toFixed(0)}:g2>=-1?{pos:'불펜',gain:g2,kind:'comp',text:'불펜 경쟁'}:null;
+    }
+    var best=null;
+    POS.forEach(function(pos){
+      var a=forUser?shownVal(p,pos):trueApt(p,pos);if(a==null)return;
+      var row=c.rows[pos];var cur=row&&row.p?num(row.p.overall,60)-row.pen:45;
+      var me=o-pen(a);var gain=me-cur;
+      if(!best||gain>best.gain)best={pos:pos,gain:gain,apt:a};
+    });
+    var bk=null;
+    c.press.forEach(function(x){
+      if(x.need!=='backup'||bk)return;
+      var a=forUser?shownVal(p,x.pos):trueApt(p,x.pos);
+      if(a!=null&&a>=68&&o>=60)bk={pos:x.pos,gain:0,kind:'backup',text:SHORT[x.pos]+' 백업 보강'};
+    });
+    if(best&&best.gain>=3)return {pos:best.pos,gain:best.gain,kind:'start',apt:best.apt,text:SHORT[best.pos]+' 주전감 +'+Math.round(best.gain),backup:bk};
+    if(bk)return bk;
+    if(best&&best.gain>=-1)return {pos:best.pos,gain:best.gain,kind:'comp',apt:best.apt,text:SHORT[best.pos]+' 주전 경쟁'};
+    return null;
+  }
+  window.bmTeamFit=function(p,t){return fit(t||T(),p,true);};
+
+  /* ---------- 유틸리티 가치 ---------- */
+  function utilityCount(p){
+    if(!isHitter(p))return 0;ensure(p);
+    return POS.filter(function(pos){return pos!==p.pos&&trueApt(p,pos)>=68;}).length;
+  }
+  function premiumExtra(p){return ['포수','유격수','중견수','2루수'].some(function(pos){return pos!==p.pos&&trueApt(p,pos)>=72;});}
+  window.bmUtilityAskMult=function(p){
+    try{var n=utilityCount(p);if(n<2)return 1;return Math.min(1.08,1+0.02*(n-1)+(premiumExtra(p)?0.02:0));}catch(e){return 1;}
+  };
+  if(typeof window.bmTradeAssetValue==='function'||typeof bmTradeAssetValue==='function'){
+    var tav=window.bmTradeAssetValue||bmTradeAssetValue;
+    window.bmTradeAssetValue=function(p){var v=tav.apply(this,arguments);try{var n=utilityCount(p);if(n>=2)v+=Math.min(4,1.2*(n-1)+(premiumExtra(p)?1:0));}catch(e){}return v;};
+    try{(0,eval)('bmTradeAssetValue=window.bmTradeAssetValue');}catch(e){}
+  }
+  /* AI 구단 FA 영입 순서: OVR + 빈자리·백업 보정 */
+  window.bmAIFitBonus=function(t,p){
+    try{var f=fit(t,p,false);if(!f)return isPit(p)?0:-2;return f.kind==='start'?Math.min(6,2+f.gain*0.5):f.kind==='backup'?3:f.kind==='comp'?0.5:0;}catch(e){return 0;}
+  };
+
+  /* ---------- 화면 ---------- */
+  var css=document.createElement('style');css.id='bm-sec86';
+  css.textContent='.bm-fit{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;vertical-align:1px}'+
+    '.bm-fit.start{background:color-mix(in srgb,var(--u-good,#3fd08f) 20%,transparent);color:var(--u-good,#3fd08f)}'+
+    '.bm-fit.backup{background:color-mix(in srgb,#5b8def 22%,transparent);color:#8fb3ff}'+
+    '.bm-fit.comp{background:color-mix(in srgb,var(--u-muted,#8a919b) 20%,transparent);color:var(--u-text,#e8eaed)}'+
+    'body.bm-light .bm-fit.start{color:#15803d}body.bm-light .bm-fit.backup{color:#1d4ed8}body.bm-light .bm-fit.comp{color:#30343b}'+
+    '.bm-apt.gQ{background:transparent;border:1.5px dashed var(--u-muted,#8a919b);color:var(--u-muted,#8a919b)}'+
+    '.bm-press{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.bm-press span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid rgba(148,163,184,.35)}'+
+    '.bm-press span.l3,.bm-press span.l2{border-color:color-mix(in srgb,var(--u-bad,#ff6b6b) 55%,transparent);color:var(--u-bad,#ff6b6b)}body.bm-light .bm-press span.l3,body.bm-light .bm-press span.l2{color:#b91c1c}'+
+    '.bm-fit-head label.bm-fit-filter{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;font-size:12.5px;margin:6px 0 10px;cursor:pointer;text-align:left}'+'.bm-fit-head label.bm-fit-filter input{width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0!important;flex:none}'+
+    '.bm-fa-hide{display:none!important}';
+  document.head.appendChild(css);
+  function badge(f){return f?'<span class="bm-fit '+f.kind+'" title="우리 팀 기준 (보이는 적성으로 판단)">'+esc(f.text)+'</span>'+(f.backup&&f.kind!=='backup'?'<span class="bm-fit backup">'+esc(f.backup.text)+'</span>':''):'';}
+  function pressHTML(t){
+    var pr=window.bmRosterPressure(t);
+    if(!pr.length)return '<div class="bm-press"><span>로스터 구성 이상 없음 · 포수 2명 이상 · 유격수·중견수 백업 있음</span></div>';
+    return '<div class="bm-press">'+pr.map(function(x){return '<span class="l'+x.lvl+'">'+x.text+'</span>';}).join('')+'</div>';
+  }
+  function findAny(id){
+    var p=null;(S.teams||[]).some(function(t){p=(t.players||[]).find(function(x){return String(x.id)===String(id);});return !!p;});
+    if(!p)p=(S.fa||[]).find(function(x){return String(x.id)===String(id);});
+    if(!p)p=(S.releasedMarket||[]).find(function(x){return String(x.id)===String(id);});
+    return p;
+  }
+  var showOnlyFit=false;
+  window.bmFitFilter=function(on){showOnlyFit=!!on;decorateFA();};
+  function decorateFA(){
+    var c=document.getElementById('content');if(!c)return;
+    var t=T();if(!t)return;
+    var rows=c.querySelectorAll('.fa-player-row[data-player-id]');
+    if(!rows.length)return;
+    var res=document.getElementById('bmFAResults');
+    if(res&&!c.querySelector('.bm-fit-head')){
+      var hd=document.createElement('div');hd.className='bm-fit-head';
+      hd.innerHTML='<div class="sub" style="font-size:12.5px">우리 팀 상황</div>'+pressHTML(t)+
+        '<label class="bm-fit-filter"><input type="checkbox" '+(showOnlyFit?'checked':'')+' onchange="bmFitFilter(this.checked)"> 우리 팀에 맞는 선수만 보기 (주전감·백업 보강)</label>';
+      res.parentNode.insertBefore(hd,res);
+    }
+    rows.forEach(function(r){
+      var p=findAny(r.getAttribute('data-player-id'));if(!p)return;
+      var f=fit(t,p,true);
+      if(!r.querySelector('.bm-fit')&&f){var sub=r.querySelector('.sub');if(sub)sub.insertAdjacentHTML('beforeend',badge(f));}
+      r.classList.toggle('bm-fa-hide',showOnlyFit&&!(f&&(f.kind==='start'||f.kind==='backup')));
+    });
+  }
+  function decorateReleased(){
+    var c=document.getElementById('content');if(!c)return;var t=T();if(!t)return;
+    var btns=c.querySelectorAll('button[onclick^="bmReleasedOffer("]');if(!btns.length)return;
+    var tbl=btns[0].closest('table');
+    if(tbl&&!c.querySelector('.bm-fit-head')){var hd=document.createElement('div');hd.className='bm-fit-head';hd.innerHTML='<div class="sub" style="font-size:12.5px">우리 팀 상황</div>'+pressHTML(t);tbl.parentNode.insertBefore(hd,tbl);}
+    btns.forEach(function(b){
+      var id=(b.getAttribute('onclick').match(/\d+/)||[])[0];var tr=b.closest('tr');if(!tr||tr.querySelector('.bm-fit'))return;
+      var p=findAny(id);if(!p)return;var f=fit(t,p,true);if(!f)return;
+      var td=tr.querySelector('td');if(td)td.insertAdjacentHTML('beforeend',badge(f));
+    });
+  }
+  function decorateTrade(){
+    var sel=document.getElementById('bmTradeReceive');if(!sel)return;var t=T();if(!t)return;
+    [].slice.call(sel.options).forEach(function(o){
+      if(o.dataset.fit)return;o.dataset.fit='1';
+      var p=findAny(o.value);if(!p)return;var f=fit(t,p,true);
+      if(f&&(f.kind==='start'||f.kind==='backup'))o.textContent=o.textContent+' · ★ '+f.text;
+      else if(f)o.textContent=o.textContent+' · '+f.text;
+    });
+    var c=document.getElementById('content');
+    if(c&&!c.querySelector('.bm-fit-head')){var hd=document.createElement('div');hd.className='bm-fit-head';hd.innerHTML='<div class="sub" style="font-size:12.5px">우리 팀 상황 (★ 표시: 우리 팀 주전감·백업 보강)</div>'+pressHTML(t);sel.parentNode.insertBefore(hd,sel);}
+  }
+  function decorateRoster(){
+    var card=document.querySelector('#content .bm-apt-card');if(!card||card.querySelector('.bm-press'))return;
+    var t=T();if(!t)return;
+    var h=card.querySelector('.bm-apt-table');var wrap=h?h.parentNode:null;
+    var box=document.createElement('div');box.innerHTML='<div class="sub" style="margin-top:8px;font-size:12.5px"><b>로스터 구성 점검</b> · 1군 기준</div>'+pressHTML(t);
+    if(wrap&&wrap.parentNode)wrap.parentNode.insertBefore(box,wrap.nextSibling);else card.appendChild(box);
+  }
+  /* 선수 상세: 우리 팀 맞춤 한 줄 */
+  function decorateProfile(){
+    var m=document.getElementById('modal');if(!m||m.querySelector('.bm-fit-prof'))return;
+    var prof=m.querySelector('.bm-apt-prof');if(!prof)return;
+    var id=window.__bmLastProfileId;var p=id&&findAny(id);var t=T();if(!p||!t)return;
+    if((t.players||[]).indexOf(p)>=0)return;
+    var f=fit(t,p,true);
+    var d=document.createElement('div');d.className='bm-fit-prof sub';d.style.cssText='margin-top:6px;font-size:12.5px';
+    d.innerHTML='우리 팀 기준: '+(f?badge(f):'<span class="muted">지금 우리 팀 주전·백업 자리에 큰 도움은 아님</span>')+(POS.some(function(pos){return hiddenFor(p,pos);})?' <span class="muted">· ? 표시 적성은 스카우팅하면 드러납니다</span>':'');
+    prof.appendChild(d);
+  }
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(id){var r=pp.apply(this,arguments);try{decorateProfile();}catch(e){}return r;};
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  ['bmRunFASearch','bmRunTradeSearch'].forEach(function(nm){
+    var f=window[nm];if(typeof f!=='function')return;
+    window[nm]=function(){var r=f.apply(this,arguments);try{decorateFA();decorateTrade();}catch(e){}return r;};
+    try{(0,eval)(nm+'=window.'+nm);}catch(e){}
+  });
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC86/fit',function(prev){return function(){var r=prev.apply(this,arguments);try{decorateFA();decorateReleased();decorateTrade();decorateRoster();}catch(e){if(window.bmDebug)console.error(e);}return r;};});
+  }
+})();
+
+</script>
 </body></html>
