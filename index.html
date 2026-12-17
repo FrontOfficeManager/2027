@@ -26939,4 +26939,230 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   #bmToastHost .bm-u-toast-all{box-shadow:0 2px 10px rgba(0,0,0,.35)!important;border:1px solid rgba(148,163,184,.4)!important}
 }
 </style>
+<script>
+/* ===== SECTION 94: 터치 유도형 튜토리얼 =====
+   - 게임을 처음 시작하면 운영팀장이 말풍선으로 안내한다. 화면은 어둡게, 안내 대상만 밝게(스포트라이트).
+   - '탭해서 계속' 단계는 화면 아무 곳이나 누르면 다음으로, '눌러 보세요' 단계는 손가락이 가리키는 곳만 누를 수 있다.
+   - 말풍선 위 [건너뛰기]는 한 번 더 누르면 종료. 저장·설정 화면에서 다시 볼 수 있다. */
+(function(){
+  if(window.__bmSec94)return;window.__bmSec94=1;
+  var DONE_KEY='bm2027_coach_done_v1';
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 스타일 ---------- */
+  var css=document.createElement('style');css.id='bm-sec94';
+  css.textContent=[
+    '#bmCoach{position:fixed;inset:0;z-index:100000;pointer-events:none;font-family:inherit}',
+    '#bmCoach .cc-block{position:fixed;pointer-events:auto;background:transparent}',
+    '#bmCoach .cc-dim{position:fixed;inset:0;background:rgba(4,8,16,.66);pointer-events:none;transition:opacity .25s}',
+    '#bmCoach .cc-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(4,8,16,.66);pointer-events:none;transition:all .32s cubic-bezier(.2,.8,.2,1)}',
+    '#bmCoach .cc-hole::after{content:"";position:absolute;inset:-4px;border-radius:16px;border:2.5px solid var(--club-accent,#39ca8b);animation:ccPulse 1.4s ease-out infinite}',
+    '@keyframes ccPulse{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}',
+    '#bmCoach .cc-finger{position:fixed;font-size:40px;line-height:1;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));animation:ccTap 1s ease-in-out infinite;transform-origin:30% 10%}',
+    '@keyframes ccTap{0%,100%{transform:translate(0,0) scale(1)}45%{transform:translate(-4px,-10px) scale(1.04)}60%{transform:translate(0,0) scale(.92)}}',
+    '#bmCoach .cc-wrap{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));pointer-events:auto;transition:top .3s,bottom .3s}',
+    '#bmCoach .cc-skip{display:flex;justify-content:flex-end;margin-bottom:6px}',
+    '#bmCoach .cc-skip button{background:rgba(15,20,30,.78)!important;color:#e8eaed!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:999px!important;padding:6px 14px!important;font-size:12.5px!important;font-weight:800;min-height:0!important;cursor:pointer}',
+    '#bmCoach .cc-skip button.warn{background:#b91c1c!important;border-color:#fecaca!important}',
+    '#bmCoach .cc-bubble{position:relative;display:flex;gap:12px;align-items:flex-start;background:#fffdf7;color:#1b1f27;border-radius:18px;padding:14px 16px 12px 12px;box-shadow:0 14px 40px rgba(0,0,0,.45);border:3px solid var(--club-accent,#39ca8b);cursor:pointer;user-select:none;-webkit-user-select:none}',
+    '#bmCoach .cc-ava{flex:none;width:62px;height:62px;border-radius:50%;background:#e9f2ff;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid var(--club-accent,#39ca8b)}',
+    '#bmCoach .cc-body{flex:1;min-width:0}',
+    '#bmCoach .cc-name{display:inline-block;font-size:12px;font-weight:900;color:#fff;background:var(--club-accent,#39ca8b);border-radius:999px;padding:2px 10px;margin-bottom:6px}',
+    '#bmCoach .cc-text{font-size:15.5px;line-height:1.55;font-weight:700;min-height:48px;word-break:keep-all}',
+    '#bmCoach .cc-text b{color:var(--club-accent,#0f8a5f)}',
+    '#bmCoach .cc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#5b6472;font-weight:700}',
+    '#bmCoach .cc-next{animation:ccBob 1s ease-in-out infinite}',
+    '@keyframes ccBob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}',
+    '#bmCoach .cc-dots{display:flex;gap:4px}#bmCoach .cc-dots i{width:6px;height:6px;border-radius:50%;background:#cfd6e0}#bmCoach .cc-dots i.on{background:var(--club-accent,#39ca8b);width:14px;border-radius:4px}',
+    '#bmCoach .cc-start{margin-top:10px;width:100%;padding:12px!important;border-radius:12px!important;border:none!important;background:var(--club-accent,#39ca8b)!important;color:#fff!important;font-size:15px!important;font-weight:900;cursor:pointer}',
+    '#bmCoach .cc-card{margin-top:8px;background:#f2f5f9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;font-weight:600;color:#273040}',
+    'body[data-coach-step]:not([data-coach-step="go"]) .bm-u-fab{visibility:hidden!important}',
+    '@media (prefers-reduced-motion:reduce){#bmCoach *{animation:none!important;transition:none!important}}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  /* 운영팀장 (오리지널 캐릭터): 구단 색 모자 + 헤드셋 */
+  function avatar(){
+    return '<svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">'+
+      '<circle cx="32" cy="38" r="18" fill="#ffd9b8"/>'+
+      '<path d="M13 30c0-11 9-18 19-18s19 7 19 18z" fill="var(--club-accent,#39ca8b)"/>'+
+      '<path d="M10 30h34c4 0 6 2 6 3H10z" fill="var(--club-accent,#39ca8b)" opacity=".85"/>'+
+      '<circle cx="32" cy="21" r="3.2" fill="#fff" opacity=".9"/>'+
+      '<circle cx="25.5" cy="38" r="2.4" fill="#2b2f36"/><circle cx="38.5" cy="38" r="2.4" fill="#2b2f36"/>'+
+      '<path d="M26 45c3.5 3.2 8.5 3.2 12 0" stroke="#2b2f36" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="21" cy="43" r="2.6" fill="#ff9b9b" opacity=".55"/><circle cx="43" cy="43" r="2.6" fill="#ff9b9b" opacity=".55"/>'+
+      '<path d="M13 37c-2 0-3 2-3 4s1 4 3 4" stroke="#3a3f47" stroke-width="2.6" fill="none"/><path d="M13 45c2 6 8 8 13 8" stroke="#3a3f47" stroke-width="2" fill="none"/><circle cx="27" cy="53" r="2.2" fill="#3a3f47"/>'+
+      '</svg>';
+  }
+  var NAME='운영팀장 한지우';
+
+  /* ---------- 대상 찾기 ---------- */
+  function visible(e){if(!e)return false;var r=e.getBoundingClientRect();if(r.width<4||r.height<4)return false;var cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&cs.opacity!=='0';}
+  function first(sels){for(var i=0;i<sels.length;i++){var list=document.querySelectorAll(sels[i]);for(var j=0;j<list.length;j++)if(visible(list[j]))return list[j];}return null;}
+  function boxByText(re,minH){
+    var c=document.getElementById('content');if(!c)return null;
+    var leaf=[].slice.call(c.querySelectorAll('h2,h3,h4,b,div,span')).find(function(e){return e.children.length===0&&re.test((e.textContent||'').trim());});
+    if(!leaf)return null;var x=leaf;
+    while(x&&x.parentElement&&x.parentElement!==c&&x.offsetHeight<(minH||120))x=x.parentElement;
+    return x;
+  }
+  function navBtn(page){
+    var mob=document.querySelector('.bm-u-tabbar');
+    if(mob&&visible(mob)){var b=mob.querySelector('.bm-u-tb[data-p="'+page+'"]');if(b&&visible(b))return b;}
+    return first(['.nav[data-page="'+page+'"]']);
+  }
+
+  /* ---------- 단계 ---------- */
+  function clubSummary(){
+    var t=typeof T==='function'?T():null;if(!t)return {};
+    var sum='',ov=null;
+    try{
+      if(window.__bmOrigOnboarding){S.tutorialShown=false;window.__bmOrigOnboarding();ov=document.getElementById('bmTutorialOverlay');}
+      if(ov){var cards=[].slice.call(ov.querySelectorAll('.card'));var c=cards.find(function(x){return /해임/.test(x.textContent);});if(c){var line=[].slice.call(c.querySelectorAll('div')).find(function(d){return /해임 기준/.test(d.textContent)&&d.children.length<=2;});sum=line?line.textContent.replace(/^\s*해임 기준:\s*/,'').trim():'';}ov.remove();}
+    }catch(e){}
+    S.tutorialShown=true;
+    return {name:t.name,style:t.style||'',budget:Number(t.budget||0).toFixed(1),rule:sum};
+  }
+  function steps(){
+    var info=clubSummary();
+    var isMob=window.innerWidth<=850;
+    return [
+      {id:'hello',text:'단장님, 취임을 축하드립니다! 저는 <b>'+esc(NAME.replace('운영팀장 ',''))+'</b>, 구단 운영팀장이에요. 첫 스토브리그를 같이 둘러볼게요.'},
+      {id:'club',text:'우리 구단은 <b>'+esc(info.name||'')+'</b>예요. 구단주가 기대하는 성적을 내지 못하면 단장 자리가 위험해질 수 있어요.',
+        card:'<div><b>구단 성향</b> · '+esc(info.style||'-')+' · 운영 예산 '+esc(info.budget||'-')+'억</div><div><b>임기</b> · 10시즌 (한국시리즈 우승 1회마다 +2년)</div>'+(info.rule?'<div><b>해임 기준</b> · '+esc(info.rule)+'</div>':'')},
+      {id:'todo',page:'home',target:function(){return boxByText(/^이번 달 할 일$/,140);},text:'매달 해야 할 일이 여기에 모여요. <b>필수</b> 업무를 끝내야 다음 달로 넘어갈 수 있어요.'},
+      {id:'kpi',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'순위, <b>사용 가능 예산</b>, <b>샐러리캡 잔여</b>는 늘 여기서 확인하세요. 예산과 캡, 두 개의 지갑을 함께 관리하는 게 단장의 일이에요.'},
+      {id:'goRoster',tap:true,target:function(){return navBtn('roster');},text:'이제 우리 선수들을 볼까요? <b>선수단</b>을 눌러 보세요!'},
+      {id:'apt',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 필요하면 <b>포지션 전환 훈련</b>도 시킬 수 있답니다.'},
+      {id:'goFA',tap:true,target:function(){return navBtn('fa');},text:'스토브리그의 꽃, <b>'+(isMob?'시장':'FA 시장')+'</b>으로 가 볼까요? 눌러 보세요!'},
+      {id:'faRow',page:'fa',target:function(){return first(['#content .bm-fit-head','#content .fa-player-row']);},text:'FA 선수 옆의 <b>초록 표시</b>는 "우리 팀 어느 자리에 맞는지"예요. 빈자리를 채울 선수를 찾을 때 참고하세요.'},
+      {id:'goHome',tap:true,target:function(){return navBtn('home');},text:'좋아요! 다시 <b>단장실</b>로 돌아가요.'},
+      {id:'bell',page:'home',target:function(){return first(['#bmUBell']);},text:'놓친 알림이나 남은 필수 업무는 이 <b>종</b>에서 볼 수 있어요.'},
+      {id:'guide',page:'home',target:function(){return first(['header button[aria-label="가이드북 열기"]','header button[title*="가이드"]']);},text:'규정이나 용어가 헷갈리면 <b>가이드북</b>을 펼쳐 보세요. 각 화면의 "이 창 가이드"도 있어요.'},
+      {id:'go',page:'home',target:function(){return first(['.bm-u-fab','button.bm-u-go:not(.bm-u-go-aside)','button.bm-u-go']);},text:'할 일을 마치면 여기를 눌러 <b>다음 달</b>로! 경기는 리그 전체가 자동으로 진행돼요.'},
+      {id:'end',end:true,text:'설명은 여기까지예요. 먼저 <b>이번 달 할 일</b>부터 처리해 볼까요? 단장님의 왕조를 기대할게요!'}
+    ];
+  }
+
+  /* ---------- 진행 ---------- */
+  var st=null;
+  function root(){var r=document.getElementById('bmCoach');if(!r){r=document.createElement('div');r.id='bmCoach';r.setAttribute('role','dialog');r.setAttribute('aria-label','튜토리얼');document.body.appendChild(r);}return r;}
+  function close(done){
+    if(!st)return;
+    document.removeEventListener('click',st.onDocClick,true);
+    window.removeEventListener('resize',st.onResize);window.removeEventListener('scroll',st.onResize,true);
+    clearInterval(st.typer);clearInterval(st.follow);
+    var r=document.getElementById('bmCoach');if(r)r.remove();document.body.removeAttribute('data-coach-step');
+    try{localStorage.setItem(DONE_KEY,'1');}catch(e){}
+    if(typeof S!=='undefined'&&S){S.bmCoachDone=true;S.tutorialShown=true;}
+    st=null;
+    if(done&&typeof window.bmToast==='function')window.bmToast('튜토리얼을 마쳤어요. 저장·설정 화면에서 다시 볼 수 있어요.','t-ok');
+  }
+  window.bmCoachClose=function(){close(false);};
+  function rectOf(el){var r=el.getBoundingClientRect();var p=8;return {x:r.left-p,y:r.top-p,w:r.width+p*2,h:r.height+p*2};}
+  function layout(){
+    if(!st)return;var s=st.list[st.i],R=root();
+    var hole=R.querySelector('.cc-hole'),dim=R.querySelector('.cc-dim'),fin=R.querySelector('.cc-finger'),wrap=R.querySelector('.cc-wrap'),blocks=R.querySelectorAll('.cc-block');
+    var el=s.el&&document.body.contains(s.el)?s.el:null;
+    var vw=window.innerWidth,vh=window.innerHeight;
+    if(el){
+      var r=rectOf(el);
+      /* 화면보다 큰 대상은 화면 안으로 자른다 */
+      var top=Math.max(6,r.y),bot=Math.min(vh-6,r.y+r.h);r.y=top;r.h=Math.max(30,bot-top);
+      hole.style.display='block';dim.style.display='none';
+      hole.style.left=r.x+'px';hole.style.top=r.y+'px';hole.style.width=r.w+'px';hole.style.height=r.h+'px';
+      /* 탭 단계: 구멍 주변만 막고 구멍은 누를 수 있게. 설명 단계: 전부 막음(아무 곳이나 탭 = 다음) */
+      var b=[[0,0,vw,r.y],[0,r.y+r.h,vw,vh-(r.y+r.h)],[0,r.y,r.x,r.h],[r.x+r.w,r.y,vw-(r.x+r.w),r.h],[r.x,r.y,r.w,r.h]];
+      blocks.forEach(function(d,i){var q=b[i];d.style.left=q[0]+'px';d.style.top=q[1]+'px';d.style.width=Math.max(0,q[2])+'px';d.style.height=Math.max(0,q[3])+'px';d.style.display=(i===4&&s.tap)?'none':'block';});
+      if(s.tap){fin.style.display='block';var up=(r.y+r.h+50>vh);fin.textContent=up?'👇':'👆';fin.dataset.up=up?'1':'';fin.style.left=(r.x+r.w/2-14)+'px';fin.style.top=(up?(r.y-44):(r.y+r.h*0.55))+'px';}
+      else fin.style.display='none';
+      /* 말풍선: 대상이 위쪽이면 아래에, 아래쪽이면 위에 */
+      var below=(r.y+r.h/2)<vh*0.5;
+      var bh=wrap.offsetHeight||160;
+      if(below){var t=Math.min(vh-bh-10,r.y+r.h+14+(s.tap?40:0));wrap.style.top=t+'px';wrap.style.bottom='';}
+      else{var bt=Math.max(10,vh-(r.y-14-(s.tap&&fin.dataset.up?44:0)));wrap.style.bottom=bt+'px';wrap.style.top='';if(vh-bt-bh<10){wrap.style.bottom='';wrap.style.top='10px';}}
+    }else{
+      hole.style.display='none';dim.style.display='block';fin.style.display='none';
+      blocks.forEach(function(d,i){d.style.display=i===0?'block':'none';if(i===0){d.style.left='0';d.style.top='0';d.style.width=vw+'px';d.style.height=vh+'px';}});
+      wrap.style.top='';wrap.style.bottom=Math.max(24,vh*0.18)+'px';
+    }
+  }
+  function type(html){
+    var R=root(),box=R.querySelector('.cc-text');clearInterval(st.typer);
+    if(reduce){box.innerHTML=html;st.typing=false;return;}
+    /* 태그는 그대로, 글자만 한 자씩 */
+    var tokens=html.match(/<[^>]+>|&[a-z#0-9]+;|[\s\S]/g)||[],n=0;st.typing=true;box.innerHTML='';
+    st.typer=setInterval(function(){
+      var add='';while(n<tokens.length&&tokens[n].charAt(0)==='<'){add+=tokens[n++];}
+      if(n<tokens.length)add+=tokens[n++];
+      box.innerHTML=tokens.slice(0,n).join('');
+      if(n>=tokens.length){clearInterval(st.typer);st.typing=false;}
+    },22);
+    st.fullHTML=html;
+  }
+  function finishTyping(){if(st&&st.typing){clearInterval(st.typer);st.typing=false;root().querySelector('.cc-text').innerHTML=st.fullHTML;return true;}return false;}
+  function show(i){
+    if(!st)return;st.i=i;var s=st.list[i];
+    if(!s){close(true);return;}
+    document.body.setAttribute('data-coach-step',s.id);
+    if(s.page&&typeof S!=='undefined'&&S&&S.page!==s.page&&typeof render==='function'){try{render(s.page);}catch(e){}}
+    var go=function(){
+      if(!st)return;
+      s.el=s.target?s.target():null;
+      if(s.target&&!s.el){show(i+1);return;}   /* 대상이 없으면(화면 구성 차이) 건너뜀 */
+      if(s.el){try{s.el.scrollIntoView({block:'center',behavior:'auto'});}catch(e){}}
+      var R=root(),tot=st.list.length;
+      R.innerHTML='<div class="cc-dim"></div><div class="cc-hole"></div>'+'<div class="cc-block"></div>'.repeat(5)+'<div class="cc-finger">👆</div>'+
+        '<div class="cc-wrap"><div class="cc-skip"><button type="button" class="cc-skipbtn">건너뛰기 ›</button></div>'+
+        '<div class="cc-bubble" tabindex="0"><div class="cc-ava">'+avatar()+'</div><div class="cc-body"><span class="cc-name">'+NAME+'</span><div class="cc-text"></div>'+(s.card?'<div class="cc-card">'+s.card+'</div>':'')+
+        (s.end?'<button type="button" class="cc-start">구단 운영 시작하기</button>':'')+
+        '<div class="cc-foot"><div class="cc-dots">'+st.list.map(function(_,k){return '<i class="'+(k===i?'on':'')+'"></i>';}).join('')+'</div><span class="cc-next">'+(s.tap?'손가락이 가리키는 곳을 눌러 주세요':s.end?'':'화면을 탭하면 계속 ▼')+'</span></div></div></div></div>';
+      var skip=R.querySelector('.cc-skipbtn');
+      skip.addEventListener('click',function(e){e.stopPropagation();if(skip.classList.contains('warn')){close(false);return;}skip.classList.add('warn');skip.textContent='한 번 더 누르면 튜토리얼을 끝내요';setTimeout(function(){if(skip&&skip.isConnected){skip.classList.remove('warn');skip.textContent='건너뛰기 ›';}},3000);});
+      var startB=R.querySelector('.cc-start');if(startB)startB.addEventListener('click',function(e){e.stopPropagation();close(true);});
+      var adv=function(e){if(e)e.stopPropagation();if(finishTyping())return;if(s.tap)return;if(s.end){close(true);return;}show(i+1);};
+      R.querySelector('.cc-wrap').addEventListener('click',adv);
+      R.querySelectorAll('.cc-block').forEach(function(b){b.addEventListener('click',adv);});
+      R.querySelector('.cc-bubble').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();adv(e);}});
+      layout();type(s.text);setTimeout(layout,30);setTimeout(layout,260);
+    };
+    setTimeout(go,s.page?220:30);
+  }
+  function start(force){
+    if(st)return;
+    if(typeof S==='undefined'||!S||!document.getElementById('game')||document.getElementById('game').classList.contains('hidden'))return;
+    st={list:steps(),i:0};
+    /* 탭 단계: 대상 안을 누르면 원래 동작(메뉴 이동)이 일어난 뒤 다음 단계로 */
+    st.onDocClick=function(e){
+      if(!st)return;var s=st.list[st.i];if(!s||!s.tap||!s.el)return;
+      if(s.el.contains(e.target)){var k=st.i;setTimeout(function(){if(st&&st.i===k)show(k+1);},380);}
+    };
+    document.addEventListener('click',st.onDocClick,true);
+    st.onResize=function(){layout();};
+    window.addEventListener('resize',st.onResize);window.addEventListener('scroll',st.onResize,true);
+    st.follow=setInterval(layout,600);
+    show(0);
+  }
+  window.bmStartCoach=function(){try{localStorage.removeItem(DONE_KEY);}catch(e){}if(typeof closeModal==='function')try{closeModal();}catch(e){}if(typeof render==='function')render('home');setTimeout(function(){start(true);},250);};
+
+  /* 기존 취임 브리핑(정적 안내창) 대신 터치형 튜토리얼 */
+  window.__bmOrigOnboarding=window.bmShowOnboardingTutorial;
+  window.bmShowOnboardingTutorial=function(){
+    if(typeof S==='undefined'||!S||S.tutorialShown||S.bmCoachDone)return;
+    S.tutorialShown=true;
+    var done=false;try{done=localStorage.getItem(DONE_KEY)==='1';}catch(e){}
+    if(done)return;
+    setTimeout(function(){start(false);},700);
+  };
+  window.bmReplayTutorial=window.bmStartCoach;
+  /* 저장·설정 화면: 튜토리얼 다시 보기 */
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC94/replay',function(prev){return function(pg){var r=prev.apply(this,arguments);try{
+      if(pg==='save'){var c=document.getElementById('content');if(c&&!c.querySelector('.bm-coach-replay')){var d=document.createElement('div');d.className='card bm-coach-replay';d.innerHTML='<div class="split"><div><h3 style="margin:0">튜토리얼</h3><div class="sub" style="font-size:12.5px">운영팀장이 주요 화면을 다시 안내해 드려요.</div></div><button type="button" onclick="bmStartCoach()">다시 보기</button></div>';var first=c.querySelector('.card');if(first&&first.parentNode)first.parentNode.insertBefore(d,first);else c.appendChild(d);}}
+    }catch(e){}return r;};});
+  }
+})();
+
+</script>
 </body></html>
