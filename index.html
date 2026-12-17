@@ -25707,7 +25707,7 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
   if(window.__bmSec82Scout)return;window.__bmSec82Scout=1;
   var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
   var POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수'];
-  var COST_ONE=3,COST_BULK=3,QUOTA=10;
+  var COST_ONE=2,COST_BULK=2,QUOTA=10;
   function seasonY(){var y=num(S.year),m=num(S.month);return m>=11?y+1:y;}
   function quota(){var q=S.bmScoutQuota;if(!q||num(q.season)!==seasonY()){q=S.bmScoutQuota={season:seasonY(),used:0,ids:[]};}return q;}
   function left(){return Math.max(0,QUOTA-num(quota().used));}
@@ -27040,7 +27040,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       {id:'kpi',who:'fin',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'<b>사용 가능 예산</b>은 실제로 쓸 수 있는 돈, <b>샐러리캡 잔여</b>는 선수 연봉에 더 쓸 수 있는 한도예요. 두 지갑을 함께 봐야 해요. 캡을 넘기면 제재금이 나와요!'},
       {id:'goRoster',who:'ana',tap:true,target:function(){return navBtn('roster');},text:'선수 얘기는 제가 할게요. <b>선수단</b>을 눌러 보세요!'},
       {id:'apt',who:'ana',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 필요하면 <b>포지션 전환 훈련</b>도 시킬 수 있답니다.'},
-      {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 3억, 시즌당 10명까지라 꼭 필요한 선수만 골라 주세요.'},
+      {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 2억, 시즌당 10명까지라 꼭 필요한 선수만 골라 주세요.'},
       {id:'draft',who:'sc',page:'draft',target:function(){return boxByText(/^직접 지명$/,70)||boxByText(/^드래프트 방식$/,100);},text:'<b>신인 · 육성</b> 화면도 제 담당이에요. 매년 9월 드래프트에서 <b>1라운드는 단장님이 직접 지명</b>하고, 나머지는 자동으로 뽑혀요. 미래 주전은 여기서 키워요.'},
       {id:'goFA',who:'neg',tap:true,target:function(){return navBtn('fa');},text:'스토브리그의 꽃은 FA죠. <b>'+(isMob?'시장':'FA 시장')+'</b>을 눌러 보세요!'},
       {id:'faRow',who:'neg',page:'fa',target:function(){return first(['#content .bm-fit-head','#content .fa-player-row']);},text:'FA 선수 옆의 <b>초록 표시</b>는 "우리 팀 어느 자리에 맞는지"예요. 빈자리를 채울 선수를 찾을 때 참고하세요.'},
