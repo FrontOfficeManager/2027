@@ -11571,10 +11571,11 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
 /* ===== 코칭스태프 탭 · 감독 계약(내부 승격/외부 영입) · 은퇴 선수 코치 전향 시스템 ===== */
 (function(){
   'use strict';
-  const ROLES=['투수코치','타격코치','수비·주루코치','배터리코치','2군 감독'];
-  const ROLE_KEY={'투수코치':'pitching','타격코치':'batting','수비·주루코치':'defense','배터리코치':'battery','2군 감독':'farm'};
+  const ROLES=['수석코치','투수코치','타격코치','수비·주루코치','배터리코치','2군 감독'];
+  const ROLE_KEY={'수석코치':'head','투수코치':'pitching','타격코치':'batting','수비·주루코치':'defense','배터리코치':'battery','2군 감독':'farm'};
   const MGR_STYLES=['공격 야구형','투수 운용형','육성 중시형','작전·밸런스형'];
   const COACH_STYLES={
+    '수석코치':['육성 총괄형','덕아웃 소통형','전술 보좌형'],
     '투수코치':['구위 극대화','제구·볼배합','불펜 관리형'],
     '타격코치':['장타·배럴형','선구안·컨택형','타격폼 교정형'],
     '수비·주루코치':['내야 수비형','기동력·주루형','멀티 포지션 육성'],
@@ -11617,7 +11618,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   function _makeCoachObj(role, opts={}){
     const ability=opts.ability||rnd(68,86);
     const devBonus=opts.devBonus||Math.round((ability-60)/8);
-    const salary=opts.salary||Math.round((1.2+(ability-65)*0.11)*10)/10;
+    const salary=opts.salary||Math.round((1.2+(ability-65)*0.11)*(role==='수석코치'?1.3:1)*10)/10;
     return {
       id:opts.id||('c_'+Math.floor(100000+Math.random()*899999)),
       role,
@@ -11676,6 +11677,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const targetCount=4+(Math.random()<0.5?1:0);
     const usedNames=new Set([
       c.manager?.name,
+      c.coaches?.head?.name,
       c.coaches?.pitching?.name,
       c.coaches?.batting?.name,
       c.coaches?.defense?.name,
@@ -11699,7 +11701,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     }
     let guard=0;
     while(c.candidates.length<targetCount && guard++<20){
-      const role=ROLES[c.candidates.length%ROLES.length];
+      const have=new Set(c.candidates.map(x=>x.role));const free=ROLES.filter(r=>!have.has(r));
+      const role=pick(free.length?free:ROLES);
       const cand=makeCoachObj(role);
       if(!usedNames.has(cand.name)){
         usedNames.add(cand.name);
@@ -11759,6 +11762,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       refreshCoachCandidates(true);
     }
     S.coaching.coaches=S.coaching.coaches||{};
+    if(!('head' in S.coaching.coaches))S.coaching.coaches.head=makeCoachObj('수석코치',{ability:rnd(73,82),originTag:'1군 수석 파트'});
     if(!('battery' in S.coaching.coaches))S.coaching.coaches.battery=makeCoachObj('배터리코치',{ability:rnd(72,81),originTag:'1군 배터리 파트'});
     if(!('farm' in S.coaching.coaches))S.coaching.coaches.farm=makeCoachObj('2군 감독',{ability:rnd(72,81),originTag:'퓨처스 총괄'});
     S.coaching.retiredPool=S.coaching.retiredPool||[];
@@ -11853,9 +11857,9 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const newMgr=makeManagerObj({
       name:coach.name,
       age:Math.max(40,coach.age),
-      style:roleKey==='pitching'?'투수 운용형':(roleKey==='batting'?'공격 야구형':'육성 중시형'),
-      tactics:Math.min(88,coach.ability+1),
-      management:Math.min(90,coach.ability+3),
+      style:roleKey==='head'?'작전·밸런스형':(roleKey==='pitching'?'투수 운용형':(roleKey==='batting'?'공격 야구형':'육성 중시형')),
+      tactics:Math.min(88,coach.ability+(roleKey==='head'?3:1)),
+      management:Math.min(90,coach.ability+(roleKey==='head'?5:3)),
       development:Math.min(90,coach.ability+4),
       startYear:yr,
       contractYears:2,
@@ -11976,11 +11980,14 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
             const dDev=c.coaches?.defense?.devBonus||0;
             const mgrDev=Math.max(0,Math.round(((c.manager?.development||75)-72)/6));
             const yDev=c.coaches?.battery?.devBonus||0, fDev=c.coaches?.farm?.devBonus||0;
+            const hc=c.coaches?.head, hSt=String(hc?.style||'');
+            const hDev=hc?(hSt==='육성 총괄형'?(hc.devBonus||0):Math.round((hc.devBonus||0)/2))+(hSt==='전술 보좌형'?1:0):0;
+            if(hc&&hSt==='덕아웃 소통형')(t.players||[]).forEach(p=>{if((!p.squad||p.squad==='1군')&&isFinite(Number(p.morale)))p.morale=Math.min(100,Number(p.morale)+1);});
             (t.players||[]).forEach(p=>{
               if(Number(p.age)<=24 && Number(p.overall)<Number(p.pot||85)){
                 let bonus=isPitP(p)?pDev+Math.round(yDev/2):(p.pos==='포수'?bDev+yDev:bDev);
                 if(p.squad&&p.squad!=='1군')bonus+=fDev;
-                const chance=Math.min(0.18,0.03+(bonus+dDev+mgrDev)*0.012);
+                const chance=Math.min(0.18,0.03+(bonus+dDev+mgrDev+hDev)*0.012);
                 if(Math.random()<chance){
                   const goal=Math.min(Number(p.pot||85),Number(p.overall)+1);
                   if(typeof window.bmAlignOverall==='function')window.bmAlignOverall(p,goal);else p.overall=goal;
@@ -23800,13 +23807,16 @@ body.bm-light .bm-staff-trait span{color:#222}
       {k:'tw_asia',n:'아시아 스카우팅 네트워크',d:'아시아쿼터 선수 사기 매달 +2 · 젊은 선수 성장 +1%p',eff:{asianMorale:2,young:.01},roles:'*'},
       {k:'tw_balance',n:'균형 잡힌 투타 육성',d:'투수·타자 성장 확률 각 +1.5%p',eff:{pit:.015,bat:.015},roles:'*'}]
   };
-  var ROLE_TAG={'투수코치':'P','타격코치':'B','수비·주루코치':'D','배터리코치':'C','2군 감독':'F','감독':'M'};
+  var ROLE_TAG={'수석코치':'M','투수코치':'P','타격코치':'B','수비·주루코치':'D','배터리코치':'C','2군 감독':'F','감독':'M'};
   function pickNation(){var t=NATIONS.reduce(function(a,n){return a+n.w;},0),r=Math.random()*t;for(var i=0;i<NATIONS.length;i++){r-=NATIONS[i].w;if(r<0)return NATIONS[i];}return NATIONS[0];}
   function traitPool(nk){return TRAITS[nk==='DO'||nk==='VE'?'LA':nk]||[];}
-  window.BM_STAFF_FOREIGN_RATE=0.10;
+  window.BM_STAFF_FOREIGN_RATE=0.04;
   window.bmMaybeForeignStaff=function(o,role){
     if(!o||o.foreignStaff)return o;
     if(Math.random()>=window.BM_STAFF_FOREIGN_RATE)return o;
+    try{var cc=(typeof S!=='undefined'&&S)?S.coaching:null;if(cc){var fz=function(a){return (a||[]).filter(function(x){return x&&x.foreignStaff;}).length;};
+      if(fz(cc.candidates)>=1||fz(cc.managerExternalPool)>=1)return o;
+      var cur=[cc.manager].concat(Object.keys(cc.coaches||{}).map(function(k){return cc.coaches[k];}));if(fz(cur)>=2)return o;}}catch(e){}
     var n=pickNation(),tag=ROLE_TAG[role]||'M';
     var pool=traitPool(n.k).filter(function(t){return t.roles==='*'||t.roles.indexOf(tag)>=0;});
     var tr=pick(pool.length?pool:traitPool(n.k));
@@ -27170,6 +27180,28 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.bmHook('render','SEC94/replay',function(prev){return function(pg){var r=prev.apply(this,arguments);try{
       if(pg==='save'){var c=document.getElementById('content');if(c&&!c.querySelector('.bm-coach-replay')){var d=document.createElement('div');d.className='card bm-coach-replay';d.innerHTML='<div class="split"><div><h3 style="margin:0">튜토리얼</h3><div class="sub" style="font-size:12.5px">운영팀장이 주요 화면을 다시 안내해 드려요.</div></div><button type="button" onclick="bmStartCoach()">다시 보기</button></div>';var first=c.querySelector('.card');if(first&&first.parentNode)first.parentNode.insertBefore(d,first);else c.appendChild(d);}}
     }catch(e){}return r;};});
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 95: 외국인 코칭스태프 후보 축소 (기존 저장 정리) · 수석코치 ===== */
+(function(){
+  if(window.__bmSec95)return;window.__bmSec95=1;
+  function tidy(){
+    try{
+      if(typeof S==='undefined'||!S||!S.coaching)return;
+      if(typeof window.bmEnsureCoachingState==='function')window.bmEnsureCoachingState();
+      var c=S.coaching,seen=0;
+      c.candidates=(c.candidates||[]).filter(function(x){if(x&&x.foreignStaff){seen++;return seen<=1;}return !!x;});
+      var m=0;c.managerExternalPool=(c.managerExternalPool||[]).filter(function(x){if(x&&x.foreignStaff){m++;return m<=1;}return !!x;});
+    }catch(e){}
+  }
+  window.bmTidyForeignStaff=tidy;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('loadGame','SEC95/staff',function(prev){return function(){var r=prev.apply(this,arguments);tidy();return r;};});
+    window.bmHook('render','SEC95/staff-render',function(prev){return function(pg){if(pg==='coaching')tidy();return prev.apply(this,arguments);};});
+    try{(0,eval)('render=window.render');}catch(e){}
   }
 })();
 
