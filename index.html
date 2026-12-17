@@ -27579,6 +27579,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function teamOf(id){return (S.teams||[]).find(function(t){return Number(t.id)===Number(id);});}
   function idInUse(id){return (S.teams||[]).some(function(t){return (t.players||[]).some(function(p){return String(p.id)===String(id);});});}
 
+  function tryRetire(team,p){try{if(team&&p&&typeof window.bmTryForeignRetiredNumber==='function')window.bmTryForeignRetiredNumber(team.id,p,num(S.year));}catch(e){}}
   /* ---------- A. 숨은 KBO 적합도 ---------- */
   function rollFit(p){
     if(!p||!p.foreign||p.bmKboFit!=null)return;
@@ -27701,6 +27702,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(!p.foreign||p.foreignStatus!=='renewal_pending')return;
       var info=window.bmForeignOverseasInterest(p);if(!info)return;
       if(info.comp>=CFG.ELITE&&Math.random()<CFG.IMM_LEAVE){
+        tryRetire(t,p);
         t.players=t.players.filter(function(x){return x!==p;});
         S.foreignDeparted=S.foreignDeparted||[];
         S.foreignDeparted.push(Object.assign({},p,{departedYear:num(S.year),departureType:'해외 구단 계약',departureLeague:info.dest,bmFromTeam:t.name}));
@@ -27744,6 +27746,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         var t=T(),p=(t.players||[]).find(function(x){return Number(x.id)===Number(id);}),b=bidOf(p);
         var val=Number((document.getElementById('foreignRenewSalary')||{}).value);
         if(b&&isFinite(val)&&val>0&&val<b.demandUSD){
+          tryRetire(t,p);
           t.players=t.players.filter(function(x){return x!==p;});
           S.foreignDeparted=S.foreignDeparted||[];
           S.foreignDeparted.push(Object.assign({},p,{departedYear:num(S.year),departureType:'해외 구단 계약',departureLeague:b.dest,bmFromTeam:t.name}));
@@ -27899,6 +27902,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         var info=window.bmForeignOverseasInterest?window.bmForeignOverseasInterest(p):null;if(!info)return;
         var ch=info.comp>=CFG.ELITE?0.40:(info.comp>=0.60?0.18:0.06);
         if(Math.random()>=ch){p.foreignOverseasStayYear=year;return;}
+        tryRetire(team,p);
         team.players=team.players.filter(function(x){return x!==p;});
         S.foreignDeparted.push(Object.assign({},p,{departedYear:year,departureType:'해외 구단 계약',departureLeague:info.dest,foreignOverseasDecision:'depart',bmFromTeam:team.name}));
         dep.push(team.name+' '+p.name+'('+info.dest+')');
@@ -27949,6 +27953,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         if(Number(t.id)===Number(S.user))return;
         (t.players||[]).slice().forEach(function(p){
           if(p.foreign&&p.foreignStatus==='declined'&&num(p.bmAiDrop)===Y){
+            tryRetire(t,p);
             t.players=t.players.filter(function(x){return x!==p;});
             S.foreignDeparted=S.foreignDeparted||[];
             S.foreignDeparted.push(Object.assign({},p,{departedYear:Y-1,departureType:'재계약 불발',bmFromTeam:t.name}));
