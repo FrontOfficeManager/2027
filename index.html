@@ -4,6 +4,10 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"%3E%3Crect width="180" height="180" rx="40" fill="%230f1a2b"/%3E%3Crect x="42" y="30" width="96" height="124" rx="10" fill="%23f4f7ff"/%3E%3Cpath d="M58 54h64M58 70h40" stroke="%239aa7bb" stroke-width="5" stroke-linecap="round"/%3E%3Ccircle cx="90" cy="112" r="28" fill="%23fff" stroke="%23c9d2e0" stroke-width="2"/%3E%3Cpath d="M74 93q11 19 0 39" stroke="%23e0293f" stroke-width="3.5" fill="none" stroke-linecap="round"/%3E%3Cpath d="M106 93q-11 19 0 39" stroke="%23e0293f" stroke-width="3.5" fill="none" stroke-linecap="round"/%3E%3Cpath d="M150 70 L112 128 L106 140 L118 132 L156 74 Z" fill="%2339ca8b"/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="FOM 2027">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#0b1220;--panel:#121e31;--panel2:#192942;--line:#2b3c58;--txt:#edf3ff;--muted:#9bacc5;--green:#39ca8b;--gold:#f0c66b;--red:#ef7777;--blue:#77aaff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}button,input,select{font:inherit}button{cursor:pointer;background:#203552;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 13px}button:hover{filter:brightness(1.15)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}button.primary{background:#167b58;border-color:#239b70}button.danger{background:#663a43}button:disabled{opacity:.55;cursor:not-allowed}
@@ -27433,6 +27437,59 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.profile=function(id){window.__bmLastProfileId=id;var r=pp.apply(this,arguments);try{decorateProfile();}catch(e){}return r;};
     try{(0,eval)('profile=window.profile');}catch(e){}
   }
+})();
+
+</script>
+<script>
+/* ===== SECTION 97: 몬스터 시즌 뉴스 · 홈 화면 앱 안내 ===== */
+(function(){
+  if(window.__bmSec97)return;window.__bmSec97=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function find(id){var r=null;(S.teams||[]).some(function(t){var p=(t.players||[]).find(function(x){return x.id===id;});if(p){r={t:t,p:p};return true;}return false;});return r;}
+  function post(m){
+    if(typeof S==='undefined'||!S||!S.bmMonster||num(S.bmMonster.year)!==num(S.year)||S.bmMonster.id==null)return;
+    var sent=S.bmMonsterNews=(S.bmMonsterNews&&num(S.bmMonsterNews.year)===num(S.year))?S.bmMonsterNews:{year:num(S.year),sent:{}};
+    if(sent.sent[m])return;
+    var f=find(S.bmMonster.id);if(!f)return;
+    var st=(f.p.stats&&f.p.stats.season)||{};
+    if(num(st.ab)<60)return;
+    if(num(st.ops)<0.900){sent.sent[m]=1;return;}   /* 부상·부진으로 묻힌 해는 조용히 */
+    sent.sent[m]=1;
+    var t=f.t,p=f.p,mine=Number(t.id)===Number(S.user);
+    var gp=Math.max(1,num(t.w)+num(t.l)+num(t.d));
+    var pace=function(v){return Math.round(num(v)/gp*144);};
+    var line='타율 '+st.avg+' · '+num(st.hr)+'홈런 · '+num(st.rbi)+'타점 · OPS '+st.ops;
+    var who=(mine?'우리 구단 ':t.name+' ')+p.name;
+    var msg;
+    if(m===5)msg='[화제] '+who+', 괴물 같은 출발 — '+line;
+    else if(m===7)msg='[몬스터 시즌] '+who+' 역대급 페이스 — 시즌 '+pace(st.hr)+'홈런 · '+pace(st.rbi)+'타점 페이스 (타율 '+st.avg+')';
+    else msg='[시즌 결산] '+who+' 몬스터 시즌 완성 — '+line;
+    S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
+    if(typeof addlog==='function')addlog(msg);
+    if(mine&&typeof toast==='function')toast(msg,'t-ok');
+  }
+  window.bmMonsterNewsCheck=post;
+  /* 경기 시뮬은 비동기라 월이 넘어갈 때(nextMonth) 직전 달 성적으로 판정 */
+  if(typeof window.bmHook==='function'&&typeof window.nextMonth==='function'){
+    window.bmHook('nextMonth','SEC97/monster-news',function(prev){return function(){
+      var pm=num(S&&S.month),py=num(S&&S.year);
+      var r=prev.apply(this,arguments);
+      try{if(num(S.month)!==pm&&num(S.year)===py&&(pm===5||pm===7||pm===9))post(pm);}catch(e){}
+      return r;
+    };});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  /* 홈 화면 앱(전체 화면)으로 처음 열었을 때: Safari와 저장 공간이 따로라는 안내 */
+  try{
+    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+    if(standalone){
+      document.documentElement.classList.add('bm-standalone');
+      if(!localStorage.getItem('bm2027_pwa_tip')){
+        localStorage.setItem('bm2027_pwa_tip','1');
+        setTimeout(function(){if(typeof toast==='function')toast('홈 화면 앱은 브라우저와 저장 공간이 따로예요. 로그인하면 어디서든 이어서 할 수 있어요.','t-info');},2500);
+      }
+    }
+  }catch(e){}
 })();
 
 </script>
