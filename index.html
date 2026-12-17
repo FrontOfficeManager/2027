@@ -19581,286 +19581,825 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
 </script>
 
 <script>
-/* ===== SECTION 96: 잠재력 조정 — 해외 연수 파견 · 코치 궁합 · 상무 복무 ===== */
+/* ===== SECTION 96: 로컬 계정 로그인 / 회원가입 시스템 (아이디 + 비밀번호 규칙 검증 · 계정별 세이브 분리) ===== */
 (function(){
-  if(window.__bmSec96)return;window.__bmSec96=1;
-  var CFG={COST:1.5,MIN:2,MAX:4,AGE:25,SEASON_CAP:3,CAREER_CAP:6,DROP:0.02};
-  window.BM_TRAIN=CFG;
-  function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
-  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function money(v){return (Math.round(num(v)*10)/10).toFixed(1)+'억';}
-  function seasonY(){var y=num(S.year),m=num(S.month);return m>=11?y+1:y;}
-  function inWindow(){var m=num(S.month);return m===11||m===12||m===1;}
-  function isPit(p){return /투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
-  function findP(id){var t=T();return (t.players||[]).find(function(p){return Number(p.id)===Number(id);});}
-  function state(){
-    var Y=seasonY();S.bmTrain=S.bmTrain||{};
-    var st=S.bmTrain[Y];if(!st)st=S.bmTrain[Y]={picks:[],paid:false,done:false,results:[]};
-    return st;
-  }
-  function seasonGain(p,Y){return num((p.bmPotUpSeason||{})[Y]);}
-  function careerGain(p){return num(p.bmPotUpTotal);}
-  function eligible(p){
-    return !!(p&&!p.foreign&&!p.asianQuota&&!p.released&&p.marketStatus!=='available'&&p.militaryStatus!=='sangmu'&&
-      num(p.age)<=CFG.AGE&&num(p.pot)<99&&careerGain(p)<CFG.CAREER_CAP&&seasonGain(p,seasonY())<CFG.SEASON_CAP);
-  }
-  /* 코치 궁합: 최대 +15%p */
-  function coachBonus(p,team){
-    var notes=[],b=0;
-    if(!team||Number(team.id)!==Number(S.user)||!S.coaching)return {b:0,notes:notes};
-    var c=S.coaching.coaches||{},pit=isPit(p);
-    var main=pit?c.pitching:c.batting;
-    if(main){var x=Math.max(0,Math.min(0.06,(num(main.ability,75)-74)*0.006));if(x>0){b+=x;notes.push((pit?'투수코치 ':'타격코치 ')+esc(main.name)+' +'+Math.round(x*100)+'%p');}}
-    if(c.head&&String(c.head.style)==='육성 총괄형'){b+=0.04;notes.push('수석코치 육성 총괄형 +4%p');}
-    if(c.farm&&String(c.farm.style)==='유망주 육성형'){b+=0.03;notes.push('2군 감독 유망주 육성형 +3%p');}
-    var tr=[S.coaching.manager].concat(Object.keys(c).map(function(k){return c[k];})).filter(Boolean).map(function(o){return o.foreignStaff&&o.foreignStaff.trait;}).filter(Boolean);
-    var hit=pit?tr.some(function(k){return k==='us_pitchlab'||k==='jp_mech';}):tr.some(function(k){return k==='us_launch'||k==='la_tools';});
-    if(hit){b+=0.03;notes.push('외국인 코치 특이성 +3%p');}
-    return {b:Math.min(0.15,b),notes:notes};
-  }
-  function odds(p,team){
-    var a=num(p.age),pot=num(p.pot),s=0.60;
-    s+=a<=21?0.05:(a>=24?-0.05:0);
-    s+=pot>=94?-0.20:(pot>=88?-0.10:0);
-    var cb=coachBonus(p,team);s+=cb.b;
-    s=Math.max(0.25,Math.min(0.85,s));
-    return {success:s,big:s*0.25,drop:CFG.DROP,notes:cb.notes};
-  }
-  window.bmTrainOdds=function(id){var p=findP(id);return p?odds(p,T()):null;};
-  function applyPot(p,d,Y,why,team){
-    if(!d)return 0;
-    if(d>0){
-      d=Math.min(d,CFG.SEASON_CAP-seasonGain(p,Y),CFG.CAREER_CAP-careerGain(p),99-num(p.pot));
-      if(d<=0)return 0;
-      p.bmPotUpSeason=p.bmPotUpSeason||{};p.bmPotUpSeason[Y]=seasonGain(p,Y)+d;p.bmPotUpTotal=careerGain(p)+d;
-    }
-    var before=num(p.pot);
-    p.pot=Math.max(num(p.overall),Math.min(99,before+d));
-    var real=p.pot-before;if(!real)return 0;
-    p.bmPotMark={y:Y,d:real};
-    if(team&&Number(team.id)===Number(S.user)){
-      var g=window.bmPotGrade||function(v){return v;};
-      var msg='['+why+'] '+team.name+' '+p.name+' 잠재력 '+g(before)+' → '+g(p.pot)+(real>0?' ▲':' ▼');
-      S.news=S.news||[];S.news.push({text:msg,level:real>0?'high':'medium',year:S.year,month:S.month});
-      if(typeof addlog==='function')addlog(msg);
-    }
-    return real;
-  }
-  function dest(p){return isPit(p)?'미국 피칭 랩':'일본 교육리그';}
-  function rollOne(p,team,Y){
-    var o=odds(p,team),r=Math.random(),d=0,kind='변화 없음';
-    if(r<o.big){d=3;kind='대성공';}
-    else if(r<o.success){d=Math.random()<0.55?1:2;kind='성공';}
-    else if(r<o.success+o.drop){d=-(Math.random()<0.5?1:2);kind='적응 실패';}
-    var real=applyPot(p,d,Y,'해외 연수 · '+dest(p)+' '+kind,team);
-    if(d>0&&!real)kind='변화 없음';
-    return {id:p.id,name:p.name,dest:dest(p),kind:kind,d:real};
-  }
-  function aiTrain(Y){
-    (S.teams||[]).forEach(function(t){
-      if(Number(t.id)===Number(S.user))return;
-      var list=(t.players||[]).filter(eligible).sort(function(a,b){return (num(b.pot)-num(b.overall))-(num(a.pot)-num(a.overall))||num(b.pot)-num(a.pot);});
-      var n=Math.min(list.length,2+(Math.random()<0.5?1:0));
-      if(n<CFG.MIN)return;
-      if(num(t.budget)<n*CFG.COST+5)return;
-      t.budget=Math.round((num(t.budget)-n*CFG.COST)*10)/10;
-      list.slice(0,n).forEach(function(p){rollOne(p,t,Y);});
-    });
-  }
-  /* 2월(스프링캠프)에 결과 발표 — 몇 번 불려도 한 번만 처리 */
-  function resolve(){
-    if(typeof S==='undefined'||!S||!S.teams)return;
-    var m=num(S.month);if(m<2||m>10)return;
-    var Y=num(S.year);S.bmTrain=S.bmTrain||{};
-    var st=S.bmTrain[Y];
-    if(st&&st.done)return;
-    if(!st)st=S.bmTrain[Y]={picks:[],paid:false,done:false,results:[]};
-    st.done=true;
-    var t=T();
-    if(st.paid&&st.picks.length){
-      st.results=st.picks.map(function(id){var p=findP(id);return p?rollOne(p,t,Y):null;}).filter(Boolean);
-      var ok=st.results.filter(function(r){return r.d>0;}).length;
-      var msg='[해외 연수 결과] '+t.name+' '+st.results.length+'명 중 '+ok+'명 잠재력 상승';
-      S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
-      if(typeof addlog==='function')addlog(msg);
-      if(typeof toast==='function')toast(msg+' · 신인·육성 화면에서 확인','t-ok');
-    }else if(st.picks.length&&!st.paid){
-      st.picks=[];
-    }
-    aiTrain(Y);
-  }
-  window.bmTrainResolve=resolve;
+  'use strict';
+  const ACC_KEY='bm2027_accounts_v1';
+  const SESS_KEY='bm2027_session_v1';
+  const REMEMBER_ID_KEY='bm2027_remember_id';
+  const SHARED_KEYS=new Set([ACC_KEY,SESS_KEY,REMEMBER_ID_KEY,'bm_color_mode']);
+  const HASH_ITERS=1200;
+  let authMode='login';
 
-  /* ---------- 단장 조작 ---------- */
-  window.bmTrainToggle=function(id){
-    var st=state();
-    if(!inWindow()){if(typeof toast==='function')toast('해외 연수는 11월~1월에만 신청할 수 있어요.','t-info');return;}
-    if(st.paid){if(typeof toast==='function')toast('이번 겨울 연수 명단은 이미 확정됐어요.','t-info');return;}
-    var p=findP(id);if(!p||!eligible(p)){if(typeof toast==='function')toast('연수 대상이 아닌 선수예요. (25세 이하 국내 선수)','t-info');return;}
-    var i=st.picks.indexOf(Number(id));
-    if(i>=0)st.picks.splice(i,1);
-    else{if(st.picks.length>=CFG.MAX){if(typeof toast==='function')toast('해외 연수는 최대 '+CFG.MAX+'명까지예요.','t-info');return;}st.picks.push(Number(id));}
-    rerender();
-  };
-  window.bmTrainConfirm=function(){
-    var st=state();if(st.paid||!inWindow())return;
-    var n=st.picks.length;
-    if(n<CFG.MIN){if(typeof toast==='function')toast('해외 연수는 '+CFG.MIN+'명 이상 함께 보내야 해요.','t-info');return;}
-    var cost=Math.round(n*CFG.COST*10)/10,t=T();
-    if(num(t.budget)<cost){alert('예산이 부족합니다. (필요 '+money(cost)+')');return;}
-    var go=function(){
-      t.budget=Math.round((num(t.budget)-cost)*10)/10;st.paid=true;
-      var names=st.picks.map(function(id){var p=findP(id);return p?p.name:'';}).filter(Boolean).join(', ');
-      var msg='[해외 연수 파견] '+t.name+' '+n+'명 ('+names+') · −'+money(cost)+' · 2월 스프링캠프 때 결과 발표';
-      S.news=S.news||[];S.news.push({text:msg,level:'medium',year:S.year,month:S.month});
-      if(typeof addlog==='function')addlog(msg);
-      if(typeof toast==='function')toast('해외 연수 '+n+'명 파견 확정 (−'+money(cost)+')','t-ok');
-      rerender();
-    };
-    var msg=n+'명을 해외 연수에 보낼까요? 비용 '+money(cost)+' (1명당 '+money(CFG.COST)+')';
-    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('해외 연수 파견',msg,go);else if(confirm(msg))go();
-  };
-  function rerender(){
-    try{var m=document.getElementById('modal');if(m&&!m.classList.contains('hidden')&&window.__bmLastProfileId&&document.getElementById('modalback')&&!document.getElementById('modalback').classList.contains('hidden')){profile(window.__bmLastProfileId);}}catch(e){}
-    if(typeof render==='function'&&curPage==='draft')render('draft');
-  }
+  // localStorage 네임스페이스 프록시 (계정별 세이브 완전 분리)
+  const rawStorage=window.localStorage;
+  const rawSession=window.sessionStorage;
+  const origGet=rawStorage && typeof rawStorage.getItem==='function' ? rawStorage.getItem.bind(rawStorage) : ()=>null;
+  const origSet=rawStorage && typeof rawStorage.setItem==='function' ? rawStorage.setItem.bind(rawStorage) : ()=>{};
+  const origRem=rawStorage && typeof rawStorage.removeItem==='function' ? rawStorage.removeItem.bind(rawStorage) : ()=>{};
+  const origSGet=rawSession && typeof rawSession.getItem==='function' ? rawSession.getItem.bind(rawSession) : ()=>null;
+  const origSSet=rawSession && typeof rawSession.setItem==='function' ? rawSession.setItem.bind(rawSession) : ()=>{};
+  const origSRem=rawSession && typeof rawSession.removeItem==='function' ? rawSession.removeItem.bind(rawSession) : ()=>{};
+  const origKey=rawStorage && typeof rawStorage.key==='function' ? rawStorage.key.bind(rawStorage) : ()=>null;
 
-  /* ---------- 화면 ---------- */
-  function pct(x){return Math.round(x*100)+'%';}
-  function card(){
-    var t=T(),st=state(),Y=seasonY(),win=inWindow();
-    var list=(t.players||[]).filter(eligible).map(function(p){return {p:p,o:odds(p,t).success};}).sort(function(a,b){return b.o-a.o||num(b.p.pot)-num(a.p.pot);}).map(function(x){return x.p;});
-    var picked=st.picks.map(findP).filter(Boolean);
-    var head='<div class="split"><h3>해외 연수 파견 <span class="tag">잠재력 조정</span></h3><span class="muted" style="font-size:12px">11~1월 신청 · 2월 결과 · '+CFG.MIN+'~'+CFG.MAX+'명 · 1명당 '+money(CFG.COST)+'</span></div>';
-    var info='<div class="sub" style="margin:6px 0 10px">25세 이하 국내 유망주를 겨울 동안 해외(투수 미국 피칭 랩 · 타자 일본 교육리그)에 보내 잠재력을 끌어올립니다. 성공하면 잠재력 +1~3(한 시즌 최대 1등급 · 통산 최대 2등급), 드물게('+pct(CFG.DROP)+') 적응에 실패해 떨어질 수도 있어요. 코치진 궁합이 좋으면 성공 확률이 올라갑니다.</div>';
-    var body='';
-    var prev=(S.bmTrain||{})[num(S.year)];
-    var resHtml='';
-    if(prev&&prev.results&&prev.results.length&&!win){
-      resHtml='<div class="card" style="padding:10px;margin-bottom:10px"><b>'+num(S.year)+' 연수 결과</b>'+prev.results.map(function(r){var p=findP(r.id);return '<div class="split" style="padding:5px 0;border-bottom:1px solid var(--line,#293952)"><span><b>'+esc(r.name)+'</b> · '+esc(r.dest)+'</span><span>'+esc(r.kind)+(r.d?(' · 잠재력 '+(r.d>0?'+':'')+r.d):'')+(p?' → '+window.bmPotHTML(p.pot,p):'')+'</span></div>';}).join('')+'</div>';
-    }
-    if(!win){
-      body=resHtml+'<div class="muted">다음 신청은 '+(num(S.month)>=2&&num(S.month)<=10?num(S.year):num(S.year)+1)+'년 11월부터 가능해요.</div>';
-    }else if(st.paid){
-      body='<div class="notice">'+picked.length+'명 파견 중 · 2월 스프링캠프 때 결과가 발표됩니다.</div>'+picked.map(function(p){return '<div class="split" style="padding:5px 0"><span><b>'+esc(p.name)+'</b> · '+esc(dest(p))+'</span><span>성공 확률 '+pct(odds(p,t).success)+'</span></div>';}).join('');
-    }else{
-      var rows=list.slice(0,14).map(function(p){
-        var o=odds(p,t),on=st.picks.indexOf(Number(p.id))>=0;
-        return '<tr'+(on?' style="background:rgba(57,202,139,.10)"':'')+'><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.pos)+' · '+num(p.age)+'세 · '+esc(p.squad||'')+'</div></td><td style="white-space:nowrap">'+num(p.overall)+' / '+window.bmPotHTML(p.pot,p)+'</td><td>'+pct(o.success)+(o.notes.length?'<div class="sub" title="'+esc(o.notes.join(' · '))+'">코치 궁합 ↑</div>':'')+'</td><td><button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓':'선택')+'</button></td></tr>';
-      }).join('');
-      var n=st.picks.length,cost=Math.round(n*CFG.COST*10)/10,ok=n>=CFG.MIN&&n<=CFG.MAX;
-      body='<div class="tablewrap"><table><thead><tr><th>선수</th><th>OVR / 잠재</th><th>확률</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">연수 대상 선수가 없습니다.</td></tr>')+'</tbody></table></div>'+
-        '<div class="split" style="margin-top:10px"><span>선택 <b>'+n+'</b>/'+CFG.MAX+'명 · 비용 <b>'+money(cost)+'</b></span><button class="primary" '+(ok?'':'disabled style="opacity:.55;cursor:not-allowed" ')+'onclick="bmTrainConfirm()">파견 확정'+(ok?'':' ('+CFG.MIN+'명 이상)')+'</button></div>';
-    }
-    return '<div class="card bm-train-card" style="margin-top:12px">'+head+info+body+'</div>';
+  function parseSessionValue(raw){
+    if(!raw) return null;
+    try{
+      const o=JSON.parse(raw);
+      if(o&&typeof o==='object'&&o.id) return {id:String(o.id),remember:o.remember!==false,at:Number(o.at)||0};
+    }catch(e){}
+    const id=String(raw).trim();
+    return id?{id,remember:true,at:0}:null;
   }
-  var curPage=null;
-  function decorateDraft(){
-    if(!S||curPage!=='draft')return;
-    var c=document.getElementById('content');if(!c||c.querySelector('.bm-train-card'))return;
-    var html=card(),h=c.firstElementChild;
-    if(h)h.insertAdjacentHTML('afterend',html);else c.insertAdjacentHTML('afterbegin',html);
+  function readSession(){
+    try{
+      const a=parseSessionValue(origGet(SESS_KEY));
+      if(a) return a;
+      return parseSessionValue(origSGet(SESS_KEY));
+    }catch(e){ return null; }
   }
-  function decorateProfile(){
-    var m=document.getElementById('modal');if(!m||m.querySelector('.bm-train-prof'))return;
-    var p=window.__bmLastProfileId&&findP(window.__bmLastProfileId);if(!p||!eligible(p))return;
-    if(Number(p.team)!==Number(S.user))return;
-    var st=state(),on=st.picks.indexOf(Number(p.id))>=0,o=odds(p,T()),html;
-    if(!inWindow())html='<span class="muted" style="font-size:12px">해외 연수는 11~1월에 신청할 수 있어요.</span>';
-    else if(st.paid)html='<span class="muted" style="font-size:12px">'+(on?'해외 연수 파견 중 · 2월 결과 발표':'이번 겨울 연수 명단은 확정됐어요.')+'</span>';
-    else html='<button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓ 해외 연수 명단에서 빼기':'해외 연수 명단에 담기')+'</button> <span class="muted" style="font-size:12px">'+dest(p)+' · 성공 확률 '+pct(o.success)+' · 담은 인원 '+st.picks.length+'/'+CFG.MAX+' (신인·육성 화면에서 확정)</span>';
-    m.insertAdjacentHTML('beforeend','<div class="bm-train-prof card" style="margin-top:10px;padding:10px"><b>해외 연수</b><div style="margin-top:6px">'+html+'</div></div>');
+  function getActiveUser(){
+    try{ const s=readSession(); return s?s.id:''; }catch(e){ return ''; }
   }
-
-  /* 잠재력 표시에 ▲▼ */
-  var basePot=window.bmPotHTML;
-  window.bmPotHTML=function(pot,pl){
-    var h=basePot(pot);
-    try{if(pl&&pl.bmPotMark&&num(pl.bmPotMark.d)&&typeof S!=='undefined'&&S&&seasonY()<=num(pl.bmPotMark.y)){var up=num(pl.bmPotMark.d)>0;h+='<span title="'+(up?'최근 잠재력 상승':'최근 잠재력 하락')+'" style="margin-left:2px;font-size:.85em;font-weight:800;color:'+(up?'#22c55e':'#ef4444')+'">'+(up?'▲':'▼')+'</span>';}}catch(e){}
-    return h;
-  };
-
-  /* ---------- 상무 · 군 복무 ---------- */
-  window.bmSangmuPot=function(p,sp,team){
-    if(!p||!sp)return;
-    var Y=seasonY();
-    if(sp.militaryForced){
-      applyPot(p,-(Math.random()<0.5?2:3),Y,'현역 입영 전역 · 1년 반 공백',team);
-    }else if(num(sp.age)<=CFG.AGE&&Math.random()<0.35){
-      applyPot(p,1+Math.floor(Math.random()*3),Y,'상무 전역 · 퓨처스 꾸준한 출전',team);
-    }
-  };
-
-  /* ---------- 훅 ---------- */
-  if(typeof window.bmHook==='function'){
-    ['nextMonth','advanceMonth'].forEach(function(n){
-      if(typeof window[n]!=='function')return;
-      window.bmHook(n,'SEC96/train',function(prev){return function(){var r=prev.apply(this,arguments);try{resolve();}catch(e){console.error('train',e);}return r;};});
-      try{(0,eval)(n+'=window.'+n);}catch(e){}
-    });
-    window.bmHook('render','SEC96/train-ui',function(prev){return function(pg){if(typeof pg==='string')curPage=pg;var r=prev.apply(this,arguments);try{decorateDraft();}catch(e){console.error('train ui',e);}return r;};});
-    try{(0,eval)('render=window.render');}catch(e){}
+  function setSession(id,remember){
+    clearSession();
+    const v=JSON.stringify({id:String(id),remember:!!remember,at:Date.now()});
+    if(remember) origSet(SESS_KEY,v); else origSSet(SESS_KEY,v);
   }
-  if(typeof window.profile==='function'){
-    var pp=window.profile;
-    window.profile=function(id){window.__bmLastProfileId=id;var r=pp.apply(this,arguments);try{decorateProfile();}catch(e){}return r;};
-    try{(0,eval)('profile=window.profile');}catch(e){}
+  function clearSession(){
+    try{ origRem(SESS_KEY); }catch(e){}
+    try{ origSRem(SESS_KEY); }catch(e){}
   }
-})();
-
-</script>
-<script>
-/* ===== SECTION 97: 몬스터 시즌 뉴스 · 홈 화면 앱 안내 ===== */
-(function(){
-  if(window.__bmSec97)return;window.__bmSec97=1;
-  function num(v){v=Number(v);return isFinite(v)?v:0;}
-  function find(id){var r=null;(S.teams||[]).some(function(t){var p=(t.players||[]).find(function(x){return x.id===id;});if(p){r={t:t,p:p};return true;}return false;});return r;}
-  function post(m){
-    if(typeof S==='undefined'||!S||!S.bmMonster||num(S.bmMonster.year)!==num(S.year)||S.bmMonster.id==null)return;
-    var sent=S.bmMonsterNews=(S.bmMonsterNews&&num(S.bmMonsterNews.year)===num(S.year))?S.bmMonsterNews:{year:num(S.year),sent:{}};
-    if(sent.sent[m])return;
-    var f=find(S.bmMonster.id);if(!f)return;
-    var st=(f.p.stats&&f.p.stats.season)||{};
-    if(num(st.ab)<60)return;
-    if(num(st.ops)<0.900){sent.sent[m]=1;return;}   /* 부상·부진으로 묻힌 해는 조용히 */
-    sent.sent[m]=1;
-    var t=f.t,p=f.p,mine=Number(t.id)===Number(S.user);
-    var gp=Math.max(1,num(t.w)+num(t.l)+num(t.d));
-    var pace=function(v){return Math.round(num(v)/gp*144);};
-    var line='타율 '+st.avg+' · '+num(st.hr)+'홈런 · '+num(st.rbi)+'타점 · OPS '+st.ops;
-    var who=t.name+' '+p.name;
-    var msg;
-    if(m===5)msg='[화제] '+who+', 괴물 같은 출발 — '+line;
-    else if(m===7)msg='[몬스터 시즌] '+who+' 역대급 페이스 — 시즌 '+pace(st.hr)+'홈런 · '+pace(st.rbi)+'타점 페이스 (타율 '+st.avg+')';
-    else msg='[시즌 결산] '+who+' 몬스터 시즌 완성 — '+line;
-    S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
-    if(typeof addlog==='function')addlog(msg);
-    if(mine&&typeof toast==='function')toast(msg,'t-ok');
+  function rememberedId(){
+    try{ return String(origGet(REMEMBER_ID_KEY)||'').trim(); }catch(e){ return ''; }
   }
-  window.bmMonsterNewsCheck=post;
-  /* 경기 시뮬은 비동기라 월이 넘어갈 때(nextMonth) 직전 달 성적으로 판정 */
-  if(typeof window.bmHook==='function'&&typeof window.nextMonth==='function'){
-    window.bmHook('nextMonth','SEC97/monster-news',function(prev){return function(){
-      var pm=num(S&&S.month),py=num(S&&S.year);
-      var r=prev.apply(this,arguments);
-      try{if(num(S.month)!==pm&&num(S.year)===py&&(pm===5||pm===7||pm===9))post(pm);}catch(e){}
-      return r;
-    };});
-    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  function setRememberedId(id){
+    try{ if(id) origSet(REMEMBER_ID_KEY,String(id)); else origRem(REMEMBER_ID_KEY); }catch(e){}
   }
-  /* 홈 화면 앱(전체 화면)으로 처음 열었을 때: Safari와 저장 공간이 따로라는 안내 */
+  function scopedKey(k){
+    const key=String(k||'');
+    if(!key || SHARED_KEYS.has(key) || key.startsWith('bm2027_acc_')) return key;
+    const u=getActiveUser();
+    if(!u || u==='__guest__') return key;
+    return `bm2027_acc_${u}__${key}`;
+  }
   try{
-    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
-    if(standalone){
-      document.documentElement.classList.add('bm-standalone');
-      if(!localStorage.getItem('bm2027_pwa_tip')){
-        localStorage.setItem('bm2027_pwa_tip','1');
-        setTimeout(function(){if(typeof toast==='function')toast('홈 화면 앱은 브라우저와 저장 공간이 따로예요. 로그인하면 어디서든 이어서 할 수 있어요.','t-info');},2500);
-      }
+    const proto=Object.getPrototypeOf(rawStorage);
+    if(proto && !proto.__bmScopedPatched){
+      proto.__bmScopedPatched=true;
+      proto.getItem=function(k){ return origGet(scopedKey(k)); };
+      proto.setItem=function(k,v){ return origSet(scopedKey(k),v); };
+      proto.removeItem=function(k){ return origRem(scopedKey(k)); };
     }
   }catch(e){}
-})();
 
+  // 동기식 SHA-256 (file:// 환경 포함 모든 브라우저에서 100% 동작)
+  function sha256(str){
+    const utf8=unescape(encodeURIComponent(String(str||'')));
+    const words=[];
+    for(let i=0;i<utf8.length;i++) words[i>>2]|=(utf8.charCodeAt(i)&0xff)<<(24-(i%4)*8);
+    const bitLen=utf8.length*8;
+    words[bitLen>>5]|=0x80<<(24-bitLen%32);
+    words[((bitLen+64>>9)<<4)+15]=bitLen;
+    const K=[
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+    for(let i=0;i<words.length;i+=16){
+      const w=new Array(64);
+      for(let t=0;t<16;t++) w[t]=words[i+t]|0;
+      for(let t=16;t<64;t++){
+        const s0=rotr(w[t-15],7)^rotr(w[t-15],18)^(w[t-15]>>>3);
+        const s1=rotr(w[t-2],17)^rotr(w[t-2],19)^(w[t-2]>>>10);
+        w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
+      }
+      let [a,b,c,d,e,f,g,h]=H;
+      for(let t=0;t<64;t++){
+        const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+        const ch=(e&f)^((~e)&g);
+        const temp1=(h+S1+ch+K[t]+w[t])|0;
+        const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+        const maj=(a&b)^(a&c)^(b&c);
+        const temp2=(S0+maj)|0;
+        h=g;g=f;f=e;e=(d+temp1)|0;d=c;c=b;b=a;a=(temp1+temp2)|0;
+      }
+      H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+    }
+    return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+  }
+
+  function randomSalt(){
+    try{
+      if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+        const a=new Uint8Array(16); window.crypto.getRandomValues(a);
+        return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
+      }
+    }catch(e){}
+    let s='';
+    for(let i=0;i<32;i++) s+=Math.floor(Math.random()*16).toString(16);
+    return s;
+  }
+  function hashPassword(id,pw,salt){
+    let h=sha256(String(salt)+'::'+String(id)+'::'+String(pw));
+    for(let i=0;i<HASH_ITERS;i++) h=sha256(h+'::'+String(salt));
+    return h;
+  }
+  function verifyPassword(rec,id,pw){
+    if(!rec||typeof rec!=='object') return false;
+    if(Number(rec.v)===2&&rec.salt) return hashPassword(id,pw,rec.salt)===rec.hash;
+    return sha256(String(id)+'::'+String(pw))===rec.hash;
+  }
+  function upgradePasswordHash(rec,id,pw){
+    if(!rec||(Number(rec.v)===2&&rec.salt)) return false;
+    rec.v=2; rec.salt=randomSalt(); rec.hash=hashPassword(id,pw,rec.salt);
+    return true;
+  }
+
+  function readAccounts(){
+    try{
+      const raw=origGet(ACC_KEY);
+      const obj=raw?JSON.parse(raw):{};
+      return (obj&&typeof obj==='object')?obj:{};
+    }catch(e){ return {}; }
+  }
+  function writeAccounts(obj){
+    try{ origSet(ACC_KEY, JSON.stringify(obj||{})); }catch(e){}
+  }
+
+  function idProblem(id){
+    if(!id) return '아이디를 입력해 주세요.';
+    if(/\s/.test(id)) return '아이디에는 띄어쓰기를 사용할 수 없습니다.';
+    if(id.length<2||id.length>16) return '아이디는 2~16자로 입력해 주세요.';
+    if(!/^[\w가-힣.\-]+$/.test(id)) return '아이디는 한글·영문·숫자와 . _ - 만 사용할 수 있습니다.';
+    return '';
+  }
+  function nicknameProblem(nick){
+    const s=String(nick||'').trim();
+    if(!s) return '';
+    if(s.length>12) return '닉네임은 12자 이내로 입력해 주세요.';
+    if(/[<>\u0000-\u001f]/.test(s)) return '닉네임에 사용할 수 없는 문자가 있습니다.';
+    return '';
+  }
+  function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function accountNick(rec,id){ return escHtml(rec&&rec.nick?rec.nick:id); }
+  function fmtDate(ts){
+    if(!ts) return '-';
+    try{
+      const v=(typeof ts==='number')?ts:Date.parse(String(ts));
+      if(!isFinite(v)) return '-';
+      const d=new Date(v);
+      return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    }catch(e){ return '-'; }
+  }
+  function saveSummary(){
+    try{
+      const raw=localStorage.getItem('bm2027_v3')||localStorage.getItem('bm2027_autosave_season');
+      if(!raw) return null;
+      const d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+      const s=(d&&d.S)?d.S:d;
+      if(!s||!Array.isArray(s.teams)) return null;
+      const t=(s.teams||[]).find(x=>Number(x.id)===Number(s.user))||{};
+      return {team:t.name||'?',year:Number(s.year)||0,month:Number(s.month)||0,w:Number(t.w)||0,l:Number(t.l)||0,at:Number(s.bmSavedAt)||0};
+    }catch(e){ return null; }
+  }
+  function slotUsage(){
+    try{
+      let used=0;
+      [1,2,3].forEach(i=>{ try{ if(localStorage.getItem('bm2027_slot_'+i)) used++; }catch(e){} });
+      return used;
+    }catch(e){ return 0; }
+  }
+
+  window.bmValidatePassword=function(pw){
+    const s=String(pw||'');
+    const rules={
+      len: s.length>=8,
+      upper: /[A-Z]/.test(s),
+      lower: /[a-z]/.test(s),
+      special: /[^A-Za-z0-9\s]/.test(s),
+      nospace: s.length>0 && !/\s/.test(s)
+    };
+    return { ok: rules.len && rules.upper && rules.lower && rules.special && rules.nospace, rules };
+  };
+
+  function bmSaveRank(raw){
+    try{
+      const o=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+      return {t:Number(o&&o.bmSavedAt)||0,s:(Number(o&&o.year)||0)*100+(Number(o&&o.month)||0)};
+    }catch(e){ return {t:0,s:0}; }
+  }
+  function bmRawIsNewer(a,b){
+    const A=bmSaveRank(a),B=bmSaveRank(b);
+    if(A.t&&B.t) return A.t>B.t?1:(A.t<B.t?-1:0);
+    return A.s>B.s?1:(A.s<B.s?-1:0);
+  }
+  function bmMirrorAccountToGuest(uid){
+    try{
+      const u=uid||getActiveUser();
+      if(!u||u==='__guest__') return;
+      const raw=origGet(`bm2027_acc_${u}__bm2027_v3`);
+      if(raw) origSet('bm2027_v3',raw);
+      const rawAuto=origGet(`bm2027_acc_${u}__bm2027_autosave_season`);
+      if(rawAuto) origSet('bm2027_autosave_season',rawAuto);
+    }catch(e){}
+  }
+  function otherAccountHasSave(uid){
+    try{
+      const self=`bm2027_acc_${uid}__bm2027_v3`;
+      for(let i=0;i<rawStorage.length;i++){
+        const k=origKey(i);
+        if(k&&k.indexOf('bm2027_acc_')===0&&k.slice(-'__bm2027_v3'.length)==='__bm2027_v3'&&k!==self) return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function migrateLegacySaveIfEmpty(uid){
+    try{
+      const targetKey=`bm2027_acc_${uid}__bm2027_v3`;
+      const targetAutoKey=`bm2027_acc_${uid}__bm2027_autosave_season`;
+      const legacy=origGet('bm2027_v3');
+      const legAuto=origGet('bm2027_autosave_season');
+      const acct=origGet(targetKey);
+      if(!acct){
+        if(otherAccountHasSave(uid)) return;
+        if(legacy){ origSet(targetKey,legacy); if(legAuto) origSet(targetAutoKey,legAuto); }
+        try{
+          const tMeta=`bm2027_acc_${uid}__bm2027_slotmeta`;
+          if(!origGet(tMeta)){ const sm=origGet('bm2027_slotmeta'); if(sm) origSet(tMeta,sm); }
+          for(let i=1;i<=3;i++){
+            const sk=`bm2027_acc_${uid}__bm2027_slot_${i}`;
+            const v=origGet('bm2027_slot_'+i);
+            if(v&&!origGet(sk)) origSet(sk,v);
+          }
+        }catch(e){}
+        return;
+      }
+      if(!legacy){ origSet('bm2027_v3',acct); return; }
+      if(acct===legacy) return;
+      if(bmRawIsNewer(legacy,acct)>0){
+        let take=false;
+        try{ take=window.confirm(`로그인 전 진행(게스트 또는 이전 계정)이 @${uid} 계정 저장보다 최신입니다.\n\n이 진행을 @${uid} 계정으로 가져올까요?\n[확인] 최신 진행으로 교체\n[취소] @${uid} 계정 저장 유지`); }catch(e){ take=false; }
+        if(take){
+          origSet(targetKey,legacy);
+          const curAuto=origGet(targetAutoKey);
+          if(legAuto&&(!curAuto||bmRawIsNewer(legAuto,curAuto)>0)) origSet(targetAutoKey,legAuto);
+          return;
+        }
+      }
+      origSet('bm2027_v3',acct);
+      const acctAuto=origGet(targetAutoKey);
+      if(acctAuto) origSet('bm2027_autosave_season',acctAuto);
+    }catch(e){}
+  }
+
+  function refreshContinueBtn(){
+    try{
+      const hasSave=!!localStorage.getItem('bm2027_v3')||!!localStorage.getItem('bm2027_autosave_season');
+      const btn=document.getElementById('bmContinueBtn');
+      if(btn) btn.style.display=hasSave?'inline-block':'none';
+    }catch(e){}
+  }
+
+  let authModalOpen=false;
+  let returnTarget='title';
+
+  function syncAuthUI(){
+    const sess=readSession();
+    const u=sess?sess.id:'';
+    const isLoggedIn=!!(u && u!=='__guest__');
+    const isGuest=u==='__guest__';
+    const authScr=document.getElementById('bm-auth-screen');
+    const titleScr=document.getElementById('bm-title-screen');
+    const setupScr=document.getElementById('setup');
+    const gameScr=document.getElementById('game');
+    const badge=document.getElementById('bmAuthHeaderBadge');
+    const badgeUser=document.getElementById('bmAuthHeaderUser');
+    const loginBtn=document.getElementById('bmHeaderLoginBtn');
+    const titleLogin=document.getElementById('bmTitleLoginBtn');
+    const titleAccount=document.getElementById('bmTitleAccountChip');
+    const guestBtn=document.getElementById('bmGuestBtn');
+
+    if(badgeUser) badgeUser.textContent=isLoggedIn?'@'+u:(isGuest?'게스트':'');
+    if(badge) badge.style.display=isLoggedIn?'inline-flex':'none';
+    if(loginBtn) loginBtn.style.display=isLoggedIn?'none':'inline-flex';
+    if(titleLogin) titleLogin.style.display=isLoggedIn?'none':'inline-block';
+    if(titleAccount){ titleAccount.style.display=isLoggedIn?'inline-block':'none'; titleAccount.textContent=isLoggedIn?'@'+u+' 계정':'@계정'; }
+
+    if(isLoggedIn){
+      authModalOpen=false;
+      if(authScr) authScr.classList.add('hidden');
+      const inGame=gameScr && !gameScr.classList.contains('hidden');
+      const inSetup=setupScr && !setupScr.classList.contains('hidden');
+      if(!inGame && !inSetup && titleScr) titleScr.classList.remove('hidden');
+      refreshContinueBtn();
+      return;
+    }
+    if(authModalOpen){
+      if(guestBtn) guestBtn.textContent=(returnTarget==='game'||returnTarget==='setup')?'← 돌아가기 (계속 플레이)':'← 게스트로 계속하기';
+      if(authScr) authScr.classList.remove('hidden');
+      if(titleScr) titleScr.classList.add('hidden');
+      if(setupScr) setupScr.classList.add('hidden');
+      if(gameScr) gameScr.classList.add('hidden');
+      try{ document.body&&document.body.classList.add('bm-pregame','bm-on-title'); }catch(e){}
+      return;
+    }
+    if(authScr) authScr.classList.add('hidden');
+    if(returnTarget==='game' && gameScr){
+      gameScr.classList.remove('hidden');
+      if(titleScr) titleScr.classList.add('hidden');
+      if(setupScr) setupScr.classList.add('hidden');
+      try{ document.body&&document.body.classList.remove('bm-pregame','bm-on-title'); }catch(e){}
+    }else if(returnTarget==='setup' && setupScr){
+      setupScr.classList.remove('hidden');
+      if(titleScr) titleScr.classList.add('hidden');
+      if(gameScr) gameScr.classList.add('hidden');
+      try{ document.body&&document.body.classList.add('bm-pregame');document.body.classList.remove('bm-on-title'); }catch(e){}
+    }else{
+      if(titleScr) titleScr.classList.remove('hidden');
+      if(setupScr) setupScr.classList.add('hidden');
+      if(gameScr) gameScr.classList.add('hidden');
+      try{ document.body&&document.body.classList.add('bm-pregame','bm-on-title'); }catch(e){}
+    }
+    refreshContinueBtn();
+  }
+
+  window.bmOpenAuthScreen=function(){
+    const gameScr=document.getElementById('game');
+    const setupScr=document.getElementById('setup');
+    if(gameScr && !gameScr.classList.contains('hidden')) returnTarget='game';
+    else if(setupScr && !setupScr.classList.contains('hidden')) returnTarget='setup';
+    else returnTarget='title';
+    authModalOpen=true;
+    const errEl=document.getElementById('bmAuthErr');
+    if(errEl) errEl.textContent='';
+    window.bmSwitchAuthMode('login');
+    const idEl=document.getElementById('bmAuthId');
+    const rid=rememberedId();
+    if(idEl&&!idEl.value&&rid) idEl.value=rid;
+    const rem=document.getElementById('bmAuthRememberId');
+    if(rem) rem.checked=!!rid;
+    syncAuthUI();
+    try{ if(idEl) setTimeout(()=>idEl.focus(),50); }catch(e){}
+  };
+
+  window.bmEnterGuestMode=function(){
+    try{ const u=getActiveUser(); if(u&&u!=='__guest__') bmMirrorAccountToGuest(u); }catch(e){}
+    authModalOpen=false;
+    setSession('__guest__',true);
+    const errEl=document.getElementById('bmAuthErr');
+    if(errEl) errEl.textContent='';
+    syncAuthUI();
+  };
+
+  window.bmSwitchAuthMode=function(mode){
+    authMode=mode==='signup'?'signup':'login';
+    const signup=authMode==='signup';
+    const tL=document.getElementById('bmAuthTabLogin');
+    const tS=document.getElementById('bmAuthTabSignup');
+    const btn=document.getElementById('bmAuthSubmitBtn');
+    const pw=document.getElementById('bmAuthPw');
+    const pw2=document.getElementById('bmAuthPw2');
+    const nickWrap=document.getElementById('bmAuthNickWrap');
+    const pw2Wrap=document.getElementById('bmAuthPw2Wrap');
+    const rules=document.getElementById('bmPwRulesBox');
+    const err=document.getElementById('bmAuthErr');
+    const pw2msg=document.getElementById('bmAuthPw2Msg');
+    if(tL) tL.classList.toggle('active',!signup);
+    if(tS) tS.classList.toggle('active',signup);
+    if(btn) btn.textContent=signup?'회원가입 후 시작 →':'로그인 →';
+    if(pw) pw.setAttribute('autocomplete',signup?'new-password':'current-password');
+    if(nickWrap) nickWrap.classList.toggle('hidden',!signup);
+    if(pw2Wrap) pw2Wrap.classList.toggle('hidden',!signup);
+    if(rules) rules.classList.toggle('hidden',!signup);
+    if(pw2) pw2.value='';
+    if(pw2msg){ pw2msg.textContent=''; pw2msg.className='bm-auth-pw2msg'; }
+    if(err) err.textContent='';
+    if(!signup){
+      const idEl=document.getElementById('bmAuthId');
+      const rid=rememberedId();
+      if(idEl&&!idEl.value&&rid) idEl.value=rid;
+      const rem=document.getElementById('bmAuthRememberId');
+      if(rem) rem.checked=!!rid;
+    }
+    window.bmUpdateAuthValidation();
+  };
+
+  window.bmToggleAuthPw=function(){
+    const pw=document.getElementById('bmAuthPw');
+    const eye=document.querySelector('.bm-auth-eye');
+    if(!pw) return;
+    const show=pw.type==='password';
+    pw.type=show?'text':'password';
+    if(eye) eye.textContent=show?'숨김':'표시';
+  };
+
+  window.bmToggleAuthPw2=function(){
+    const pw=document.getElementById('bmAuthPw2');
+    const eye=document.querySelector('#bmAuthPw2Wrap .bm-auth-eye');
+    if(!pw) return;
+    const show=pw.type==='password';
+    pw.type=show?'text':'password';
+    if(eye) eye.textContent=show?'숨김':'표시';
+  };
+
+  window.bmUpdateAuthValidation=function(){
+    const pwEl=document.getElementById('bmAuthPw');
+    const box=document.getElementById('bmPwRulesBox');
+    if(pwEl&&box){
+      const val=pwEl.value||'';
+      const res=window.bmValidatePassword(val);
+      box.querySelectorAll('.bm-pw-rule').forEach(el=>{
+        const k=el.getAttribute('data-rule');
+        const passed=!!res.rules[k];
+        el.classList.toggle('ok', val.length>0 && passed);
+        el.classList.toggle('bad', val.length>0 && !passed);
+      });
+    }
+    const pw2=document.getElementById('bmAuthPw2');
+    const msg=document.getElementById('bmAuthPw2Msg');
+    if(pw2&&msg&&authMode==='signup'){
+      const v=pw2.value||'';
+      if(!v){ msg.textContent=''; msg.className='bm-auth-pw2msg'; }
+      else if(v===(pwEl?pwEl.value:'')){ msg.textContent='비밀번호가 일치합니다.'; msg.className='bm-auth-pw2msg ok'; }
+      else{ msg.textContent='비밀번호가 일치하지 않습니다.'; msg.className='bm-auth-pw2msg bad'; }
+    }
+  };
+
+  window.bmSubmitAuth=function(){
+    const idEl=document.getElementById('bmAuthId');
+    const pwEl=document.getElementById('bmAuthPw');
+    const pw2El=document.getElementById('bmAuthPw2');
+    const nickEl=document.getElementById('bmAuthNick');
+    const errEl=document.getElementById('bmAuthErr');
+    const id=String(idEl?idEl.value:'').trim();
+    const pw=String(pwEl?pwEl.value:'');
+    const signup=authMode==='signup';
+    const setErr=msg=>{ if(errEl) errEl.textContent=msg||''; };
+
+    const idBad=idProblem(id);
+    if(idBad){ setErr(idBad); return false; }
+    if(!pw){ setErr('비밀번호를 입력해 주세요.'); return false; }
+    if(/\s/.test(pw)){ setErr('비밀번호에는 띄어쓰기를 사용할 수 없습니다.'); return false; }
+
+    if(signup){
+      const pwCheck=window.bmValidatePassword(pw);
+      if(!pwCheck.ok){
+        const missing=[];
+        if(!pwCheck.rules.len) missing.push('8자리 이상');
+        if(!pwCheck.rules.upper) missing.push('영어 대문자');
+        if(!pwCheck.rules.lower) missing.push('영어 소문자');
+        if(!pwCheck.rules.special) missing.push('특수문자');
+        if(!pwCheck.rules.nospace) missing.push('띄어쓰기 불가');
+        setErr(`비밀번호 조건을 확인해 주세요: ${missing.join(', ')}`);
+        return false;
+      }
+      if(String(pw2El?pw2El.value:'')!==pw){ setErr('비밀번호 확인이 일치하지 않습니다.'); return false; }
+      const nickBad=nicknameProblem(nickEl?nickEl.value:'');
+      if(nickBad){ setErr(nickBad); return false; }
+    }
+
+    const accounts=readAccounts();
+    const autoEl=document.getElementById('bmAuthAutoLogin');
+    const rememberIdEl=document.getElementById('bmAuthRememberId');
+    const autoLogin=autoEl?!!autoEl.checked:true;
+
+    if(signup){
+      if(accounts[id]){ setErr('이미 사용 중인 아이디입니다. 로그인 탭에서 접속해 주세요.'); return false; }
+      const salt=randomSalt();
+      accounts[id]={ v:2, salt, hash:hashPassword(id,pw,salt), nick:String(nickEl?nickEl.value:'').trim(), createdAt:Date.now(), lastLoginAt:Date.now() };
+      writeAccounts(accounts);
+      setRememberedId(rememberIdEl&&rememberIdEl.checked?id:'');
+      setSession(id,autoLogin);
+      migrateLegacySaveIfEmpty(id);
+      setErr('');
+      if(pwEl) pwEl.value='';
+      location.reload();
+      return true;
+    }
+
+    const rec=accounts[id];
+    if(!rec){ setErr('등록되지 않은 아이디입니다. 회원가입 탭에서 계정을 만들어 주세요.'); return false; }
+    if(!verifyPassword(rec,id,pw)){ setErr('비밀번호가 일치하지 않습니다.'); return false; }
+    upgradePasswordHash(rec,id,pw);
+    rec.lastLoginAt=Date.now();
+    writeAccounts(accounts);
+    setRememberedId(rememberIdEl&&rememberIdEl.checked?id:'');
+    setSession(id,autoLogin);
+    migrateLegacySaveIfEmpty(id);
+    setErr('');
+    if(pwEl) pwEl.value='';
+    location.reload();
+    return true;
+  };
+
+  window.bmLogoutAccount=function(){
+    try{
+      if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)&&typeof window.bmSaveMain==='function'){
+        window.bmSaveMain();
+      }
+    }catch(e){}
+    try{ bmMirrorAccountToGuest(); }catch(e){}
+    authModalOpen=false;
+    returnTarget='title';
+    clearSession();
+    const idEl=document.getElementById('bmAuthId');
+    const pwEl=document.getElementById('bmAuthPw');
+    const errEl=document.getElementById('bmAuthErr');
+    if(idEl) idEl.value='';
+    if(pwEl) pwEl.value='';
+    if(errEl) errEl.textContent='';
+    window.bmSwitchAuthMode('login');
+    syncAuthUI();
+  };
+
+  /* ---------- 계정 관리 패널 ---------- */
+  function accountRecord(){
+    const u=getActiveUser();
+    if(!u||u==='__guest__') return null;
+    const accs=readAccounts();
+    return {id:u,rec:accs[u]||null};
+  }
+  function slotChipsHtml(){
+    return [1,2,3].map(function(i){
+      let label='슬롯 '+i+' · 비어 있음';
+      try{
+        const raw=localStorage.getItem('bm2027_slot_'+i);
+        if(raw){
+          const d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+          const s=(d&&d.S)?d.S:d;
+          const t=(s.teams||[]).find(function(x){return Number(x.id)===Number(s.user);});
+          label='슬롯 '+i+' · '+(t?t.name:'?')+' '+(Number(s.year)||'')+'년 '+(Number(s.month)||'')+'월';
+        }
+      }catch(e){ label='슬롯 '+i+' · 사용 중'; }
+      return '<span>'+escHtml(label)+'</span>';
+    }).join('');
+  }
+  function ensureAccountModal(){
+    let m=document.getElementById('bmAccountModal');
+    if(m) return m;
+    m=document.createElement('div');
+    m.id='bmAccountModal';
+    m.className='hidden';
+    m.innerHTML='<div class="bm-acct-card" role="dialog" aria-modal="true" aria-label="계정 관리" id="bmAccountCard"></div>';
+    m.addEventListener('click',function(e){ if(e.target===m) window.bmCloseAccountPanel(); });
+    document.body.appendChild(m);
+    return m;
+  }
+  function renderAccountPanel(){
+    const a=accountRecord();
+    const card=document.getElementById('bmAccountCard');
+    if(!a||!card) return;
+    const rec=a.rec||{};
+    const sum=saveSummary();
+    const used=slotUsage();
+    const prog=sum?(escHtml(sum.team)+' · '+sum.year+'년 '+sum.month+'월 · '+sum.w+'승 '+sum.l+'패'):'저장된 진행 없음';
+    card.innerHTML=
+      '<div class="bm-acct-head"><div><div class="eyebrow">ACCOUNT</div><h3>@'+escHtml(a.id)+'</h3><div class="sub">'+(rec.nick?escHtml(rec.nick)+' · ':'')+'로컬 계정</div></div><button class="bm-acct-close" type="button" onclick="bmCloseAccountPanel()" aria-label="닫기">✕</button></div>'
+      +'<div class="bm-acct-grid">'
+      +'<div><span>가입일</span><b>'+fmtDate(rec.createdAt)+'</b></div>'
+      +'<div><span>최근 로그인</span><b>'+fmtDate(rec.lastLoginAt)+'</b></div>'
+      +'<div><span>현재 진행</span><b>'+prog+'</b></div>'
+      +'<div><span>세이브 슬롯</span><b>'+used+' / 3 사용</b></div>'
+      +'</div>'
+      +'<div class="bm-acct-sec"><h4>닉네임</h4><div class="bm-acct-row"><input id="bmAcctNick" maxlength="12" value="'+escHtml(rec.nick||'')+'" placeholder="'+escHtml(a.id)+'"><button type="button" class="primary" onclick="bmSaveNickname()">저장</button></div><div id="bmAcctNickMsg" class="bm-acct-msg"></div></div>'
+      +'<div class="bm-acct-sec"><h4>비밀번호 변경</h4><div class="bm-acct-row3"><input id="bmAcctPwCur" type="password" autocomplete="current-password" placeholder="현재 비밀번호"><input id="bmAcctPwNew" type="password" autocomplete="new-password" placeholder="새 비밀번호 (8자+대소문자+특수문자)"><input id="bmAcctPwNew2" type="password" autocomplete="new-password" placeholder="새 비밀번호 확인"></div><button type="button" onclick="bmChangePassword()">비밀번호 변경</button><div id="bmAcctPwMsg" class="bm-acct-msg"></div></div>'
+      +'<div class="bm-acct-sec"><h4>저장</h4><div class="bm-acct-slots">'+slotChipsHtml()+'</div><button type="button" onclick="bmCloseAccountPanel();if(typeof render===\'function\')render(\'save\')">저장·설정 페이지로 이동</button></div>'
+      +'<div class="bm-acct-actions"><button type="button" onclick="bmSwitchAccount()">계정 전환</button><button type="button" onclick="bmLogoutAccount()">로그아웃</button><button type="button" class="danger" onclick="bmArmDeleteAccount()">회원 탈퇴</button></div>'
+      +'<div id="bmAcctDelBox" class="bm-acct-del hidden"><b>정말 탈퇴할까요?</b><div>이 계정과 이 계정의 저장 슬롯이 모두 삭제되며 되돌릴 수 없습니다. 계속하려면 아이디 <b>'+escHtml(a.id)+'</b>를 입력하세요.</div><input id="bmAcctDelId" placeholder="아이디 입력"><button type="button" onclick="bmDeleteAccountConfirm()" style="padding:9px 14px;border-radius:9px;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#f87171;font-weight:700;cursor:pointer">탈퇴 확정</button><div id="bmAcctDelMsg" class="bm-acct-msg"></div></div>'
+      +'<div class="bm-acct-foot">계정·저장 데이터는 이 브라우저에만 저장됩니다. 서버 동기화는 지원되지 않으며, 기기를 바꿀 때는 [저장·설정]에서 JSON 파일로 내보내세요.</div>';
+  }
+  window.bmOpenAccountPanel=function(){
+    const a=accountRecord();
+    if(!a){
+      window.bmOpenAuthScreen();
+      const errEl=document.getElementById('bmAuthErr');
+      if(errEl) errEl.textContent='계정 기능은 로그인 후 사용할 수 있습니다.';
+      return;
+    }
+    ensureAccountModal();
+    renderAccountPanel();
+    const m=document.getElementById('bmAccountModal');
+    if(m) m.classList.remove('hidden');
+  };
+  window.bmCloseAccountPanel=function(){
+    const m=document.getElementById('bmAccountModal');
+    if(m) m.classList.add('hidden');
+  };
+  window.bmSaveNickname=function(){
+    const a=accountRecord(); if(!a) return;
+    const el=document.getElementById('bmAcctNick');
+    const msg=document.getElementById('bmAcctNickMsg');
+    const setMsg=(t,ok)=>{ if(msg){ msg.textContent=t; msg.className='bm-acct-msg '+(ok?'ok':'bad'); } };
+    const nick=String(el?el.value:'').trim();
+    const bad=nicknameProblem(nick);
+    if(bad){ setMsg(bad,false); return; }
+    const accs=readAccounts();
+    if(!accs[a.id]){ setMsg('계정을 찾을 수 없습니다.',false); return; }
+    accs[a.id].nick=nick;
+    writeAccounts(accs);
+    setMsg('닉네임을 저장했습니다.',true);
+    syncAuthUI();
+  };
+  window.bmChangePassword=function(){
+    const a=accountRecord(); if(!a) return;
+    const accs=readAccounts();
+    const rec=accs[a.id];
+    const cur=document.getElementById('bmAcctPwCur');
+    const nw=document.getElementById('bmAcctPwNew');
+    const nw2=document.getElementById('bmAcctPwNew2');
+    const msg=document.getElementById('bmAcctPwMsg');
+    const setMsg=(t,ok)=>{ if(msg){ msg.textContent=t; msg.className='bm-acct-msg '+(ok?'ok':'bad'); } };
+    if(!rec){ setMsg('계정을 찾을 수 없습니다.',false); return; }
+    if(!verifyPassword(rec,a.id,String(cur?cur.value:''))){ setMsg('현재 비밀번호가 일치하지 않습니다.',false); return; }
+    const pw=String(nw?nw.value:'');
+    const chk=window.bmValidatePassword(pw);
+    if(!chk.ok){ setMsg('새 비밀번호가 조건을 충족하지 않습니다. (8자 이상·대소문자·특수문자)',false); return; }
+    if(String(nw2?nw2.value:'')!==pw){ setMsg('새 비밀번호 확인이 일치하지 않습니다.',false); return; }
+    rec.v=2; rec.salt=randomSalt(); rec.hash=hashPassword(a.id,pw,rec.salt); rec.pwChangedAt=Date.now();
+    writeAccounts(accs);
+    if(cur) cur.value=''; if(nw) nw.value=''; if(nw2) nw2.value='';
+    setMsg('비밀번호를 변경했습니다.',true);
+  };
+  window.bmArmDeleteAccount=function(){
+    const box=document.getElementById('bmAcctDelBox');
+    if(box) box.classList.remove('hidden');
+    const inp=document.getElementById('bmAcctDelId');
+    if(inp){ inp.value=''; try{inp.focus();}catch(e){} }
+  };
+  window.bmDeleteAccountConfirm=function(){
+    const a=accountRecord(); if(!a) return;
+    const inp=document.getElementById('bmAcctDelId');
+    const msg=document.getElementById('bmAcctDelMsg');
+    const setMsg=t=>{ if(msg){ msg.textContent=t; msg.className='bm-acct-msg bad'; } };
+    if(String(inp?inp.value:'').trim()!==a.id){ setMsg('아이디가 일치하지 않습니다.'); return; }
+    const prefix='bm2027_acc_'+a.id+'__';
+    const del=[];
+    try{
+      const n=rawStorage.length;
+      for(let i=0;i<n;i++){ const k=origKey(i); if(k&&k.indexOf(prefix)===0) del.push(k); }
+    }catch(e){}
+    del.forEach(k=>{ try{ origRem(k); }catch(e){} });
+    const accs=readAccounts();
+    delete accs[a.id];
+    writeAccounts(accs);
+    if(rememberedId()===a.id) setRememberedId('');
+    clearSession();
+    window.bmCloseAccountPanel();
+    authModalOpen=false;
+    returnTarget='title';
+    syncAuthUI();
+    alert('계정과 이 계정의 저장 데이터를 삭제했습니다.');
+  };
+  window.bmSwitchAccount=function(){
+    window.bmCloseAccountPanel();
+    window.bmLogoutAccount();
+    window.bmOpenAuthScreen();
+  };
+
+  /* 저장·설정 페이지 상단 계정 카드 */
+  if(typeof pages==='object'&&typeof pages.save==='function'){
+    const _ps=pages.save;
+    pages.save=function(){
+      let html=_ps.apply(this,arguments);
+      try{
+        if(typeof html!=='string') return html;
+        const a=accountRecord();
+        const top=a
+          ?'<div class="bm-acct-top" style="display:flex"><span>로그인 계정</span><b>@'+escHtml(a.id)+'</b><span class="sub">'+accountNick(a.rec,a.id)+'</span><span style="flex:1"></span><button type="button" onclick="bmOpenAccountPanel()">계정 관리</button><button type="button" onclick="bmLogoutAccount()">로그아웃</button></div>'
+          :'<div class="bm-acct-top" style="display:flex"><span>게스트 모드</span><span class="sub">로그인하면 계정별로 저장이 분리됩니다.</span><span style="flex:1"></span><button type="button" onclick="bmOpenAuthScreen()">로그인 / 회원가입</button></div>';
+        html=top+html;
+      }catch(e){}
+      return html;
+    };
+  }
+
+  // 초기 진입 시 로그인 여부에 따라 화면 결정
+  syncAuthUI();
+})();
+</script>
+<script>
+/* ===== SECTION 97: 운영 예비비 상한 — 잉여 운영자금 인플레이션 방지 ===== */
+(function(){
+'use strict';
+function ceilingOf(team){
+  if(!team) return Infinity;
+  var BASE=[160,145,150,138,148,155,140,145,135,128];
+  var init=BASE[Number(team.id)];
+  if(!(init>0)) init=150;
+  var y=(typeof S!=='undefined'&&S)?Number(S.year)||2027:2027;
+  var growth=(typeof bmSalaryCapForYear==='function')?bmSalaryCapForYear(y)/151.1709:1;
+  var bonus=0;
+  if(team.bmPostingIncome&&typeof team.bmPostingIncome==='object'){
+    var pi=team.bmPostingIncome, py=Number(pi.expYear)||0, mm=Number((typeof S!=='undefined'&&S)?S.month:0)||0;
+    if(y<py||(y===py&&mm<=2)) bonus=Number(pi.amount)||0;
+  }
+  if(team.bmOwnerFundHold&&Number(team.bmOwnerFundHold.amount)>0) bonus+=Number(team.bmOwnerFundHold.amount)||0;
+  var pen=Number(team.bmCeilingPenalty)||0;
+  var mult=pen>0?Math.max(0.3,1-pen):1;
+  return Math.round((init*1.1*growth*mult+bonus)*10)/10;
+}
+function enforce(team,source){
+  if(typeof S==='undefined'||!S||!team) return 0;
+  var ceil=ceilingOf(team);
+  var b=Number(team.budget)||0;
+  if(!isFinite(ceil)||b<=ceil+0.05) return 0;
+  var cut=Math.round((b-ceil)*10)/10;
+  team.budget=ceil;
+  var y=Number(S.year)||2027;
+  if(Number(team.id)===Number(S.user)){
+    S.bmBudgetDividend=S.bmBudgetDividend||{};
+    S.bmBudgetDividend[y]=Math.round(((Number(S.bmBudgetDividend[y])||0)+cut)*10)/10;
+    if(typeof addlog==='function') addlog('💰 [재정] 운영 예비비 상한('+money(ceil)+') 초과분 '+money(cut)+'을 구단주 배당으로 회수했습니다.'+(source?' · '+source:''));
+  }
+  return cut;
+}
+window.bmBudgetCeiling=ceilingOf;
+window.bmEnforceBudgetCeiling=enforce;
+
+/* 모기업 운영자금 지원 요청: 예산이 바닥일 때 시즌 1회 요청할 수 있고, 요청할 때마다 이사회 신임도가 조금씩 깎인다. */
+window.bmRequestOwnerFunds=function(){
+  if(typeof S==='undefined'||!S) return;
+  var t=(typeof T==='function')?T():null;
+  if(!t) return;
+  /* 고척 히어로즈는 모기업(자구단)이 없어 모기업 자금 지원 자체가 불가능하다. */
+  if(t.name==='고척 히어로즈'){ alert('고척 히어로즈는 모기업(자구단)이 없어 운영자금 지원을 요청할 수 없습니다.'); return; }
+  if(Number(S.bmOwnerFundReqYear)===Number(S.year)){ alert('운영자금 지원 요청은 시즌당 1회만 할 수 있습니다.'); return; }
+  if(Number(t.budget||0)>=8){ alert('사용 가능 비용이 8억 이상이라 지원 요청을 할 수 없습니다.'); return; }
+  var grant=10;
+  t.budget=Math.round((Number(t.budget||0)+grant)*10)/10;
+  if(!S.board||typeof S.board!=='object') S.board={};
+  var prev=Number.isFinite(Number(S.board.trust))?Number(S.board.trust):60;
+  S.board.trust=Math.max(0,Math.round(prev-3));
+  S.bmOwnerFundReqYear=Number(S.year);
+  S.bmOwnerAskCount=(Number(S.bmOwnerAskCount)||0)+1;
+  var msg='[모기업 지원] '+t.name+' 운영자금 지원 요청 +'+money(grant)+' · 이사회 신임도 '+prev+'→'+S.board.trust+(S.bmOwnerAskCount>1?' (지원 요청 누적 '+S.bmOwnerAskCount+'회)':'');
+  try{ if(typeof addlog==='function') addlog('🏛️ '+msg); }catch(e){}
+  try{ if(typeof bmToast==='function') bmToast(msg,'t-info'); }catch(e){}
+  if(typeof render==='function') render('finance');
+};
+
+if(typeof window.advanceMonth==='function'){
+  bmHook('advanceMonth','SEC97/monthly-cap',function(_prev){return function(){
+    var r=_prev.apply(this,arguments);
+    try{ if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)&&S.monthDone) S.teams.forEach(enforce); }catch(e){}
+    return r;
+  };});
+}
+if(typeof window.nextMonth==='function'){
+  bmHook('nextMonth','SEC97/rollover-cap',function(_prev){return function(){
+    var r=_prev.apply(this,arguments);
+    try{ if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)) S.teams.forEach(enforce); }catch(e){}
+    return r;
+  };});
+}
+if(typeof window.loadGame==='function'){
+  bmHook('loadGame','SEC97/load-cap',function(_prev){return function(){
+    var r=_prev.apply(this,arguments);
+    try{ if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)) S.teams.forEach(enforce); }catch(e){}
+    return r;
+  };});
+}
+
+if(typeof pages==='object'&&typeof pages.finance==='function'){
+  var _pf=pages.finance;
+  pages.finance=function(){
+    var html=_pf.apply(this,arguments);
+    try{
+      var t=(typeof T==='function')?T():null;
+      if(!t) return html;
+      var div=(S&&S.bmBudgetDividend&&Number(S.bmBudgetDividend[Number(S.year)]))||0;
+      var card='<div class="card" style="margin-top:12px"><h3>💼 운영 예비비 상한</h3>'+
+        '<div class="split"><span>상한액 (초기 자본 110%·연도 보정)</span><b style="white-space:nowrap">'+money(ceilingOf(t))+'</b></div>'+
+        (Number(t.bmCeilingPenalty)>0?'<div class="split"><span>경쟁균형세 하한 미달 제재 삭감</span><b style="color:#f59e0b;white-space:nowrap">-'+Math.round(Number(t.bmCeilingPenalty)*100)+'%</b></div>':'')+
+        '<div class="split"><span>현재 사용 가능 비용</span><b style="white-space:nowrap">'+money(t.budget)+'</b></div>'+
+        (div>0?'<div class="sub" style="margin-top:6px">올해 구단주 배당으로 회수된 잉여 운영자금: <b>'+money(div)+'</b></div>':'')+
+        '<div class="notice" style="margin-top:8px">운영 예비비 상한을 넘는 잉여 운영자금은 구단주 배당으로 회수됩니다. 상한은 초기 구단 자본의 120%에 샐러리캡 상승률(연 5%)을 반영해 매년 조정됩니다.</div></div>';
+      var asked=Number(S&&S.bmOwnerFundReqYear)===Number(S.year);
+      var low=Number(t.budget||0)<8;
+      var noOwner=(t.name==='고척 히어로즈');
+      var trust=Number(S&&S.board&&S.board.trust); if(!isFinite(trust)) trust=60;
+      var reqCard='<div class="card" style="margin-top:12px"><h3>🏛️ 모기업 운영자금 지원</h3>'+
+        (noOwner
+          ?'<div class="notice" style="margin-top:8px">고척 히어로즈는 모기업(자구단)이 없어 운영자금 지원을 요청할 수 없습니다. 운영 자금은 입장 수입·중계권·FA 보상 등 자체 수익으로만 마련해야 합니다.</div>'
+          :'<div class="split"><span>이사회 신임도</span><b>'+trust+'</b></div>'+
+           '<div class="sub" style="margin-top:6px">사용 가능 비용이 8억 미만일 때 시즌당 1회, 모기업에 운영자금 <b>+10억</b> 지원을 요청할 수 있습니다. 요청할 때마다 이사회 신임도가 <b>-3</b> 하락합니다.</div>'+
+           (asked
+             ?'<div class="notice" style="margin-top:8px">올해 지원 요청을 이미 사용했습니다. 다음 시즌에 다시 요청할 수 있습니다.</div>'
+             :'<button class="primary" style="margin-top:8px" onclick="bmRequestOwnerFunds()" '+(low?'':'disabled')+'>'+(low?'모기업에 운영자금 지원 요청 (+10억 · 신임도 -3)':'예산 8억 미만일 때 요청 가능')+'</button>'))+
+        '</div>';
+      return html+card+reqCard;
+    }catch(e){ return html; }
+  };
+}
+})();
 </script>
 <script>
 /* ===== SECTION 98: 구단 선택 화면 이어하기 — 저장본이 있을 때만 표시 ===== */
@@ -26735,7 +27274,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     p.bmPotMark={y:Y,d:real};
     if(team&&Number(team.id)===Number(S.user)){
       var g=window.bmPotGrade||function(v){return v;};
-      var msg='['+why+'] '+p.name+' 잠재력 '+g(before)+' → '+g(p.pot)+(real>0?' ▲':' ▼');
+      var msg='['+why+'] '+team.name+' '+p.name+' 잠재력 '+g(before)+' → '+g(p.pot)+(real>0?' ▲':' ▼');
       S.news=S.news||[];S.news.push({text:msg,level:real>0?'high':'medium',year:S.year,month:S.month});
       if(typeof addlog==='function')addlog(msg);
     }
@@ -26775,7 +27314,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(st.paid&&st.picks.length){
       st.results=st.picks.map(function(id){var p=findP(id);return p?rollOne(p,t,Y):null;}).filter(Boolean);
       var ok=st.results.filter(function(r){return r.d>0;}).length;
-      var msg='[해외 연수 결과] '+st.results.length+'명 중 '+ok+'명 잠재력 상승';
+      var msg='[해외 연수 결과] '+t.name+' '+st.results.length+'명 중 '+ok+'명 잠재력 상승';
       S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
       if(typeof addlog==='function')addlog(msg);
       if(typeof toast==='function')toast(msg+' · 신인·육성 화면에서 확인','t-ok');
@@ -26806,7 +27345,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var go=function(){
       t.budget=Math.round((num(t.budget)-cost)*10)/10;st.paid=true;
       var names=st.picks.map(function(id){var p=findP(id);return p?p.name:'';}).filter(Boolean).join(', ');
-      var msg='[해외 연수 파견] '+n+'명 ('+names+') · −'+money(cost)+' · 2월 스프링캠프 때 결과 발표';
+      var msg='[해외 연수 파견] '+t.name+' '+n+'명 ('+names+') · −'+money(cost)+' · 2월 스프링캠프 때 결과 발표';
       S.news=S.news||[];S.news.push({text:msg,level:'medium',year:S.year,month:S.month});
       if(typeof addlog==='function')addlog(msg);
       if(typeof toast==='function')toast('해외 연수 '+n+'명 파견 확정 (−'+money(cost)+')','t-ok');
@@ -26923,7 +27462,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var gp=Math.max(1,num(t.w)+num(t.l)+num(t.d));
     var pace=function(v){return Math.round(num(v)/gp*144);};
     var line='타율 '+st.avg+' · '+num(st.hr)+'홈런 · '+num(st.rbi)+'타점 · OPS '+st.ops;
-    var who=(mine?'우리 구단 ':t.name+' ')+p.name;
+    var who=t.name+' '+p.name;
     var msg;
     if(m===5)msg='[화제] '+who+', 괴물 같은 출발 — '+line;
     else if(m===7)msg='[몬스터 시즌] '+who+' 역대급 페이스 — 시즌 '+pace(st.hr)+'홈런 · '+pace(st.rbi)+'타점 페이스 (타율 '+st.avg+')';
