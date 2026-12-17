@@ -25701,7 +25701,11 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
   if(window.__bmSec82Scout)return;window.__bmSec82Scout=1;
   var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
   var POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수'];
-  var COST_ONE=0.3,COST_BULK=0.2;
+  var COST_ONE=3,COST_BULK=3,QUOTA=10;
+  function seasonY(){var y=num(S.year),m=num(S.month);return m>=11?y+1:y;}
+  function quota(){var q=S.bmScoutQuota;if(!q||num(q.season)!==seasonY()){q=S.bmScoutQuota={season:seasonY(),used:0,ids:[]};}return q;}
+  function left(){return Math.max(0,QUOTA-num(quota().used));}
+  window.bmScoutLeft=function(){return left();};
   window.BM_SCOUT={ONE:COST_ONE,BULK:COST_BULK};
   function isHitter(p){return !!p&&!/투수|선발|계투|셋업|마무리|구원|릴리프|불펜/.test(String(p.pos||''));}
   function findP(id){
@@ -25720,9 +25724,10 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
   window.bmScoutApt=function(id){
     var p=findP(id);if(!p||!isHitter(p))return;
     if(!unconfirmed(p)){if(typeof toast==='function')toast('이미 모든 포지션 적성이 확정된 선수입니다.','t-ok');return;}
+    if(!left()){if(typeof toast==='function')toast('이번 시즌 정밀 수비 평가 '+QUOTA+'명을 모두 썼습니다. 11월(다음 시즌 준비)부터 다시 의뢰할 수 있어요.','t-warn');return;}
     if(!canPay(COST_ONE)){alert('예산이 부족해 정밀 수비 평가를 의뢰할 수 없습니다.');return;}
-    T().budget=Math.round((num(T().budget)-COST_ONE)*10)/10;confirmAll(p);
-    note('[스카우팅] '+p.name+' 정밀 수비 평가 완료 · 8개 포지션 적성 확정 (−'+money(COST_ONE)+')');
+    T().budget=Math.round((num(T().budget)-COST_ONE)*10)/10;confirmAll(p);var q=quota();q.used=num(q.used)+1;(q.ids=q.ids||[]).push(p.id);
+    note('[스카우팅] '+p.name+' 정밀 수비 평가 완료 · 8개 포지션 적성 확정 (−'+money(COST_ONE)+' · 이번 시즌 '+q.used+'/'+QUOTA+'명)');
     if(typeof toast==='function')toast(p.name+' 포지션 적성 확정 (−'+money(COST_ONE)+')','t-ok');
     var m=document.getElementById('modal'),open=document.getElementById('modalback');
     if(m&&open&&open.style.display==='flex'){
@@ -25732,6 +25737,7 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
     if(typeof render==='function'&&S.page)render(S.page);
   };
   window.bmScoutTeam=function(){
+    if(typeof toast==='function')toast('정밀 수비 평가는 한 명씩만 의뢰할 수 있습니다. (시즌당 '+QUOTA+'명)','t-info');return;
     var list=(T().players||[]).filter(function(p){return isHitter(p)&&unconfirmed(p)>0;});
     if(!list.length){if(typeof toast==='function')toast('우리 타자들의 포지션 적성은 모두 확정돼 있습니다.','t-ok');return;}
     var cost=Math.round(list.length*COST_BULK*10)/10;
@@ -25746,7 +25752,9 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
     if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('정밀 수비 평가',msg,go);else if(confirm(msg))go();
   };
   window.bmScoutTeamNow=function(){var list=(T().players||[]).filter(function(p){return isHitter(p)&&unconfirmed(p)>0;});var c=window.bmConfirmAction;window.bmConfirmAction=function(a,b,cb){cb();};try{window.bmScoutTeam();}finally{window.bmConfirmAction=c;}};
-  function btn(p){return unconfirmed(p)?'<button class="bm-btn-sm bm-scout-btn" onclick="bmScoutApt('+p.id+')">정밀 수비 평가 의뢰 · '+money(COST_ONE)+'</button> <span class="muted" style="font-size:11.5px">추정 '+unconfirmed(p)+'개 포지션 확정</span>':'';}
+  function btn(p){if(!unconfirmed(p))return '';var l=left();
+    if(!l)return '<button class="bm-btn-sm bm-scout-btn" disabled style="opacity:.55;cursor:not-allowed">정밀 수비 평가 · 이번 시즌 '+QUOTA+'명 모두 사용</button> <span class="muted" style="font-size:11.5px">11월(다음 시즌 준비)부터 다시 가능</span>';
+    return '<button class="bm-btn-sm bm-scout-btn" onclick="bmScoutApt('+p.id+')">정밀 수비 평가 의뢰 · '+money(COST_ONE)+'</button> <span class="muted" style="font-size:11.5px">추정 '+unconfirmed(p)+'개 포지션 확정 · 이번 시즌 남은 의뢰 '+l+'/'+QUOTA+'명</span>';}
   function decorateModal(){
     var m=document.getElementById('modal');if(!m||m.querySelector('.bm-scout-btn'))return;
     var prof=m.querySelector('.bm-apt-prof');
@@ -25769,10 +25777,8 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
   }
   function decorateRoster(){
     var head=document.querySelector('#content .bm-apt-card .bm-conv-head');if(!head||head.querySelector('.bm-scout-team'))return;
-    var n=(T().players||[]).filter(function(p){return isHitter(p)&&unconfirmed(p)>0;}).length;
-    if(!n)return;
     var b=head.querySelector('button');
-    var html='<button class="bm-btn-sm bm-scout-team" onclick="bmScoutTeam()">타자 '+n+'명 정밀 평가 · '+money(n*COST_BULK)+'</button>';
+    var html='<span class="muted bm-scout-team" style="font-size:12px">정밀 수비 평가 남은 의뢰 '+left()+'/'+QUOTA+'명 (선수 상세에서 1명씩 · '+money(COST_ONE)+')</span>';
     if(b)b.insertAdjacentHTML('beforebegin',html+' ');else head.insertAdjacentHTML('beforeend',html);
   }
   if(typeof window.bmHook==='function'){
