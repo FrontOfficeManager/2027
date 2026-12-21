@@ -29865,4 +29865,93 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 112: 선수 프로필 접기 (자주 안 보는 묶음은 접어 두고 눌러서 열람) ===== */
+(function(){
+  if(window.__bmSec112)return;window.__bmSec112=1;
+  var css=document.createElement('style');
+  css.textContent='details.bm-fold{margin:0 0 10px;border:1px solid var(--u-line,rgba(127,127,127,.25));border-radius:12px;background:var(--u-card,rgba(127,127,127,.04))}'+
+    'details.bm-fold>summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}'+
+    'details.bm-fold>summary::-webkit-details-marker{display:none}'+
+    'details.bm-fold>summary{justify-content:flex-start!important;text-align:left!important;background:none!important;border:0!important;margin:0!important;width:auto!important}'+
+    'details.bm-fold>summary::after,details.bm-fold>summary::before{content:none!important;display:none!important}'+
+    'details.bm-fold>summary>span:nth-child(2){white-space:nowrap;flex:none}'+
+    'details.bm-fold>summary .bm-fold-hint{flex:1;min-width:0}'+
+    'details.bm-fold>summary .bm-fold-ar{transition:transform .15s;display:inline-block;width:12px;opacity:.7}'+
+    'details.bm-fold[open]>summary .bm-fold-ar{transform:rotate(90deg)}'+
+    'details.bm-fold>summary .bm-fold-hint{margin-left:auto;font-weight:400;font-size:12px;opacity:.7;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}'+
+    'details.bm-fold>.bm-fold-body{padding:0 10px 10px}'+
+    'details.bm-fold>.bm-fold-body>.card:last-child{margin-bottom:0}'+
+    'details.bm-fold.inner{margin:10px 0 0}';
+  document.head.appendChild(css);
+  var openState={};   /* 같은 화면에서 다시 그려져도 펼친 상태 유지 */
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function wrap(els,key,title,hint,inner){
+    els=(els||[]).filter(Boolean);if(!els.length)return null;
+    var first=els[0],par=first.parentNode;if(!par)return null;
+    var d=document.createElement('details');d.className='bm-fold'+(inner?' inner':'');d.setAttribute('data-k',key);
+    d.innerHTML='<summary><span class="bm-fold-ar">▸</span><span>'+esc(title)+'</span>'+(hint?'<span class="bm-fold-hint">'+esc(hint)+'</span>':'')+'</summary><div class="bm-fold-body"></div>';
+    par.insertBefore(d,first);
+    var body=d.querySelector('.bm-fold-body');els.forEach(function(e){body.appendChild(e);});
+    if(openState[key])d.open=true;
+    d.addEventListener('toggle',function(){openState[key]=d.open;});
+    return d;
+  }
+  function txt(e){return e?(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim():'';}
+  function cardStarting(m,re){return [].slice.call(m.querySelectorAll(':scope > .card')).find(function(c){return re.test(txt(c));})||null;}
+  function isPitP(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):false;}
+  function findP(id){
+    var out=null;(S.teams||[]).some(function(t){return (t.players||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});});
+    if(!out)(S.fa||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});
+    return out;
+  }
+  function fold(p){
+    var m=document.getElementById('modal');if(!m||m.querySelector('details.bm-fold'))return;
+    var pit=isPitP(p);
+    /* 공통: 레이더 · WAR 그래프 */
+    wrap([m.querySelector(':scope > .bm-profile-charts')],'charts','능력치 레이더 · WAR 그래프','');
+    var sp=m.querySelector(':scope > .bm-split');
+    var spHint=sp?txt(sp).replace(/^좌우 기록 · /,'').replace('시즌이 시작되면 쌓여요.','').slice(0,40):'';
+    if(!pit){
+      var apt=m.querySelector(':scope > .bm-apt-prof');
+      var main=apt&&apt.querySelector('.bm-apt-grid > div.on');
+      wrap([apt],'apt','포지션 적성',main?txt(main).replace(/\s/g,' '):'');
+      wrap([sp],'split','좌우 기록',spHint);
+      var ds=m.querySelector(':scope > .bm-defsub');
+      if(ds){
+        var fat=ds.querySelector('.bm-fatigue'),dt=ds.querySelector('.bm-dt-prof');
+        var fh=fat?(txt(fat.querySelector('.split span'))||''):'';
+        wrap([fat,dt],'dload','수비 부담 · 수비 특훈',fh,true);
+      }
+      var sal=cardStarting(m,/^연봉 산정 근거/),tr=m.querySelector(':scope > .bm-train-prof');
+      wrap([sal,tr],'saltrain','연봉 근거 · 해외 연수','');
+      wrap([m.querySelector(':scope > .bm-tw-prof')],'career','커리어 전환','');
+    }else{
+      var pf=m.querySelector(':scope > .bm-pfat');
+      wrap([pf],'pload','투구 부담',pf?txt(pf.querySelector('.split span')):'');
+      wrap([m.querySelector(':scope > .bm-pt-prof')],'ptrain','투구 특훈','');
+      wrap([sp],'split','좌우 기록',spHint);
+      /* 시즌 성적 묶음: 제목(h3)부터 커리어 전환 전까지 */
+      var h=[].slice.call(m.querySelectorAll(':scope > h3')).find(function(e){return /시즌 성적/.test(txt(e));});
+      if(h){
+        var grp=[],x=h;while(x&&!(x.classList&&x.classList.contains('bm-tw-prof'))&&x.tagName!=='DETAILS'){grp.push(x);x=x.nextElementSibling;}
+        wrap(grp,'pseason',txt(h),'');
+      }
+      wrap([m.querySelector(':scope > .bm-tw-prof')],'career','커리어 전환','');
+    }
+  }
+  window.bmProfileFold=fold;
+  if(typeof window.profile==='function'){
+    var pp=window.profile,lastId=null;
+    window.profile=function(id){
+      if(String(id)!==String(lastId)){openState={};lastId=id;}   /* 다른 선수를 열면 다시 접힌 상태로 */
+      var r=pp.apply(this,arguments);
+      try{var p=findP(id);if(p)fold(p);}catch(e){console.error('SEC112',e);}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
