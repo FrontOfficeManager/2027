@@ -28344,12 +28344,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function done(p,k){return !!(p.bmCareerDone&&p.bmCareerDone[k])||(k==='tw'&&p.bmTwoWayDone);}
   /* 잠재력이 움직이는 대상: 24세 이하 · 잠재력 85 이하 유망주. 그 외(고잠재·베테랑)는 잠재력 대신 OVR이 ±1~2 즉시 변화 */
   function lowProspect(p){return num(p.age)<=24&&num(p.pot)<=85;}
+  function reqOk(p,pos){return !window.bmPosReqCheck||window.bmPosReqCheck(p,pos).ok;}
+  function posTargets(p){return HIT_POS.filter(function(x){return x!==p.pos&&(x==='지명타자'||reqOk(p,x));});}
   function kindsFor(p){
     if(!base(p))return [];
     var a=num(p.age),out=[];
     if(a<=KINDS.tw.age&&!done(p,'tw'))out.push('tw');
     if(a<=KINDS.pos.age){
-      if(!isPit(p)&&!done(p,'pos'))out.push('pos');
+      if(!isPit(p)&&!done(p,'pos')&&posTargets(p).some(function(x){return x!=='지명타자';}))out.push('pos');
       if(isPit(p)&&!done(p,'role'))out.push('role');
       if(isPit(p)&&!done(p,'pitch'))out.push('pitch');
     }
@@ -28449,7 +28451,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(Number(tm.id)===Number(S.user)||Math.random()>=0.45)return;
       var c=(tm.players||[]).filter(function(p){return kindsFor(p).length&&num(p.pot)<=80&&num(p.overall)<=70&&num(p.age)<=26;});
       if(!c.length)return;var p=c[ri(0,c.length-1)],ks=kindsFor(p),k=ks[ri(0,ks.length-1)];
-      var tg=k==='tw'?(isPit(p)?TW_POS[ri(0,TW_POS.length-1)]:null):(k==='pos'?HIT_POS.filter(function(x){return x!==p.pos;})[ri(0,7)]:null);
+      var tg=k==='tw'?(isPit(p)?TW_POS[ri(0,TW_POS.length-1)]:null):(k==='pos'?(function(a){a=a.filter(function(x){return x!=='지명타자';});return a[ri(0,a.length-1)];})(posTargets(p)):null);
       var r=roll(p,tm,k,tg);
       if(r.tier==='대성공')news('['+KINDS[k].name+' 대성공] '+tm.name+' '+r.name+' — '+r.txt,'medium');
     });
@@ -28469,6 +28471,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(kind==='tw'&&c.tw>=CFG.TW_MAX){alert('투타 전향은 시즌당 '+CFG.TW_MAX+'명까지예요.');return;}
     if(kind!=='tw'&&c.etc>=CFG.ETC_MAX){alert('포지션·보직 변경과 구종 추가는 합쳐서 시즌당 '+CFG.ETC_MAX+'명까지예요.');return;}
     if(kind==='pos'&&(!target||target===p.pos)){alert('바꿀 포지션을 골라 주세요.');return;}
+    if(kind==='pos'&&window.bmPosReqBlock&&window.bmPosReqBlock(p,target))return;
     var K=KINDS[kind],o=oddsOf(p,kind,target,t),low=lowProspect(p);
     if(num(t.budget)<K.cost){alert('예산이 부족합니다. (필요 '+money(K.cost)+')');return;}
     var what=kind==='tw'?(isPit(p)?target+'(타자)':'투수(불펜)')+'로 전향':kind==='pos'?target+'로 포지션 변경':kind==='role'?(isSP(p)?'불펜':'선발')+'으로 보직 변경':'신구종 장착';
@@ -28500,11 +28503,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var ks=kindsFor(p),o=[];
     ks.forEach(function(k){
       if(k==='tw'){if(isPit(p))TW_POS.forEach(function(x){o.push(['tw:'+x,'타자 전향 → '+x]);});else o.push(['tw','투수 전향 (소질 '+armGrade(p)+')']);}
-      else if(k==='pos')HIT_POS.forEach(function(x){if(x!==p.pos)o.push(['pos:'+x,'포지션 → '+x]);});
+      else if(k==='pos')HIT_POS.forEach(function(x){if(x===p.pos||x==='지명타자')return;var ok=reqOk(p,x);o.push(['pos:'+x,'포지션 → '+x+(ok?'':' (요구치 미달)'),!ok]);});
       else if(k==='role')o.push(['role',isSP(p)?'보직 → 불펜':'보직 → 선발']);
       else if(k==='pitch')o.push(['pitch','신구종 장착']);
     });
-    return '<select id="bmCcSel_'+p.id+'" style="min-height:30px;font-size:12.5px;max-width:170px">'+o.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join('')+'</select>';
+    return '<select id="bmCcSel_'+p.id+'" style="min-height:30px;font-size:12.5px;max-width:170px">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[2]?' disabled':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
   }
   function card(){
     var t=T(),s=st(),win=inWindow(),c=counts(s);
@@ -28551,6 +28554,137 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       return r;
     };
     try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 104: 수비 세부 능력(포구 · 송구 · 범위 · 센스) · 포지션별 최소 요구치 ===== */
+(function(){
+  if(window.__bmSec104)return;window.__bmSec104=1;
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  var rr=function(a,b){return a+Math.random()*(b-a);};
+  var POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수'];
+  var KEYS=['c','a','r','s','b'],NAME={c:'포구',a:'송구',r:'범위',s:'센스',b:'블로킹'};
+  var DESC={c:'타구·송구를 안정적으로 잡는 능력',a:'송구의 힘과 정확도',r:'타구를 쫓아가는 폭(주력과 연동)',s:'타구 판단·위치 선정·상황 대처',b:'포수 전용 — 원바운드 공 막기·프레이밍'};
+  /* 주 포지션에 따른 세부 능력 성향 (수비 능력치 기준 가감) */
+  var OFF={
+    '포수':{c:5,a:8,r:-20,s:8,b:6},'1루수':{c:4,a:-8,r:-12,s:1,b:-24},'2루수':{c:3,a:-6,r:5,s:3,b:-24},'3루수':{c:2,a:8,r:-5,s:-1,b:-22},
+    '유격수':{c:3,a:6,r:7,s:3,b:-24},'좌익수':{c:-3,a:-6,r:2,s:-2,b:-26},'중견수':{c:0,a:0,r:10,s:2,b:-26},'우익수':{c:-3,a:8,r:0,s:-2,b:-25},
+    '지명타자':{c:-5,a:-6,r:-8,s:-3,b:-26}
+  };
+  /* 포지션별 최소 요구치: 포지션을 바꾸려면(전환 훈련 · 커리어 전환) 모두 충족해야 함 */
+  var REQ={
+    '포수':{b:70,c:72,a:72,s:72},'유격수':{r:80,a:76,c:72},'2루수':{r:74,c:70},'3루수':{a:76,c:68},
+    '중견수':{r:82,s:68},'우익수':{a:74,r:66},'좌익수':{r:62},'1루수':{c:58}
+  };
+  window.BM_POS_REQ=REQ;window.BM_DEF_NAME=NAME;
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function isHitter(p){return !!p&&!isPit(p)&&typeof p.pos==='string';}
+  function mainPos(p){
+    if(p.pos==='지명타자')return '지명타자';
+    if(POS.indexOf(p.pos)>=0)return p.pos;
+    var sp=num(p.speed,60);return p.pos==='외야수'?(sp>=72?'중견수':'좌익수'):p.pos==='내야수'?(sp>=70?'유격수':'2루수'):'1루수';
+  }
+  function gen(p){
+    var def=num(p.defense,65),spd=num(p.speed,60),o=OFF[mainPos(p)]||OFF['1루수'],d={};
+    KEYS.forEach(function(k){d[k]=def+o[k]+rr(-5,5);});
+    d.r+=(spd-65)*0.45;
+    /* 겸업 포지션이 있으면 그 자리 성향을 조금 섞음 */
+    (p.secondaryPos||[]).forEach(function(x){var o2=OFF[x];if(x==='포수'&&o2)d.b=Math.max(d.b,def+o2.b-8+rr(-4,4));if(o2)KEYS.forEach(function(k){if(o2[k]>o[k])d[k]+=(o2[k]-o[k])*0.4;});});
+    KEYS.forEach(function(k){d[k]=Math.round(clamp(d[k],25,99));});
+    /* 현재 주 포지션 요구치 아래로는 거의 내려가지 않게 (이미 그 자리를 맡고 있으므로) */
+    var rq=REQ[mainPos(p)];if(rq)Object.keys(rq).forEach(function(k){if(d[k]<rq[k]-3)d[k]=rq[k]-Math.floor(Math.random()*4);});
+    d.bd=def;d.bs=spd;return d;
+  }
+  /* 수비·주력이 성장/노화로 바뀌면 세부 능력도 같이 움직임 */
+  function sub(p){
+    if(!isHitter(p))return null;
+    var d=p.defSub;
+    if(!d||typeof d!=='object'||d.c==null)d=p.defSub=gen(p);
+    if(d.b==null){var o=OFF[mainPos(p)]||OFF['1루수'];d.b=Math.round(clamp(num(d.bd,num(p.defense,65))+o.b+rr(-5,5),20,99));}
+    var def=num(p.defense,65),spd=num(p.speed,60),dd=def-num(d.bd,def),ds=spd-num(d.bs,spd);
+    if(dd||ds){
+      KEYS.forEach(function(k){d[k]=Math.round(clamp(d[k]+dd+(k==='r'?ds*0.45:0),20,99));});
+      d.bd=def;d.bs=spd;
+    }
+    return d;
+  }
+  window.bmDefSub=sub;
+  function check(p,pos){
+    var d=sub(p),rq=REQ[pos];if(!d||!rq)return {ok:true,miss:[]};
+    var miss=[];Object.keys(rq).forEach(function(k){if(d[k]<rq[k])miss.push({k:k,name:NAME[k],need:rq[k],have:d[k]});});
+    return {ok:!miss.length,miss:miss};
+  }
+  window.bmPosReqCheck=check;
+  function reqText(pos){var rq=REQ[pos];return rq?Object.keys(rq).map(function(k){return NAME[k]+' '+rq[k];}).join(' · '):'요구치 없음';}
+  window.bmPosReqText=reqText;
+  function missText(r){return r.miss.map(function(m){return m.name+' '+m.have+'/'+m.need;}).join(' · ');}
+  window.bmPosReqMissText=missText;
+  function block(p,pos){
+    var r=check(p,pos);if(r.ok)return false;
+    var msg=p.name+' 선수는 '+pos+' 최소 요구치를 채우지 못해 포지션을 바꿀 수 없어요.<br><br><b>부족: '+missText(r)+'</b><br>'+pos+' 요구치 — '+reqText(pos);
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('포지션 요구치 미달',msg,function(){},'확인');else alert(msg.replace(/<br>|<\/?b>/g,'\n'));
+    return true;
+  }
+  window.bmPosReqBlock=block;
+  function findP(id){
+    var out=null;(S.teams||[]).some(function(t){return (t.players||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});});
+    if(!out)(S.fa||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});
+    return out;
+  }
+
+  /* ---------- 전환 훈련(포지션 적성) 게이트 ---------- */
+  ['bmConvOpen','bmConvStart'].forEach(function(fn){
+    var orig=window[fn];if(typeof orig!=='function')return;
+    window[fn]=function(pid,to){
+      var p=findP(pid);
+      if(p&&isHitter(p)&&POS.indexOf(to)>=0&&to!==p.pos&&block(p,to))return;
+      return orig.apply(this,arguments);
+    };
+  });
+
+  /* ---------- 화면: 선수 상세에 세부 수비 능력 ---------- */
+  function bar(v,need){
+    var col=v>=80?'var(--good,#3ecf8e)':v>=65?'var(--accent,#5aa7ff)':v>=50?'var(--warn,#f0b44c)':'var(--bad,#ef6461)';
+    return '<div style="flex:1;height:7px;border-radius:4px;background:var(--u-line,rgba(127,127,127,.2));position:relative;overflow:hidden"><div style="width:'+clamp(v,0,100)+'%;height:100%;background:'+col+'"></div></div>';
+  }
+  function html(p){
+    var d=sub(p);if(!d)return '';
+    var rows=KEYS.map(function(k){return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0" title="'+DESC[k]+'"><span style="width:44px;flex:none;font-size:12.5px;white-space:nowrap">'+NAME[k]+'</span>'+bar(d[k])+'<b style="width:24px;text-align:right">'+d[k]+'</b></div>';}).join('');
+    var okList=[],noList=[];
+    POS.forEach(function(x){if(x===p.pos)return;var r=check(p,x);if(r.ok)okList.push(x);else noList.push(x+' <span class="muted">('+r.miss.map(function(m){return m.name;}).join('·')+')</span>');});
+    return '<div class="card bm-defsub" style="margin-top:10px"><div class="split"><h3>수비 세부</h3><span class="muted" style="font-size:12px">수비 '+num(p.defense)+'</span></div>'+rows+
+      '<div class="sub" style="margin-top:6px">포지션 변경 가능: '+(okList.length?okList.join(', '):'없음')+'</div>'+
+      (noList.length?'<div class="sub">요구치 미달: '+noList.join(', ')+'</div>':'')+
+      '<details style="margin-top:4px"><summary class="sub" style="cursor:pointer">포지션별 최소 요구치</summary><div class="sub" style="line-height:1.8">'+POS.map(function(x){return '<b>'+x+'</b> '+reqText(x);}).join('<br>')+'</div></details></div>';
+  }
+  window.bmDefSubHTML=html;
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(id){
+      var r=pp.apply(this,arguments);
+      try{
+        var p=findP(id),m=document.getElementById('modal');
+        if(p&&isHitter(p)&&m&&!m.querySelector('.bm-defsub')){
+          var h=html(p),at=m.querySelector('.bm-apt-prof');
+          if(at)at.insertAdjacentHTML('afterend',h);else m.insertAdjacentHTML('beforeend',h);
+        }
+      }catch(e){console.error('SEC104',e);}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  function ensureAll(){
+    if(typeof S==='undefined'||!S)return;
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){if(isHitter(p))sub(p);});});
+    (S.fa||[]).forEach(function(p){if(isHitter(p))sub(p);});
+  }
+  window.bmDefSubEnsureAll=ensureAll;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('loadGame','SEC104/ensure',function(prev){return function(){var r=prev.apply(this,arguments);try{ensureAll();}catch(e){}return r;};});
+    try{(0,eval)('loadGame=window.loadGame');}catch(e){}
   }
 })();
 
