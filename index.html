@@ -28316,4 +28316,168 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 103: 투타 전향 (커리어 전환) ===== */
+(function(){
+  if(window.__bmSec103)return;window.__bmSec103=1;
+  var CFG={AGE:28,MAX:2,COST:1,BASE:{big:0.10,ok:0.20,meh:0.30,fail:0.40}};
+  window.BM_TWOWAY=CFG;
+  var HIT_POS=['1루수','3루수','좌익수','중견수','우익수','지명타자'];
+  function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function money(v){return (Math.round(num(v)*10)/10).toFixed(1)+'억';}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function seasonY(){return num(S.month)>=11?num(S.year)+1:num(S.year);}
+  function inWindow(){var m=num(S.month);return m===11||m===12||m===1;}
+  function findP(id){return (T().players||[]).find(function(p){return String(p.id)===String(id);});}
+  function st(){var Y=seasonY();S.bmTwoWay=S.bmTwoWay||{};return S.bmTwoWay[Y]=S.bmTwoWay[Y]||{list:[],done:false,results:[]};}
+  function eligible(p){return !!(p&&!p.foreign&&!p.asianQuota&&!p.released&&p.militaryStatus!=='sangmu'&&num(p.age)<=CFG.AGE&&!p.bmTwoWayDone&&num(p.injury)<=30);}
+  /* 타자→투수 소질: 어깨 강한 포지션 + 수비 능력 */
+  function armGrade(p){
+    if(isPit(p))return null;
+    var arm=/포수|우익수|중견수|좌익수|3루수|유격수/.test(String(p.pos))?6:0,v=num(p.defense,60)+arm;
+    return v>=76?'상':v>=64?'중':'하';
+  }
+  function odds(p,team){
+    var b=CFG.BASE,shift=0;
+    var g=armGrade(p);if(g==='상')shift+=0.05;else if(g==='하')shift-=0.05;
+    var a=num(p.age);if(a<=22)shift+=0.03;else if(a>=26)shift-=0.02;
+    var ty=String(p.bmGrowType||'');if(ty==='대기만성형')shift+=0.03;else if(ty==='정체형')shift-=0.03;
+    if(team&&Number(team.id)===Number(S.user)&&S.coaching){
+      var c=S.coaching.coaches||{},coach=isPit(p)?c.batting:c.pitching;
+      if(coach)shift+=Math.max(0,Math.min(0.04,(num(coach.ability,75)-74)*0.004));
+    }
+    var good=Math.max(0.15,Math.min(0.45,b.big+b.ok+shift));
+    var fail=Math.max(0.25,Math.min(0.50,b.fail-shift));
+    return {big:good/3,ok:good*2/3,meh:Math.max(0,1-good-fail),fail:fail};
+  }
+  function news(t,l){S.news=S.news||[];S.news.push({text:t,level:l||'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(t);}
+  function convert(p,toPit,newPos,ovr,pot){
+    p.bmTwoWayFrom=p.pos;p.pos=toPit?'중간 계투':newPos;p.secondaryPos=[];
+    ['posApt','posAptNoise','posAptConf'].forEach(function(k){delete p[k];});
+    if(toPit)['contact','power','eye','speed'].forEach(function(k){delete p[k];});
+    else['velo','velocity','control','stuff','stamina'].forEach(function(k){delete p[k];});
+    try{if(typeof bmFitStats==='function')bmFitStats(p,ovr);if(typeof window.bmAlignOverall==='function')window.bmAlignOverall(p,ovr);else if(typeof bmSyncOVR==='function')bmSyncOVR(p);}catch(e){}
+    p.overall=num(p.overall,ovr);p.pot=Math.max(p.overall,pot);
+    delete p.bmGrowType;delete p.bmGeniusRolled;delete p.bmSteadyRolled;
+    try{if(window.bmGrowthTypeOf)window.bmGrowthTypeOf(p);}catch(e){}
+    p.bmOvrSnap=p.overall;
+  }
+  function roll(p,team,target){
+    var o=odds(p,team),r=Math.random(),toPit=!isPit(p),kind,g=window.bmPotGrade||function(v){return v;};
+    var before=num(p.pot),label=toPit?'투수':(target||'타자');
+    p.bmTwoWayDone=seasonY();
+    if(r<o.big){kind='대성공';var pt=ri(86,95);convert(p,toPit,target,Math.max(50,pt-ri(8,12)),pt);}
+    else if(r<o.big+o.ok){kind='성공';var pt2=ri(76,85);convert(p,toPit,target,Math.max(48,pt2-ri(9,13)),pt2);}
+    else if(r<o.big+o.ok+o.meh){kind='그저 그럼';var pt3=ri(64,75);convert(p,toPit,target,Math.max(45,pt3-ri(6,10)),pt3);}
+    else{
+      kind='실패';
+      p.pot=Math.max(num(p.overall),before-ri(2,3));
+      try{if(typeof bmGrowOVR==='function'){bmGrowOVR(p,-1);bmGrowOVR(p,-1);}}catch(e){}
+      p.bmOvrSnap=num(p.overall);
+    }
+    var txt=kind==='실패'?'원래 포지션 복귀 · 잠재력 '+g(before)+' → '+g(p.pot):label+' 전향 · 잠재력 '+g(before)+' → '+g(p.pot)+' · OVR '+p.overall;
+    return {id:p.id,name:p.name,kind:kind,txt:txt,mine:Number(team.id)===Number(S.user)};
+  }
+  /* 2월(스프링캠프) 결과 */
+  function resolve(){
+    if(typeof S==='undefined'||!S||!S.teams)return;
+    var m=num(S.month);if(m<2||m>10)return;
+    var Y=num(S.year);S.bmTwoWay=S.bmTwoWay||{};var s=S.bmTwoWay[Y];
+    if(s&&s.done)return;if(!s)s=S.bmTwoWay[Y]={list:[],done:false,results:[]};
+    s.done=true;var t=T();
+    s.results=s.list.map(function(e){var p=findP(e.id);if(!p)return null;var r=roll(p,t,e.target);
+      news('[투타 전향 '+r.kind+'] '+t.name+' '+r.name+' — '+r.txt,r.kind==='대성공'||r.kind==='실패'?'high':'medium');return r;}).filter(Boolean);
+    if(s.results.length&&typeof toast==='function')toast('투타 전향 결과가 나왔어요 · 신인·육성 화면에서 확인','t-ok');
+    /* AI 구단: 가끔 1명씩 */
+    (S.teams||[]).forEach(function(tm){
+      if(Number(tm.id)===Number(S.user)||Math.random()>=0.35)return;
+      var c=(tm.players||[]).filter(function(p){return eligible(p)&&num(p.pot)<=78&&num(p.overall)<=68;});
+      if(!c.length)return;var p=c[ri(0,c.length-1)];
+      var r=roll(p,tm,isPit(p)?HIT_POS[ri(0,HIT_POS.length-1)]:null);
+      if(r.kind==='대성공')news('[투타 전향 대성공] '+tm.name+' '+r.name+' — '+r.txt,'medium');
+    });
+  }
+  window.bmTwoWayResolve=resolve;
+
+  /* ---------- 단장 조작 ---------- */
+  window.bmTwoWayApply=function(id){
+    var s=st(),p=findP(id);
+    if(!inWindow()){alert('투타 전향은 11월~1월에만 신청할 수 있어요.');return;}
+    if(!eligible(p)){alert('투타 전향 대상이 아니에요. (국내 · '+CFG.AGE+'세 이하 · 선수당 한 번)');return;}
+    if(s.list.some(function(e){return String(e.id)===String(id);})){alert('이미 신청한 선수예요.');return;}
+    if(s.list.length>=CFG.MAX){alert('투타 전향은 시즌당 '+CFG.MAX+'명까지예요.');return;}
+    var toPit=!isPit(p),sel=document.getElementById('bmTwTarget_'+id),target=toPit?null:(sel?sel.value:'1루수');
+    var o=odds(p,T()),t=T();
+    if(num(t.budget)<CFG.COST){alert('예산이 부족합니다. (필요 '+money(CFG.COST)+')');return;}
+    var msg=p.name+' 선수를 '+(toPit?'투수(불펜)':target)+'로 전향시킬까요?<br><br>비용 '+money(CFG.COST)+' · 2월 스프링캠프 때 결과 발표<br>성공 가능성 약 '+Math.round((o.big+o.ok)*100)+'% · 실패 약 '+Math.round(o.fail*100)+'%<br><b>성공하면 잠재력이 새로 정해지고, 실패하면 원래 포지션으로 돌아오며 잠재력이 조금 떨어져요.</b>';
+    var go=function(){
+      t.budget=Math.round((num(t.budget)-CFG.COST)*10)/10;
+      s.list.push({id:p.id,target:target,at:S.year*100+S.month});
+      news('[투타 전향] '+t.name+' '+p.name+', '+(toPit?'투수':target)+' 전향 선언 — 2월 스프링캠프에서 결과','medium');
+      if(typeof render==='function')render(curPage==='draft'?'draft':(curPage||'draft'));
+      try{var mb=document.getElementById('modalback');if(mb&&window.__bmTwProfile)closeModal();}catch(e){}
+    };
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('투타 전향',msg,go,'전향 신청',true);else if(confirm(msg.replace(/<br>|<\/?b>/g,'\n')))go();
+  };
+  window.bmTwoWayCancel=function(id){
+    var s=st();if(!inWindow())return;
+    var i=s.list.findIndex(function(e){return String(e.id)===String(id);});if(i<0)return;
+    s.list.splice(i,1);T().budget=Math.round((num(T().budget)+CFG.COST)*10)/10;
+    if(typeof render==='function')render(curPage||'draft');
+  };
+
+  /* ---------- 화면 ---------- */
+  var curPage=null;
+  function targetSel(p){return '<select id="bmTwTarget_'+p.id+'" style="min-height:30px;font-size:12.5px">'+HIT_POS.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';}
+  function card(){
+    var t=T(),s=st(),win=inWindow();
+    var head='<div class="split"><h3>투타 전향 <span class="tag">커리어 전환</span></h3><span class="muted" style="font-size:12px">11~1월 신청 · 2월 결과 · 시즌당 '+CFG.MAX+'명 · 1명당 '+money(CFG.COST)+'</span></div>';
+    var info='<div class="sub" style="margin:6px 0 10px">'+CFG.AGE+'세 이하 국내 선수를 타자↔투수로 완전히 바꿔 봅니다. 성공하면 <b>잠재력이 새로 정해지고</b>(크게 오를 수도, 낮게 나올 수도), 실패하면 원래 포지션으로 돌아오며 잠재력이 조금 떨어져요. 선수당 한 번뿐이에요.</div>';
+    var prev=(S.bmTwoWay||{})[num(S.year)],body='';
+    if(prev&&prev.results&&prev.results.length&&!win)body+='<div class="card" style="padding:10px;margin-bottom:10px"><b>'+num(S.year)+' 투타 전향 결과</b>'+prev.results.map(function(r){return '<div style="padding:5px 0;border-bottom:1px solid var(--line,#293952)"><b>'+esc(r.name)+'</b> · '+esc(r.kind)+' — '+esc(r.txt)+'</div>';}).join('')+'</div>';
+    if(!win){body+='<div class="muted">다음 신청은 11월부터 가능해요.</div>';return '<div class="card bm-tw-card" style="margin-top:12px">'+head+info+body+'</div>';}
+    if(s.list.length)body+='<div class="notice" style="margin-bottom:8px">신청 완료: '+s.list.map(function(e){var p=findP(e.id);return p?esc(p.name)+' → '+(e.target||'투수')+' <button class="bm-btn-sm" onclick="bmTwoWayCancel('+p.id+')">취소</button>':'';}).join(' · ')+'</div>';
+    var list=(t.players||[]).filter(function(p){return eligible(p)&&!s.list.some(function(e){return String(e.id)===String(p.id);});})
+      .sort(function(a,b){return num(a.pot)-num(b.pot)||num(a.age)-num(b.age);}).slice(0,12);
+    var rows=list.map(function(p){var toPit=!isPit(p),g=armGrade(p);
+      return '<tr><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.pos)+' · '+num(p.age)+'세 · '+num(p.overall)+' / '+window.bmPotHTML(p.pot,p)+'</div></td><td style="white-space:nowrap">'+(toPit?'투수로<div class="sub">소질 '+g+'</div>':targetSel(p)+'<div class="sub">소질 ?</div>')+'</td><td><button class="bm-btn-sm" '+(s.list.length>=CFG.MAX?'disabled ':'')+'onclick="bmTwoWayApply('+p.id+')">신청</button></td></tr>';}).join('');
+    body+='<div class="tablewrap"><table><thead><tr><th>선수 (OVR / 잠재)</th><th>전향</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="3" class="muted">대상 선수가 없습니다.</td></tr>')+'</tbody></table></div>';
+    return '<div class="card bm-tw-card" style="margin-top:12px">'+head+info+body+'</div>';
+  }
+  function decorate(pg){
+    if(pg!=='draft')return;
+    var c=document.getElementById('content');if(!c||c.querySelector('.bm-tw-card'))return;
+    var tr=c.querySelector('.bm-train-card'),html=card();
+    if(tr)tr.insertAdjacentHTML('afterend',html);else{var h=c.firstElementChild;if(h)h.insertAdjacentHTML('afterend',html);else c.insertAdjacentHTML('afterbegin',html);}
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC103/ui',function(prev){return function(pg){if(typeof pg==='string')curPage=pg;var r=prev.apply(this,arguments);try{decorate(pg);}catch(e){console.error('SEC103',e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+    window.bmHook('nextMonth','SEC103/resolve',function(prev){return function(){var r=prev.apply(this,arguments);try{resolve();}catch(e){console.error('SEC103',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  /* 선수 상세: 신청 버튼 */
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(id){
+      var r=pp.apply(this,arguments);
+      try{
+        var p=findP(id),m=document.getElementById('modal');
+        if(p&&m&&eligible(p)&&!m.querySelector('.bm-tw-prof')){
+          var s=st(),on=s.list.some(function(e){return String(e.id)===String(id);}),toPit=!isPit(p),html;
+          if(!inWindow())html='<span class="muted" style="font-size:12px">투타 전향은 11~1월에 신청할 수 있어요.</span>';
+          else if(on)html='<span class="muted" style="font-size:12px">투타 전향 신청 완료 · 2월 결과 발표</span>';
+          else html=(toPit?'<span class="sub">투수 소질 '+armGrade(p)+'</span> ':targetSel(p)+' ')+'<button class="bm-btn-sm" onclick="window.__bmTwProfile=1;bmTwoWayApply('+p.id+')">'+(toPit?'투수 전향 신청':'타자 전향 신청')+'</button> <span class="muted" style="font-size:12px">선수당 1회 · '+money(CFG.COST)+'</span>';
+          m.insertAdjacentHTML('beforeend','<div class="bm-tw-prof card" style="margin-top:10px;padding:10px"><b>투타 전향</b><div style="margin-top:6px">'+html+'</div></div>');
+        }
+      }catch(e){}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
