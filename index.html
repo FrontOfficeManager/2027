@@ -28594,8 +28594,6 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     /* 겸업 포지션이 있으면 그 자리 성향을 조금 섞음 */
     (p.secondaryPos||[]).forEach(function(x){var o2=OFF[x];if(x==='포수'&&o2)d.b=Math.max(d.b,def+o2.b-8+rr(-4,4));if(o2)KEYS.forEach(function(k){if(o2[k]>o[k])d[k]+=(o2[k]-o[k])*0.4;});});
     KEYS.forEach(function(k){d[k]=Math.round(clamp(d[k],25,99));});
-    /* 현재 주 포지션 요구치 아래로는 거의 내려가지 않게 (이미 그 자리를 맡고 있으므로) */
-    var rq=REQ[mainPos(p)];if(rq)Object.keys(rq).forEach(function(k){if(d[k]<rq[k]-3)d[k]=rq[k]-Math.floor(Math.random()*4);});
     d.bd=def;d.bs=spd;return d;
   }
   /* 수비·주력이 성장/노화로 바뀌면 세부 능력도 같이 움직임 */
