@@ -28365,7 +28365,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(kind==='tw'&&!isPit(p)){var g=armGrade(p);s+=g==='상'?0.05:g==='하'?-0.05:0;}
     if(kind==='pos'&&target&&p.posApt){var ap=num(p.posApt[target],50);s+=ap>=70?0.08:ap<=40?-0.08:0;}
     if(kind==='role'){s+=isSP(p)?0.05:(num(p.stamina,60)>=65?0.04:num(p.stamina,60)<55?-0.06:0);}
-    if(kind==='pitch'){s+=num(p.control,60)>=70?0.04:num(p.control,60)<55?-0.04:0;}
+    if(kind==='pitch'){s+=num(p.control,60)>=70?0.04:num(p.control,60)<55?-0.04:0;if(target&&window.bmPitchIsRare&&window.bmPitchIsRare(target))s-=0.10;}
     if(team&&Number(team.id)===Number(S.user)&&S.coaching){
       var c=S.coaching.coaches||{},coach=kind==='tw'?(isPit(p)?c.batting:c.pitching):(isPit(p)?c.pitching:c.defense);
       if(coach)s+=Math.max(0,Math.min(0.04,(num(coach.ability,75)-74)*0.004));
@@ -28510,7 +28510,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(k==='tw'){if(isPit(p))TW_POS.forEach(function(x){o.push(['tw:'+x,'타자 전향 → '+x]);});else o.push(['tw','투수 전향 (소질 '+armGrade(p)+')']);}
       else if(k==='pos')HIT_POS.forEach(function(x){if(x===p.pos||x==='지명타자')return;var ok=reqOk(p,x);o.push(['pos:'+x,'포지션 → '+x+(ok?'':' (요구치 미달)'),!ok]);});
       else if(k==='role')o.push(['role',isSP(p)?'보직 → 불펜':'보직 → 선발']);
-      else if(k==='pitch'){var np=window.bmPitchCandidates?window.bmPitchCandidates(p):[];if(np.length)np.forEach(function(x){o.push(['pitch:'+x,'신구종 → '+x]);});else o.push(['pitch','신구종 장착']);}
+      else if(k==='pitch'){var np=window.bmPitchCandidates?window.bmPitchCandidates(p):[];if(np.length)np.forEach(function(x){o.push(['pitch:'+x,'신구종 → '+x+(window.bmPitchIsRare&&window.bmPitchIsRare(x)?' ✦희귀 (성공률↓)':'')]);});else o.push(['pitch','신구종 장착']);}
     });
     return '<select id="bmCcSel_'+p.id+'" style="min-height:30px;font-size:12.5px;max-width:170px">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[2]?' disabled':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
   }
@@ -28738,43 +28738,71 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* =========================================================
      1) 투수 구종 목록
      ========================================================= */
-  var PITCH_W=[['슬라이더',30],['체인지업',20],['커브',18],['포크',16],['투심',10],['커터',8],['스위퍼',6]];
-  var ALL_P=['직구'].concat(PITCH_W.map(function(x){return x[0];}));
+  var PITCH_W=[['슬라이더',30],['체인지업',20],['커브',18],['포크',14],['투심',9],['커터',8],['싱커',7],['스플리터',6],['스위퍼',6],['서클체인지업',5]];
+  /* 같은 계열은 하나만 (체인지업/서클체인지업, 포크/스플리터) */
+  var EXCL=[['체인지업','서클체인지업'],['포크','스플리터']];
+  function blocked(n,have){return EXCL.some(function(g){return g.indexOf(n)>=0&&g.some(function(x){return x!==n&&have.indexOf(x)>=0;});});}
+  /* 희귀 구종: 투수 한 명당 이 확률(%)로 하나가 붙음 */
+  var RARE=[['너클커브',3],['슬로커브',2],['스크루볼',1],['너클볼',0.7],['이퓨스',0.5]];
+  var RARE_N=RARE.map(function(x){return x[0];});
+  var KNUCKLE_C=78;  /* 너클볼을 받으려면 팀 포수 포구가 이만큼 필요 */
+  var ALL_P=['포심'].concat(PITCH_W.map(function(x){return x[0];}),RARE_N);
+  window.bmPitchIsRare=function(n){return RARE_N.indexOf(n)>=0;};
+  function teamOfP(p){return (S.teams||[]).find(function(t){return (t.players||[]).some(function(x){return x.id===p.id;});});}
+  function catcherCatch(t){
+    var best=0;((t&&t.players)||[]).forEach(function(x){if(x.pos==='포수'&&!x.onIL&&window.bmDefSub){var d=window.bmDefSub(x);if(d&&(x.squad==='1군'||best===0))best=Math.max(best,d.c);}});
+    return best;
+  }
+  window.bmCatcherCatch=catcherCatch;
+  function rareVal(p,n){
+    var st=num(p.stuff,65),ct=num(p.control,60);
+    if(n==='너클볼')return (st+ct)/2+rr(-4,10);
+    if(n==='이퓨스')return ct+rr(-8,5);
+    return st+rr(-8,8);
+  }
   var MAXP=6;
   function pickW(ex){
-    var c=PITCH_W.filter(function(x){return ex.indexOf(x[0])<0;}),t=0;c.forEach(function(x){t+=x[1];});
+    var c=PITCH_W.filter(function(x){return ex.indexOf(x[0])<0&&!blocked(x[0],ex);}),t=0;c.forEach(function(x){t+=x[1];});
     var r=Math.random()*t;for(var i=0;i<c.length;i++){r-=c[i][1];if(r<=0)return c[i][0];}return c.length?c[c.length-1][0]:null;
   }
   function fbVal(p){return num(p.velo,65)*0.7+num(p.stuff,65)*0.3;}
   function genPitches(p){
     var st=num(p.stuff,65),sp=String(p.pos)==='선발';
-    var list=[{n:'직구',v:Math.round(clamp(fbVal(p)+rr(-6,6),30,95))}],names=['직구'];
+    var list=[{n:'포심',v:Math.round(clamp(fbVal(p)+rr(-6,6),30,95))}],names=['포심'];
     var k=sp?2+(st>=70?1:0)+(Math.random()<0.45?1:0):1+(st>=75||Math.random()<0.35?1:0);
     for(var i=0;i<k;i++){var n=pickW(names);if(!n)break;names.push(n);list.push({n:n,v:Math.round(clamp(st+rr(-10,8)-i*3,30,95))});}
+    var r=Math.random()*100;
+    for(var j=0;j<RARE.length;j++){r-=RARE[j][1];if(r<0){if(list.length<MAXP)list.push({n:RARE[j][0],v:Math.round(clamp(rareVal(p,RARE[j][0]),30,95))});break;}}
     return {list:list,bs:st,bv:num(p.velo,65)};
   }
   function pitches(p){
     if(!p||!isPit(p))return null;
     var d=p.pitches;
     if(!d||!Array.isArray(d.list))d=p.pitches=genPitches(p);
+    d.list.forEach(function(x){if(x.n==='직구')x.n='포심';});
     var ds=num(p.stuff,65)-num(d.bs,num(p.stuff,65)),dv=num(p.velo,65)-num(d.bv,num(p.velo,65));
-    if(ds||dv){d.list.forEach(function(x){x.v=Math.round(clamp(x.v+(x.n==='직구'?dv*0.7+ds*0.3:ds),25,99));});d.bs=num(p.stuff,65);d.bv=num(p.velo,65);}
+    if(ds||dv){d.list.forEach(function(x){x.v=Math.round(clamp(x.v+(x.n==='포심'?dv*0.7+ds*0.3:ds),25,99));});d.bs=num(p.stuff,65);d.bv=num(p.velo,65);}
     return d.list;
   }
   window.bmPitches=pitches;
-  window.bmPitchCandidates=function(p){var l=pitches(p);if(!l||l.length>=MAXP)return [];var have=l.map(function(x){return x.n;});return ALL_P.filter(function(n){return have.indexOf(n)<0;});};
+  window.bmPitchCandidates=function(p){var l=pitches(p);if(!l||l.length>=MAXP)return [];var have=l.map(function(x){return x.n;});var ct=num(p.control,60),cc=catcherCatch(teamOfP(p));
+    return ALL_P.filter(function(n){if(have.indexOf(n)>=0||blocked(n,have))return false;if(n==='너클볼'&&cc<KNUCKLE_C)return false;if(n==='이퓨스'&&ct<65)return false;return true;});};
   window.bmAddPitch=function(p,name,tier){
     var l=pitches(p);if(!l||l.length>=MAXP||l.some(function(x){return x.n===name;}))return '';
-    var st=num(p.stuff,65),v=tier==='대성공'?st+ri(8,12):tier==='성공'?st+ri(-2,4):st-ri(6,12);
+    var st=window.bmPitchIsRare(name)?rareVal(p,name):num(p.stuff,65),v=tier==='대성공'?st+ri(8,12):tier==='성공'?st+ri(-2,4):st-ri(6,12);
     l.push({n:name,v:Math.round(clamp(v,30,95))});
     return name+'('+pgrade(v)+')';
   };
   function pgrade(v){v=num(v);return v>=75?'상':v>=60?'중':'하';}
   function pitchChips(p){
     var l=pitches(p);if(!l)return '';
-    return '<div class="bm-pitchrow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">'+l.map(function(x){
-      var g=pgrade(x.v),col=g==='상'?'var(--good,#3ecf8e)':g==='중'?'var(--accent,#5aa7ff)':'var(--muted,#8a96a8)';
-      return '<span title="'+esc(x.n)+' '+x.v+'" style="border:1px solid '+col+';color:'+col+';border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap">'+esc(x.n)+' <b>'+g+'</b></span>';}).join('')+'</div>';
+    var cc=null,warn='';
+    var chips=l.map(function(x){
+      var v=x.v,tip=x.n+' '+x.v,bad=false,rare=window.bmPitchIsRare(x.n);
+      if(x.n==='너클볼'){if(cc==null)cc=catcherCatch(teamOfP(p));if(cc&&cc<KNUCKLE_C){v-=15;bad=true;tip+=' · 팀 포수 포구 '+cc+' (필요 '+KNUCKLE_C+') — 위력 반감';warn='너클볼은 포구 '+KNUCKLE_C+' 이상인 포수가 받아야 제 위력이 나와요 (현재 팀 최고 '+cc+').';}}
+      var g=pgrade(v),col=bad?'var(--bad,#ef6461)':g==='상'?'var(--good,#3ecf8e)':g==='중'?'var(--accent,#5aa7ff)':'var(--muted,#8a96a8)';
+      return '<span title="'+esc(tip)+'" style="border:1px '+(rare?'dashed':'solid')+' '+col+';color:'+col+';border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap">'+(rare?'✦ ':'')+esc(x.n)+' <b>'+g+'</b>'+(bad?' ⚠':'')+'</span>';}).join('');
+    return '<div class="bm-pitchrow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 '+(warn?'4':'10')+'px">'+chips+'</div>'+(warn?'<div class="sub" style="color:var(--bad,#ef6461);font-size:12px;margin-bottom:10px">'+warn+'</div>':'')+(l.some(function(x){return window.bmPitchIsRare(x.n);})?'<div class="sub" style="font-size:11.5px;margin:-4px 0 10px">✦ 희귀 구종</div>':'');
   }
   window.bmPitchChipsHTML=pitchChips;
 
