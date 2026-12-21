@@ -5806,7 +5806,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     let errs=0;
     for(let i=0;i<Math.max(0,Math.round(addInn/9));i++)if(Math.random()<perInn*9)errs++;
     s.e+=errs;
-    s.oaa=Math.round(clamp(((window.bmDefEff?window.bmDefEff(p,'oaa'):n(p.defense))-70)*0.32*(n(s.dinn)/1000) + n(p.oaa,0)*0.85, -18, 22));
+    s.oaa=Math.round(clamp(((window.bmDefEff?window.bmDefEff(p,'oaa'):n(p.defense))-(window.bmOaaBase?window.bmOaaBase():70))*0.32*(n(s.dinn)/1000) + n(p.oaa,0)*0.85, -18, 22));
     return {dinn:addInn,e:errs,oaa:s.oaa};
   }
   function bmTeamOffenseFactor(team){
@@ -6208,7 +6208,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   const oldStart=window.startGame;
   window.startGame=function(){oldStart.apply(this,arguments);seed2026();hideOtherClubNews();render('home');};
   const oldLoad=window.loadGame;
-  bmHook('loadGame','SEC10/3',function(_prev){return function(){oldLoad.apply(this,arguments);(S.teams||[]).forEach(t=>{classifyBullpen(t);t.players.forEach(p=>{if(!p.stats?.season2026&&!p.stats?.priorSeason)seed2026Player(p,0);});});S.statsSeeded2026=true;hideOtherClubNews();render('home');};});
+  bmHook('loadGame','SEC10/3',function(_prev){return function(){oldLoad.apply(this,arguments);if(typeof S==='undefined'||!S)return;(S.teams||[]).forEach(t=>{classifyBullpen(t);t.players.forEach(p=>{if(!p.stats?.season2026&&!p.stats?.priorSeason)seed2026Player(p,0);});});S.statsSeeded2026=true;hideOtherClubNews();render('home');};});
   const oldNext=window.nextMonth;
   bmHook('nextMonth','SEC10/7',function(_prev){return function(){
     const wasEnd=S.month===12;
@@ -7250,7 +7250,7 @@ window.bmNormalizeTeamDefenseInnings=function(team){
     const s=p.stats?.season;
     if(s&&s.posDinn&&typeof s.posDinn==='object'&&Object.keys(s.posDinn).length){
       s.dinn=Object.values(s.posDinn).reduce((a,b)=>a+(Number(b)||0),0);
-      if(s.dinn>0)s.oaa=Math.round(Math.max(-18,Math.min(22,((window.bmDefEff?window.bmDefEff(p,'oaa'):(Number(p.defense)||65))-70)*0.32*(s.dinn/1100))));
+      if(s.dinn>0)s.oaa=Math.round(Math.max(-18,Math.min(22,((window.bmDefEff?window.bmDefEff(p,'oaa'):(Number(p.defense)||65))-(window.bmOaaBase?window.bmOaaBase():70))*0.32*(s.dinn/1100))));
       if(p.stats?.season2026){p.stats.season2026.posDinn=JSON.parse(JSON.stringify(s.posDinn));p.stats.season2026.dinn=s.dinn;p.stats.season2026.oaa=s.oaa;}
       if(p.stats?.priorSeason&&Number(S?.year)===2026){p.stats.priorSeason.posDinn=JSON.parse(JSON.stringify(s.posDinn));p.stats.priorSeason.dinn=s.dinn;p.stats.priorSeason.oaa=s.oaa;}
     }
@@ -19954,7 +19954,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
     const rem=document.getElementById('bmAuthRememberId');
     if(rem) rem.checked=!!rid;
     syncAuthUI();
-    try{ if(idEl) setTimeout(()=>idEl.focus(),50); }catch(e){}
+    try{ if(idEl) setTimeout(()=>{const ae=document.activeElement;if(!ae||!(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))idEl.focus();},50); }catch(e){}
   };
 
   window.bmEnterGuestMode=function(){
@@ -28207,9 +28207,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
   }
   /* 가입 직후: 자동으로 복구 코드를 발급해 보여 준다 · 기존 계정은 한 번 안내 */
+  var bootTries=0;
   function boot(){
     addLink();
     var u=typeof window.bmCloudUser==='function'?window.bmCloudUser():'';
+    /* 가입 직후 새로고침에서 로그인 세션 복원이 늦을 수 있음 → 잠시 기다렸다 다시 시도 */
+    if((!u||!on())&&notice==='signup'&&bootTries++<40){setTimeout(boot,300);return;}
     if(!u||!on())return;
     if(notice==='signup'){
       setTimeout(function(){issue().then(function(code){try{localStorage.setItem('bm2027_rec_'+u,'1');}catch(e){}showCode(code,true);}).catch(function(e){if(needSql(e))return;toast('복구 코드를 만들지 못했어요. 계정 관리에서 다시 발급할 수 있어요.','t-warn');});},1500);
@@ -28627,7 +28630,30 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var t=0,n=0;try{(S.teams||[]).forEach(function(tm){(tm.players||[]).forEach(function(p){if(isHitter(p)&&p.pos!=='지명타자'){t+=num(p.speed,60);n++;}});});}catch(e){}
     lsC={y:y,v:n?t/n:65};return lsC.v;
   }
+  /* 리그 평균 편차를 0으로 (주전급 기준, 연 1회 계산) */
+  var effBase={y:null,v:{err:0,oaa:0}};
+  function effRaw(p,kind,pos){
+    var def=num(p.defense,65);if(!isHitter(p))return def;
+    pos=pos||p.pos;if(pos==='지명타자'||POS.indexOf(pos)<0)return def;
+    var d=sub(p),o=OFF[pos],w=W[kind]&&W[kind][grp(pos)];if(!d||!o||!w)return def;
+    var v=0,ls=(leagueSpd()-65)*0.45;Object.keys(w).forEach(function(k){v+=w[k]*(d[k]-(def+o[k]+(k==='r'?ls:0)));});
+    return def+v;
+  }
+  function effMean(kind){
+    var y=typeof S!=='undefined'&&S?num(S.year):0;
+    if(effBase.y!==y){
+      var a={err:[0,0],oaa:[0,0]};
+      try{(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){if(!isHitter(p)||p.squad!=='1군'||POS.indexOf(p.pos)<0)return;['err','oaa'].forEach(function(k){a[k][0]+=effRaw(p,k)-num(p.defense,65);a[k][1]++;});});});}catch(e){}
+      effBase={y:y,v:{err:a.err[1]?a.err[0]/a.err[1]:0,oaa:a.oaa[1]?a.oaa[0]/a.oaa[1]:0}};
+    }
+    return effBase.v[kind]||0;
+  }
   function eff(p,kind,pos){
+    var def=num(p.defense,65);if(!isHitter(p))return def;
+    pos=pos||p.pos;if(pos==='지명타자'||POS.indexOf(pos)<0)return def;
+    return clamp(effRaw(p,kind,pos)-effMean(kind),def-15,def+15);
+  }
+  function effOld(p,kind,pos){
     var def=num(p.defense,65);if(!isHitter(p))return def;
     pos=pos||p.pos;if(pos==='지명타자'||POS.indexOf(pos)<0)return def;
     var d=sub(p),o=OFF[pos],w=W[kind]&&W[kind][grp(pos)];if(!d||!o||!w)return def;
@@ -28635,6 +28661,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return clamp(def+v,def-15,def+15);
   }
   window.bmDefEff=eff;
+  /* OAA 기준선: 리그 주전 야수들의 평균 수비 효율 (리그 합계가 0 근처가 되도록, 연 1회) */
+  var oaaB={y:null,v:70};
+  window.bmOaaBase=function(){
+    var y=typeof S!=='undefined'&&S?num(S.year):0;if(oaaB.y===y)return oaaB.v;
+    var t=0,n=0;
+    try{(S.teams||[]).forEach(function(tm){var al=window.bmTeamDefAlign?window.bmTeamDefAlign(tm):null;((al&&al.rows)||[]).forEach(function(r){if(!r.p||r.pos==='지명타자')return;t+=eff(r.p,'oaa',r.pos);n++;});});}catch(e){}
+    oaaB={y:y,v:n>=40?t/n:70};return oaaB.v;
+  };
   function check(p,pos){
     var d=sub(p),rq=REQ[pos];if(!d||!rq)return {ok:true,miss:[]};
     var miss=[];Object.keys(rq).forEach(function(k){if(d[k]<rq[k])miss.push({k:k,name:NAME[k],need:rq[k],have:d[k]});});
