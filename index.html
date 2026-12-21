@@ -2326,6 +2326,7 @@ function openGuide(){
     ["수비 세부 능력 · 포지션 요구치","수비는 포구·송구·범위·센스(포수는 블로킹)로 나뉩니다. 포지션마다 최소 요구치가 있어 채우지 못하면 그 자리로 옮길 수 없습니다(🔒). 같은 수비 능력치라도 그 자리에 필요한 세부 능력이 좋으면 실책이 줄고 OAA가 오릅니다. 나이가 들면 범위부터 떨어집니다."],
     ["피로 · 휴식","포수·유격수처럼 수비 부담이 큰 자리와 많이 던진 투수는 피로가 쌓입니다. 피로가 높으면 수비·타격·구속·제구·구위가 일시적으로 떨어지고 부상 위험이 커집니다. 선수 상세에서 감독 판단 · 휴식 · 강행을 고를 수 있으며, 비시즌에 모두 회복됩니다."],
     ["구종 · 포수 리드","투수의 구종 수·등급·조합(예: 투심+커터, 포심+커브)이 탈삼진과 피안타에 영향을 줍니다. 선발인데 구종이 2개 이하면 불리합니다. 주전 포수의 블로킹·포구·송구는 팀 투수 실점에 영향을 주며, 너클볼은 포구 좋은 포수가 있어야 제 위력이 납니다. 나이가 들면 포심처럼 힘으로 던지는 구종이 먼저 약해지고, 체인지업·투심 같은 감각형 구종은 오래갑니다. 포심이 무뎌진 제구형 투수는 투심 주력 전환을 검토해 볼 만합니다."],
+    ["좌우 상성","타자는 같은 손 투수에게 약하고(좌타자는 좌투수에게 특히 약함), 투수는 같은 손 타자에게 강합니다. 리그에 우완이 많아 좌타자가 조금 유리하고, 좌완 투수는 희소 가치가 있습니다. 선수마다 좌우 편차도 다릅니다. 선수 상세의 좌우 기록에서 상대 좌투·우투 타율, 좌타·우타 피안타율을 확인하세요."],
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
     ["월별 단장 업무","월별 업무표는 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 표시합니다. 선수단 이동과 경기 운영은 포함하지 않습니다. 월간 운영 화면의 [이번 달 추천 행동]에서 빨간 필수 항목을 모두 마쳐야 시뮬레이션이 실행되고, 초록 권장 항목은 선택입니다."]
   ];
@@ -22412,7 +22413,9 @@ if(S&&S.teams){
     var now={};allTeamPlayers().forEach(function(x){now[x.p.id]=1;});
     var st=ghostStore(),y=String(yr),g=st[y]=st[y]||{};
     Object.keys(g).forEach(function(id){if(now[id])delete g[id];}); /* 다른 구단에 다시 입단하면 기록이 선수와 함께 이동 */
-    Object.keys(before).forEach(function(id){if(!now[id])g[id]=before[id];});
+    /* 지난 시즌 기록이 아직 남은 채 떠난 선수(3월 초기화 전)는 제외: 리그가 치른 경기 수보다 많이 뛴 기록은 이번 시즌 것이 아님 */
+    var gmax=0;(S.teams||[]).forEach(function(t){gmax=Math.max(gmax,n(t.w)+n(t.l)+n(t.d));});
+    Object.keys(before).forEach(function(id){if(now[id])return;var bs=before[id]&&before[id].s;if(bs&&n(bs.g)>gmax+2)return;g[id]=before[id];});
     Object.keys(st).forEach(function(k){if(Number(k)<Number(yr)-2)delete st[k];});
   }
   if(typeof window.bmHook==='function'){
@@ -25685,6 +25688,7 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
       var st=S.bmGhostLines=S.bmGhostLines||{},y=String(S.year),g=st[y]=st[y]||{};
       Object.keys(lastSnap).forEach(function(id){
         if(now[id]||g[id])return;var x=lastSnap[id],p=x.p,s=p.stats&&p.stats.season;if(!s)return;
+        var gm2=0;(S.teams||[]).forEach(function(t){gm2=Math.max(gm2,num(t.w)+num(t.l)+num(t.d));});if(num(s.g)>gm2+2)return;
         g[id]={name:p.name,pos:p.pos,foreign:!!(p.foreign||p.asianQuota),team:x.t,s:JSON.parse(JSON.stringify(s))};
       });
     }
@@ -25713,6 +25717,7 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
         var ids={},seen=new Set();
         (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){ids[p.id]=1;if(p.stats&&p.stats.season)seen.add(p.stats.season);});});
         list.forEach(function(g){ids[g.id]=1;if(g.stats&&g.stats.season)seen.add(g.stats.season);});
+        var gmx=0;(S.teams||[]).forEach(function(t){gmx=Math.max(gmx,num(t.w)+num(t.l)+num(t.d));});
         var pools=[];
         Object.keys(S).forEach(function(k){
           if(k==='teams'||k==='bmGhostLines')return;var v=S[k];
@@ -25725,6 +25730,8 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
             if(p.marketStatus&&p.marketStatus!=='available')return;   /* 이미 다른 구단과 계약한 시장 항목(복사본이 팀에 있음) */
             if(!s||seen.has(s))return;seen.add(s);
             if(!s||!(num(s.pa)>0||num(s.ip)>0||num(s.outs)>0))return;
+            if(num(s.g)>gmx+2)return;   /* 지난 시즌 기록이 남아 있는 이탈 선수 제외 */
+            var st0=p.stats||{},by0=st0.seasonByYear&&st0.seasonByYear[num(S.year)-1];if([st0.priorSeason,by0,p.lastSeasonStats].some(function(o){return o&&o!==s&&num(o.pa)===num(s.pa)&&num(o.h)===num(s.h)&&num(o.outs)===num(s.outs)&&num(o.g)===num(s.g);}))return;
             ids[p.id]=1;list.push({id:Number(p.id),name:p.name,pos:p.pos,foreign:!!(p.foreign||p.asianQuota),team:-1,__ghost:true,ghostTeam:'',stats:{season:s}});
           });
         });
@@ -29707,6 +29714,150 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
           if(at)at.insertAdjacentHTML('afterend',html);
         }
       }catch(e){console.error('SEC110',e);}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 111: 좌우 상성 (플래툰) · 좌우 기록 ===== */
+(function(){
+  if(window.__bmSec111)return;window.__bmSec111=1;
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function hand(p){try{return window.bmPlayerHand?window.bmPlayerHand(p):(p.hand||'우투우타');}catch(e){return '우투우타';}}
+  function bats(p){var h=hand(p);return h.charAt(2)==='좌'?'L':h.charAt(2)==='양'?'S':'R';}
+  function throwsL(p){return hand(p).charAt(0)==='좌';}
+  /* 상대 투수 손에 따른 타율 차이 (같은 손이면 불리). 개인차는 bmSplit */
+  var HIT={L:{L:-0.012,R:0.010},R:{L:0.012,R:-0.004},S:{L:0.004,R:0.004}};
+  /* 상대 타자 손에 따른 피안타 배율 (같은 손이면 유리) */
+  var PIT={L:{L:0.92,R:1.02},R:{L:1.04,R:0.97}};
+  function split(p){
+    if(p.bmSplit==null){var sd=isPit(p)?0.03:0.008;p.bmSplit=Math.round(clamp(gauss()*sd,-2.5*sd,2.5*sd)*1000)/1000;}
+    return num(p.bmSplit);
+  }
+  /* 리그 좌투 비율 · 좌타 비율 (1군 기준, 연 1회) */
+  var lg={y:null,lp:0.28,lb:0.4,hc:0,pc:1};
+  function league(){
+    var y=typeof S!=='undefined'&&S?num(S.year):0;if(lg.y===y)return lg;
+    var wl=0,wt=0,bl=0,bt=0;
+    try{(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      if(p.squad!=='1군')return;
+      if(isPit(p)){var w=String(p.pos)==='선발'?2:1;wt+=w;if(throwsL(p))wl+=w;}
+      else{bt++;var b=bats(p);if(b==='L')bl++;else if(b==='S')bl+=0.5;}
+    });});}catch(e){}
+    var lp=wt?wl/wt:0.28,lb=bt?bl/bt:0.4;
+    /* 리그 평균 효과가 0이 되도록 중심값 */
+    var hc=0,hn=0,pc=0,pn=0;
+    try{(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      if(p.squad!=='1군')return;
+      if(isPit(p)){var k=throwsL(p)?'L':'R';pc+=lb*PIT[k].L+(1-lb)*PIT[k].R;pn++;}
+      else{var b=bats(p);hc+=lp*HIT[b].L+(1-lp)*HIT[b].R;hn++;}
+    });});}catch(e){}
+    lg={y:y,lp:lp,lb:lb,hc:hn?hc/hn:0,pc:pn?pc/pn:1};return lg;
+  }
+  window.bmPlatoonLeague=league;
+  function hitVs(p,ph){var b=bats(p),v=HIT[b][ph];if(b!=='S'&&((b==='L'&&ph==='L')||(b==='R'&&ph==='R')))v+=split(p);return v;}
+  function pitVs(p,bh){var k=throwsL(p)?'L':'R',m=PIT[k][bh];if(bh===k)m*=(1-split(p));return m;}
+  function hitDelta(p){var L=league();return L.lp*hitVs(p,'L')+(1-L.lp)*hitVs(p,'R')-L.hc;}
+  function pitMult(p){var L=league();return (L.lb*pitVs(p,'L')+(1-L.lb)*pitVs(p,'R'))/L.pc;}
+  window.bmPlatoonHit=hitDelta;window.bmPlatoonPit=pitMult;
+
+  /* ---------- 시즌 폼에 반영 ---------- */
+  var pf=window.bmPlayerSeasonForm;
+  if(typeof pf==='function'){
+    window.bmPlayerSeasonForm=function(p,isP){
+      var b=pf.apply(this,arguments);
+      try{
+        if(!b||!p)return b;
+        var f={};for(var k in b)f[k]=b[k];
+        if(isP&&isPit(p)){var m=pitMult(p);f.hit=num(b.hit,1)*m;f.hr=num(b.hr,1)*(1+(m-1)*1.2);}
+        else if(!isP&&!isPit(p)){f.avg=num(b.avg)+hitDelta(p);}
+        return f;
+      }catch(e){return b;}
+    };
+  }
+
+  /* ---------- 좌우 기록 (매달 나눠 적음 · 합계는 전체 기록과 같음) ---------- */
+  function rec(s,k){s[k]=s[k]||{ab:0,h:0,hr:0};return s[k];}
+  function monthly(){
+    if(typeof S==='undefined'||!S||!S.teams)return;
+    var L=league();
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      var s=p.stats&&p.stats.season;if(!s)return;
+      var snap=p.bmPlSnap||{};
+      if(isPit(p)){
+        var abF=Math.round(num(s.outs)+num(s.hitsAllowed)),h=num(s.hitsAllowed),hr=num(s.hrAllowed);
+        if(abF<num(snap.ab)){snap={};delete s.vsLB;delete s.vsRB;}
+        var da=abF-num(snap.ab),dh=h-num(snap.h),dr=hr-num(snap.hr);
+        if(da>0){
+          var sl=clamp(L.lb+gauss()*0.04,0.15,0.7),aL=Math.round(da*sl),aR=da-aL;
+          var mL=pitVs(p,'L'),mR=pitVs(p,'R'),wL=aL*mL,wR=aR*mR,hL=wL+wR>0?Math.round(dh*wL/(wL+wR)):0;hL=clamp(hL,0,Math.min(aL,dh));
+          var rL=dh>0?Math.round(dr*hL/dh):0;
+          var a=rec(s,'vsLB'),c=rec(s,'vsRB');a.ab+=aL;a.h+=hL;a.hr+=rL;c.ab+=aR;c.h+=dh-hL;c.hr+=dr-rL;
+        }
+        p.bmPlSnap={ab:abF,h:h,hr:hr};
+      }else{
+        var ab=num(s.ab),hh=num(s.h),hhr=num(s.hr);
+        if(ab<num(snap.ab)){snap={};delete s.vsLP;delete s.vsRP;}
+        var dab=ab-num(snap.ab),dhh=hh-num(snap.h),dhr=hhr-num(snap.hr);
+        if(dab>0){
+          var share=clamp(L.lp+gauss()*0.05,0.1,0.6),bL=Math.round(dab*share),bR=dab-bL;
+          var avg=dhh/dab,vL=hitVs(p,'L'),vR=hitVs(p,'R'),w=share*vL+(1-share)*vR;
+          var xL=Math.round(bL*clamp(avg+(vL-w),0,1)+gauss()*Math.sqrt(Math.max(1,bL)*0.2));
+          xL=clamp(xL,Math.max(0,dhh-bR),Math.min(bL,dhh));
+          var hrL=dhh>0?Math.round(dhr*xL/dhh):0;
+          var A=rec(s,'vsLP'),C=rec(s,'vsRP');A.ab+=bL;A.h+=xL;A.hr+=hrL;C.ab+=bR;C.h+=dhh-xL;C.hr+=dhr-hrL;
+        }
+        p.bmPlSnap={ab:ab,h:hh,hr:hhr};
+      }
+    });});
+  }
+  window.bmPlatoonMonthly=monthly;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC111/split',function(prev){return function(){var r=prev.apply(this,arguments);try{monthly();}catch(e){console.error('SEC111',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+
+  /* ---------- 프로필 ---------- */
+  /* 다른 시스템이 시즌 기록을 보정해도 합계와 맞도록 표시할 때 비율로 맞춤 */
+  function norm(A,C,tab,th,thr){
+    if(!A||!C)return [A,C];var ab=A.ab+C.ab,h=A.h+C.h,hr=A.hr+C.hr;if(!ab||!tab)return [A,C];
+    var aAB=Math.round(tab*A.ab/ab),aH=h?Math.round(th*A.h/h):0,aHR=hr?Math.round(thr*A.hr/hr):0;
+    aH=Math.min(aH,aAB);var cAB=tab-aAB,cH=Math.min(Math.max(0,th-aH),cAB);
+    return [{ab:aAB,h:aH,hr:aHR},{ab:cAB,h:cH,hr:Math.max(0,thr-aHR)}];
+  }
+  function avgS(r){return r&&r.ab?('.'+String(Math.round(r.h/r.ab*1000)).padStart(3,'0')).replace('.1000','1.000'):'-';}
+  function findP(id){
+    var out=null;(S.teams||[]).some(function(t){return (t.players||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});});
+    if(!out)(S.fa||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});
+    return out;
+  }
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(id){
+      var r=pp.apply(this,arguments);
+      try{
+        var p=findP(id),m=document.getElementById('modal');
+        if(p&&m&&!m.querySelector('.bm-split')){
+          var s=(p.stats&&p.stats.season)||{},h;
+          if(isPit(p)){
+            var nn=norm(s.vsLB,s.vsRB,Math.round(num(s.outs)+num(s.hitsAllowed)),num(s.hitsAllowed),num(s.hrAllowed)),a=nn[0],c=nn[1];
+            h='<b style="font-size:12.5px">좌우 기록 · '+(throwsL(p)?'좌완':'우완')+'</b><div class="sub" style="font-size:12px">피안타율 — 좌타자 '+avgS(a)+(a&&a.ab?' ('+a.ab+'타수)':'')+' · 우타자 '+avgS(c)+(c&&c.ab?' ('+c.ab+'타수)':'')+'</div>';
+          }else{
+            var n2=norm(s.vsLP,s.vsRP,num(s.ab),num(s.h),num(s.hr)),a2=n2[0],c2=n2[1],b=bats(p);
+            h='<b style="font-size:12.5px">좌우 기록 · '+(b==='L'?'좌타':b==='S'?'양타':'우타')+'</b><div class="sub" style="font-size:12px">상대 좌투 '+avgS(a2)+(a2&&a2.ab?' ('+a2.ab+'타수 '+a2.hr+'홈런)':'')+' · 우투 '+avgS(c2)+(c2&&c2.ab?' ('+c2.ab+'타수 '+c2.hr+'홈런)':'')+'</div>';
+          }
+          if(!(s.vsLP||s.vsRP||s.vsLB||s.vsRB))h+='<div class="sub" style="font-size:11.5px">시즌이 시작되면 쌓여요.</div>';
+          var html='<div class="card bm-split" style="padding:10px;margin:0 0 10px">'+h+'</div>';
+          var at=isPit(p)?(m.querySelector('.bm-pt-prof')||m.querySelector('.bm-pfat')||m.querySelector('.bm-pitchrow')):(m.querySelector('.bm-defsub'));
+          if(at)at.insertAdjacentHTML(isPit(p)?'afterend':'beforebegin',html);
+        }
+      }catch(e){console.error('SEC111',e);}
       return r;
     };
     try{(0,eval)('profile=window.profile');}catch(e){}
