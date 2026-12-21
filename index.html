@@ -701,6 +701,7 @@ function bmOrgTrimPool(team,ok){
     if(age<=24&&pot<78&&ovr<62)s+=6;
     if(age>=30&&ovr>=67)s-=7;
     if(age>=34&&ovr>=70)s-=4;
+    if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
     if(p.squad==='잔류군')s+=3;
     return s;
@@ -3557,7 +3558,7 @@ function statOK(p){const s=(p.stats&&p.stats.season)||{};if(PIT.includes(p.pos))
 function toMarket(p,club,reason){S.releasedMarket=S.releasedMarket||[];let id=S.year*1e6+S.month*1e4+S.releasedMarket.length;while(S.releasedMarket.some(x=>x.releasedMarketId===id))id++;const cur=S.year*12+S.month;S.releasedMarket.push({...p,team:-1,originTeam:club,years:0,marketStatus:'available',releasedMarketId:id,marketAskSalary:Math.max(.3,Math.min(3,Math.round((p.salary||.6)*.5*10)/10)),marketContractYears:1,releaseReason:reason,aiRelease:true,releaseKey:cur,releasedAt:{year:S.year,month:S.month}});}
 window.toMarket=toMarket;
 function reasonOf(p){const s=(p.stats&&p.stats.season)||{},r=[`OVR ${p.overall} (리그 하위권)`];if(p.age>=31)r.push(`${p.age}세 기량 하락`);else if(Number(p.pot)-Number(p.overall)<=3)r.push(`잠재력 ${window.bmPotHTML(p.pot,p)} · 성장 정체`);if(!PIT.includes(p.pos)&&(s.ab||0)>=60)r.push(`타율 ${((s.h||0)/s.ab).toFixed(3).replace(/^0/,'')}`);return r.join(' · ');}
-function genBatch(){if(typeof S==='undefined'||!S||!REL_MONTHS.includes(S.month))return;S.releasedMarket=S.releasedMarket||[];S.bmRelBatches=S.bmRelBatches||{};const key=S.year+'-'+S.month;if(S.bmRelBatches[key])return;S.bmRelBatches[key]=1;const cur=S.year*12+S.month;S.releasedMarket.forEach(p=>{if(p.aiRelease&&p.marketStatus==='available'&&cur-p.releaseKey>=5)p.marketStatus='expired';});const q25=q(.25),per=S.month===11?2:1;S.teams.forEach(c=>{if(c.id===S.user||c.players.length<=52||Math.random()<.25)return;c.players.filter(p=>!p.foreign&&!p.asianQuota&&!p.rookie&&!p.releaseProtected&&p.id!==c.franchiseExceptionId&&Number(p.overall)<=q25&&(p.age>=30||Number(p.pot)-Number(p.overall)<=4)&&!(p.age<=22&&Number(p.pot)-Number(p.overall)>=8)&&statOK(p)).sort((a,b)=>releaseScore(a)-releaseScore(b)).slice(0,per).forEach(p=>{const why=reasonOf(p);c.players=c.players.filter(x=>x.id!==p.id);toMarket(p,c.id,why);addlog(`타 구단 방출: ${c.name} · ${p.name} (${why})`);});});}
+function genBatch(){if(typeof S==='undefined'||!S||!REL_MONTHS.includes(S.month))return;S.releasedMarket=S.releasedMarket||[];S.bmRelBatches=S.bmRelBatches||{};const key=S.year+'-'+S.month;if(S.bmRelBatches[key])return;S.bmRelBatches[key]=1;const cur=S.year*12+S.month;S.releasedMarket.forEach(p=>{if(p.aiRelease&&p.marketStatus==='available'&&cur-p.releaseKey>=5)p.marketStatus='expired';});const q25=q(.25),per=S.month===11?2:1;S.teams.forEach(c=>{if(c.id===S.user||c.players.length<=52||Math.random()<.25)return;c.players.filter(p=>!p.foreign&&!p.asianQuota&&!p.rookie&&!p.releaseProtected&&p.id!==c.franchiseExceptionId&&Number(p.overall)<=q25&&(p.age>=30||Number(p.pot)-Number(p.overall)<=4)&&!(p.age<=22&&Number(p.pot)-Number(p.overall)>=8)&&!(p.age>=33&&Number(p.overall)>=q25-4&&Math.random()<0.65)&&statOK(p)).sort((a,b)=>releaseScore(a)-releaseScore(b)).slice(0,per).forEach(p=>{const why=reasonOf(p);c.players=c.players.filter(x=>x.id!==p.id);toMarket(p,c.id,why);addlog(`타 구단 방출: ${c.name} · ${p.name} (${why})`);});});}
 const oFin=window.finishReleaseStage;window.finishReleaseStage=function(){const before=S.teams.filter(t=>t.id!==S.user).flatMap(t=>t.players.map(p=>[p,t.id]));const r=oFin.apply(this,arguments);const alive=new Set(S.teams.flatMap(t=>t.players.map(p=>p.id)));before.forEach(([p,t])=>{if(!alive.has(p.id)&&!p.foreign&&!(p.age>=35&&p.overall<75))toMarket(p,t,reasonOf(p)+' · 선수단 정리');});return r;};
 window.releasedMarket=function(){genBatch();const q=String(window.bmReleasedSearch||'').trim().toLowerCase();const pool=(S.releasedMarket||[]).filter(p=>p.marketStatus==='available'&&(!q||String(p.name||'').toLowerCase().includes(q))).sort((a,b)=>b.overall-a.overall);const st=p=>{const s=(p.stats&&p.stats.season)||{},g=s.g??s.games??0;return PIT.includes(p.pos)?`${p.pos==='선발'?`${g}(${s.reliefG||0})`:g}경기 ${bmFormatIP(s.ip,s.outs)}이닝 ${s.k||0}K`:`${g}경기 ${s.ab?((s.h||0)/s.ab).toFixed(3).replace(/^0/,''):'-'}`;};const rows=pool.map(p=>`<tr data-name="${esc(p.name).toLowerCase()}" ondblclick="bmRelProfile(${p.releasedMarketId})" style="cursor:pointer"><td>${esc(p.name)}${bmIsNew(p)?' <span class="tag good">NEW!</span>':''}</td><td>${p.age}</td><td>${p.pos}</td><td>${p.overall}</td><td>${st(p)}</td><td style="white-space:normal;min-width:200px">${esc(p.releaseReason||'구단 방출')}</td><td>${money(p.marketAskSalary||p.salary)}</td><td>${p.originTeam>=0?clubs[p.originTeam][0]:'—'}</td><td><button onclick="bmReleasedOffer(${p.releasedMarketId})">영입 협상</button></td></tr>`).join('');return head('RELEASED MARKET','방출 선수 시장','구단이 전력 외로 판단해 방출한 선수들입니다. 이름으로 검색할 수 있고 행을 더블클릭하면 선수 정보가 열립니다.')+`<div class="card"><label class="field">방출 선수 이름 검색<input id="bmReleasedSearch" value="${String(window.bmReleasedSearch||'').replace(/&/g,'&amp;').replace(/\"/g,'&quot;')}" placeholder="선수 이름" oninput="window.bmReleasedSearch=this.value;const q=this.value.toLowerCase();document.querySelectorAll('#bmReleasedRows tr[data-name]').forEach(r=>r.style.display=r.dataset.name.includes(q)?'':'none')"></label><div class="sub">검색 결과 ${pool.length}명</div><div class="tablewrap"><table><thead><tr><th>선수</th><th>나이</th><th>포지션</th><th>OVR</th><th>시즌 기록</th><th>방출 사유</th><th>요구 연봉</th><th>이전 구단</th><th></th></tr></thead><tbody id="bmReleasedRows">${rows||'<tr><td colspan="9" class="empty">현재 시장에 방출 선수가 없습니다. 다음 방출 시기는 11월·3월·7월입니다.</td></tr>'}</tbody></table></div></div>`;};
 window.bmRelProfile=function(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id);if(!p)return;const old=S.fa;S.fa=[p,...old];try{profile(p.id,'fa');}finally{S.fa=old;}};
@@ -20668,12 +20669,14 @@ else refresh();
   function willScore(p){
     var age=Number(p.age)||0,ovr=Number(p.overall)||0,service=Number(p.teamServiceSeasons)||0,awards=Array.isArray(p.awards)?p.awards.length:0,morale=Number(p.morale)||70;
     var s=0;
-    if(age>=40)s=.62;else if(age>=38)s=.42;else if(age>=37)s=.32;else if(age>=36)s=.24;else if(age>=35)s=.18;else if(age>=34)s=.12;else if(age>=33)s=.06;else s=0;
+    /* 2027 보정: 베테랑이 너무 일찍 은퇴해 35세 이상이 현실보다 적었음 → 30대 중반 은퇴 의사 확률 완화 */
+    if(age>=40)s=.55;else if(age>=38)s=.34;else if(age>=37)s=.24;else if(age>=36)s=.16;else if(age>=35)s=.11;else if(age>=34)s=.06;else if(age>=33)s=.03;else s=0;
     if(service>=10)s+=.06;else if(service>=7)s+=.03;
     if(awards>0)s+=.05;
     if(ovr<62)s+=.08;
     if(morale<58)s+=.06;
     if(ovr>=85&&age<37)s-=.08;
+    if(ovr>=74&&age<38)s-=.04;
     if(age>=36&&service>=10&&awards>0&&ovr>=78)s+=.08;
     return clamp(s,0,.88);
   }
@@ -28014,22 +28017,22 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
   /* m: 나이별 성장 배율(자연 성장분에 곱함) · d: 나이별 연간 하락 목표(OVR) */
   var TYPES={
-    '표준형':{w:45,desc:'27~29세 전성기 · 31세부터 하락',
+    '표준형':{w:40,desc:'27~29세 전성기 · 31세부터 하락',
       m:function(a){return a<=26?1:a<=28?0.5:a<=30?0.15:0.1;},
-      d:function(a){return a<=30?0:a<=32?1.0:a<=34?1.5:a<=36?2.0:3.0;}},
+      d:function(a){return a<=30?0:a<=32?1.0:a<=34?1.4:a<=36?1.7:2.6;}},
     '조숙형':{w:15,desc:'일찍 꽃피는 유형 · 24~27세 전성기 · 29세부터 하락',
       m:function(a){return a<=22?1.35:a<=25?0.8:a<=27?0.2:0.1;},
       d:function(a){return a<=28?0:a<=30?1.0:a<=32?1.5:2.5;}},
     '대기만성형':{w:15,desc:'늦게 피는 유형 · 28~31세 전성기 · 33세부터 하락',
       m:function(a){return a<=22?0.6:a<=25?0.9:a<=30?1.0:a<=32?0.3:0.1;},
       d:function(a){return a<=32?0:a<=34?1.0:a<=36?1.8:2.8;}},
-    '꾸준형':{w:15,desc:'전성기가 길고 노화가 느린 유형 · 30대 후반까지 현역',
+    '꾸준형':{w:22,desc:'전성기가 길고 노화가 느린 유형 · 30대 후반까지 현역',
       m:function(a){return a<=26?1:a<=29?0.5:a<=31?0.2:0.1;},
-      d:function(a){return a<=31?0:a<=34?0.5:a<=36?1.0:a<=38?1.6:2.5;}},
+      d:function(a){return a<=31?0:a<=34?0.4:a<=36?0.7:a<=38?1.2:2.0;}},
     '천재형':{w:0,desc:'최상위 잠재력 · 어릴 때부터 빠르게 정상급에 올라 30대 중반까지 유지',
       m:function(a){return a<=22?1.1:a<=28?1.0:a<=31?0.4:a<=33?0.15:0.1;},
       d:function(a){return a<=32?0:a<=34?0.5:a<=36?1.0:a<=38?1.5:2.2;}},
-    '정체형':{w:10,desc:'성장 폭이 작은 유형 · 일찍 한계에 도달',
+    '정체형':{w:8,desc:'성장 폭이 작은 유형 · 일찍 한계에 도달',
       m:function(a){return a<=27?0.55:0.1;},
       d:function(a){return a<=30?0:a<=33?1.0:2.0;}}
   };
