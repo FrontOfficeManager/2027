@@ -28025,7 +28025,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     '꾸준형':{w:15,desc:'전성기가 길고 노화가 느린 유형 · 30대 후반까지 현역',
       m:function(a){return a<=26?1:a<=29?0.5:a<=31?0.2:0.1;},
       d:function(a){return a<=31?0:a<=34?0.5:a<=36?1.0:a<=38?1.6:2.5;}},
-    '천재형':{w:0,desc:'잠재력 S- 이상 · 어릴 때부터 빠르게 정상급에 올라 30대 중반까지 유지',
+    '천재형':{w:0,desc:'최상위 잠재력 · 어릴 때부터 빠르게 정상급에 올라 30대 중반까지 유지',
       m:function(a){return a<=22?1.1:a<=28?1.0:a<=31?0.4:a<=33?0.15:0.1;},
       d:function(a){return a<=32?0:a<=34?0.5:a<=36?1.0:a<=38?1.5:2.2;}},
     '정체형':{w:10,desc:'성장 폭이 작은 유형 · 일찍 한계에 도달',
@@ -28036,12 +28036,13 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 기존 노화(33세 이상 연간 하락)와 겹치지 않도록 차감 */
   function baseDecline(a){return a>=39?2.5:a>=37?1.6:a>=35?0.65:a>=33?0.3:0;}
   function roll(){var tot=0,k;for(k in TYPES)tot+=TYPES[k].w;var r=Math.random()*tot;for(k in TYPES){r-=TYPES[k].w;if(r<0)return k;}return '표준형';}
-  /* 잠재력 S-(91) 이상은 천재형, A+(88~90)는 꾸준형으로 고정 (한 번 정해지면 유지) */
+  /* 잠재력 S-(91) 이상은 등급별 확률로 천재형, A+(88~90)는 꾸준형으로 고정 (한 번 정해지면 유지) */
   function ensure(p){
     if(!p||p.foreign||p.asianQuota)return null;
-    if(num(p.pot)>=91&&p.bmGrowType!=='천재형')p.bmGrowType='천재형';
-    else if(num(p.pot)>=88&&p.bmGrowType!=='천재형'&&p.bmGrowType!=='꾸준형')p.bmGrowType='꾸준형';
-    else if(!TYPES[p.bmGrowType])p.bmGrowType=roll();
+    /* 천재형 확률: S+ 100% · S 75% · S- 40% (판정은 한 번만) — 현실 KBO 수준의 스타 비율 유지 */
+    if(num(p.pot)>=91&&p.bmGrowType!=='천재형'&&!p.bmGeniusRolled){p.bmGeniusRolled=1;var pt=num(p.pot),ch=pt>=97?1:pt>=94?0.75:0.4;if(Math.random()<ch)p.bmGrowType='천재형';}
+    if(p.bmGrowType!=='천재형'&&num(p.pot)>=88&&num(p.pot)<91&&p.bmGrowType!=='꾸준형'&&!p.bmSteadyRolled){p.bmSteadyRolled=1;p.bmGrowType='꾸준형';}
+    if(!TYPES[p.bmGrowType])p.bmGrowType=roll();
     return TYPES[p.bmGrowType];
   }
   window.bmGrowthTypeOf=function(p){var t=ensure(p);return t?{name:p.bmGrowType,desc:t.desc}:null;};
@@ -28060,8 +28061,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         }
         /* 천재형: 어릴 때 빠르게 잠재력 근처까지 */
         if(p.bmGrowType==='천재형'&&a<=27){
-          var tgt=num(p.pot)-(a<=20?13:a<=22?9:a<=24?6:4),gap=tgt-num(p.overall);
-          if(gap>0&&Math.random()<Math.min(0.4,gap*0.08))grow(p,1);
+          var tgt=num(p.pot)-(a<=20?15:a<=22?11:a<=24?8:6),gap=tgt-num(p.overall);
+          if(gap>0&&Math.random()<Math.min(0.35,gap*0.07))grow(p,1);
         }
         var extra=Math.max(0,ty.d(a)-baseDecline(a));
         if(extra>0&&Math.random()<extra/12)grow(p,-1);
