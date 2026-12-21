@@ -30205,4 +30205,67 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 116: 소식 정리 — 같은 달 같은 종류는 한 줄로 묶고, 누르면 전체 명단 ===== */
+(function(){
+  if(window.__bmSec116)return;window.__bmSec116=1;
+  var MIN=3;   /* 같은 달 같은 종류가 이만큼 이상이면 묶음 */
+  var css=document.createElement('style');
+  css.textContent='details.bm-news-grp{display:inline;margin-left:4px}details.bm-news-grp>summary{display:inline;cursor:pointer;font-size:12px;opacity:.8;text-decoration:underline;list-style:none}'+
+    'details.bm-news-grp>summary::-webkit-details-marker{display:none}details.bm-news-grp>summary::after,details.bm-news-grp>summary::before{content:none!important;display:none!important}'+
+    'details.bm-news-grp[open]>summary{opacity:1}details.bm-news-grp .bm-news-list{display:block;margin:6px 0 2px;padding:6px 10px;border-left:2px solid var(--club-ink,rgba(127,127,127,.4));font-size:12.5px;line-height:1.7}'+
+    'details.bm-news-grp .bm-news-list b{font-weight:800}';
+  document.head.appendChild(css);
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function keyOf(t){var m=String(t||'').match(/^\[([^\]]{2,24})\]/);return m?m[1]:null;}
+  function teamNames(){return (S.teams||[]).map(function(t){return t.name;}).filter(Boolean);}
+  function teamIn(t,names){for(var i=0;i<names.length;i++)if(t.indexOf(names[i])>=0)return names[i];return null;}
+  function strip(t,k){return String(t).replace('['+k+']','').trim();}
+  function build(k,y,m,items){
+    var names=teamNames(),my=(typeof T==='function'&&T())?T().name:'',teams={},mine=[];
+    items.forEach(function(t){var tn=teamIn(t,names);if(tn)teams[tn]=1;if(my&&t.indexOf(my)>=0)mine.push(t);});
+    var nT=Object.keys(teams).length;
+    var head='['+k+'] '+m+'월 · '+(nT>1?nT+'개 구단 ':'')+items.length+'건';
+    if(mine.length){
+      var short=mine.slice(0,2).map(function(t){var s=strip(t,k).replace(my,'').trim();return s.length>22?s.slice(0,22)+'…':s;});
+      head+=' — 우리 팀: '+short.join(', ')+(mine.length>2?' 외 '+(mine.length-2)+'건':'');
+    }
+    var order=items.slice().sort(function(a,b){return (b.indexOf(my)>=0)-(a.indexOf(my)>=0);});
+    var list=order.map(function(t){var s=esc(strip(t,k));return my&&t.indexOf(my)>=0?'<b>'+s+'</b>':s;}).join('<br>');
+    return {text:esc(head)+'<details class="bm-news-grp"><summary>전체 명단</summary><span class="bm-news-list">'+list+'</span></details>',mine:mine.length>0};
+  }
+  var RANK={high:3,medium:2,mid:2,low:1};
+  function group(){
+    if(typeof S==='undefined'||!S||!Array.isArray(S.news))return;
+    var N=S.news,buckets={};
+    N.forEach(function(n,i){
+      if(!n||typeof n!=='object')return;
+      var k=n.grp?n.grp.k:keyOf(n.text);if(!k)return;
+      var b=(n.year||0)+'|'+(n.month||0)+'|'+k;(buckets[b]=buckets[b]||[]).push(i);
+    });
+    var drop={},changed=false;
+    Object.keys(buckets).forEach(function(b){
+      var idx=buckets[b];
+      var items=[],lv=1,hasGrp=false;
+      idx.forEach(function(i){var n=N[i];if(n.grp){hasGrp=true;items=items.concat(n.grp.items);}else items.push(String(n.text||''));lv=Math.max(lv,RANK[n.level]||1);});
+      if(items.length<MIN||(hasGrp&&idx.length===1))return;
+      var parts=b.split('|'),k=parts.slice(2).join('|'),last=idx[idx.length-1];
+      var g=build(k,Number(parts[0]),Number(parts[1]),items);
+      N[last]={text:g.text,level:g.mine?(lv>=3?'high':'medium'):(lv>=3?'medium':(lv>=2?'medium':'low')),year:N[last].year,month:N[last].month,grp:{k:k,items:items}};
+      idx.slice(0,-1).forEach(function(i){drop[i]=1;});changed=true;
+    });
+    if(changed)S.news=N.filter(function(n,i){return !drop[i];});
+  }
+  window.bmGroupNews=group;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC116/group',function(prev){return function(){var r=prev.apply(this,arguments);try{group();}catch(e){console.error('SEC116',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+    window.bmHook('render','SEC116/group',function(prev){return function(){try{group();}catch(e){}return prev.apply(this,arguments);};});
+    try{(0,eval)('render=window.render');}catch(e){}
+    window.bmHook('loadGame','SEC116/group',function(prev){return function(){var r=prev.apply(this,arguments);try{group();}catch(e){}return r;};});
+    try{(0,eval)('loadGame=window.loadGame');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
