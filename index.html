@@ -30358,7 +30358,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       s.tm[p.id]=Number(t.id);
       if(num(p.injury)>0)s.inj[p.id]=num(p.injury);
       if(p.nonFAMultiYear)s.ck[p.id]=ckey(p);
-      if(num(p.age)>=32||num(p.overall)>=80){var c=car(p),pi=pinfo(p,t);pi.pit=isPit(p)?1:0;pi.c=c;if(p.foreign||p.asianQuota)pi.f=1;s.leg[p.id]=pi;}
+      var c0=p.careerStats||{};if(!p.foreign&&!p.asianQuota&&(num(p.overall)>=79||num(c0.h)>=1800||num(c0.hr)>=270||num(c0.w)>=130||num(c0.sv)>=220)){var c=car(p),pi=pinfo(p,t);pi.pit=isPit(p)?1:0;pi.c=c;if(p.foreign||p.asianQuota)pi.f=1;s.leg[p.id]=pi;}
     });
     (S.fa||[]).forEach(function(p){if(p&&p.id!=null)s.fa[p.id]=1;});
     n.snap=s;
@@ -30461,7 +30461,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       /* 3) 은퇴 레전드 */
       var onTeam={};each(function(t,p){onTeam[p.id]=1;});
       var faNow={};(S.fa||[]).forEach(function(p){if(p)faNow[p.id]=1;});
-      var newsTxt=(S.news||[]).filter(function(x){return x&&num(x.year)>=Y-1;}).map(function(x){return String(x.text||x);}).join('\n')+'\n'+(items||[]).join('\n');
+      var newsTxt=(S.news||[]).filter(function(x){return x&&num(x.year)>=Y-1;}).map(function(x){return String(x.text||x);}).join('\n')+'\n'+(items||[]).join('\n')+'\n'+(S.logs||[]).join('\n');
       var rnIds={};(S.retiredLegends||[]).forEach(function(r){if(r&&r.playerId!=null)rnIds[r.playerId]=1;});
       Object.keys(snap.leg).forEach(function(id){
         if(onTeam[id]||faNow[id])return;var L=snap.leg[id];if(L.f)return;
@@ -30480,7 +30480,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     }
     /* 4) 영구결번 */
     (S.retiredLegends||[]).forEach(function(r){
-      if(!r)return;var key='rn:'+(r.playerId||r.name)+':'+r.year;if(n.done[key])return;n.done[key]=1;
+      if(!r||num(r.year)<Y-1)return;var key='rn:'+(r.playerId||r.name)+':'+r.year;if(n.done[key])return;n.done[key]=1;
       var tid=r.teamId!=null?Number(r.teamId):-1,nk=nick(tid),pi={id:r.playerId,name:r.name,ovr:num(r.ovr),tid:tid,pos:r.pos||'',age:0};
       var c=r.career||{},line=r.isPit?('통산 '+cm(c.w)+'승'+(num(c.sv)?(' · '+cm(c.sv)+'세이브'):'')):('통산 '+cm(c.h)+'안타 · '+cm(c.hr)+'홈런');
       out.push(art({k:key,type:'retnum',tag:'[영구결번]',imp:300,
@@ -30491,7 +30491,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     });
     /* 5) 우승 · MVP · 대기록 */
     Object.keys(S.postseasonHistory||{}).forEach(function(y){
-      var h=S.postseasonHistory[y];if(!h||!h.champion)return;var key='ch:'+y;if(n.done[key])return;n.done[key]=1;
+      if(num(y)<Y-1)return;var h=S.postseasonHistory[y];if(!h||!h.champion)return;var key='ch:'+y;if(n.done[key])return;n.done[key]=1;
       var tid=h.championId!=null?Number(h.championId):((teams().find(function(t){return t.name===h.champion;})||{}).id);
       var nk=nick(tid),ru=String(h.runnerUp||'').split(' ').pop(),ks=(h.rounds||[]).find(function(r){return /한국시리즈/.test(r.name||'');}),sc=ks&&ks.score?String(ks.score).replace('-',':'):'';
       var cnt=Object.keys(S.postseasonHistory).filter(function(z){var q=S.postseasonHistory[z];return q&&Number(q.championId)===Number(tid);}).length;
@@ -30503,7 +30503,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         cmt:rnd(CMT.champion),ctid:tid,tids:[tid],ppl:stars.map(P),img:{k:'champion',t:[tid]}}));
     });
     Object.keys(S.awardsHistory||{}).forEach(function(y){
-      var a=S.awardsHistory[y];if(!a)return;var key='aw:'+y;if(n.done[key])return;n.done[key]=1;
+      if(num(y)<Y-1)return;var a=S.awardsHistory[y];if(!a)return;var key='aw:'+y;if(n.done[key])return;n.done[key]=1;
       if(a.mvp&&a.mvp.name){
         var m=a.mvp,f=findAny(m.id),tid=m.teamId!=null?Number(m.teamId):(f?f[0].id:-1),pi={id:m.id,name:m.name,ovr:num(m.ovr),tid:tid,pos:m.posLabel||'',age:f?num(f[1].age):0},nk=nick(tid);
         out.push(art({k:'mvp:'+y,type:'mvp',tag:'[MVP]',imp:800,
@@ -30721,7 +30721,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* ---------------- 훅 ---------------- */
   function hookAll(){
     if(typeof window.closeModal==='function'&&!window.closeModal.__np){
-      var _cm=window.closeModal;var w=function(){var r=_cm.apply(this,arguments);if(stash)try{restore();}catch(e){}return r;};w.__np=1;window.closeModal=w;try{(0,eval)('closeModal=window.closeModal');}catch(e){}
+      var _cm=window.closeModal;var w=function(){var r=_cm.apply(this,arguments);if(stash)setTimeout(function(){try{var b=$('modalback');if(stash&&(!b||b.style.display!=='flex'))restore();}catch(e){}},0);return r;};w.__np=1;window.closeModal=w;try{(0,eval)('closeModal=window.closeModal');}catch(e){}
     }
     if(typeof window.showMonthlyNews==='function'&&!window.showMonthlyNews.__np){
       var _sm=window.showMonthlyNews;
