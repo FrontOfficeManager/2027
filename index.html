@@ -28232,4 +28232,88 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 102: 유망주 마구 방출 방지 (신인 환급 없음 · 팬 반발 · 최소 인원) ===== */
+(function(){
+  if(window.__bmSec102)return;window.__bmSec102=1;
+  var MIN=55;window.BM_MIN_ROSTER=MIN;
+  function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
+  function seasonY(){return num(S.month)>=11?num(S.year)+1:num(S.year);}
+  function cnt(t){return typeof bmOrgCount==='function'?bmOrgCount(t):(t.players||[]).length;}
+  function recent(p){var dy=num(p.draftYear||p.bmDraftYear);return !!(p&&!p.foreign&&(p.rookie||(dy&&seasonY()-dy<=2)));}
+  function young(p){return p&&!p.foreign&&num(p.age)<=24;}
+  function yCount(){S.bmYouthRel=S.bmYouthRel||{};return num(S.bmYouthRel[seasonY()]);}
+  function penalize(club,p){
+    var msgs=[];
+    if(recent(p)&&num(p.bmReleasedSalaryCredit)>0){
+      club.budget=Math.round((num(club.budget)-num(p.bmReleasedSalaryCredit))*10)/10;
+      msgs.push('입단 3년 이내 신인이라 계약금·연봉 환급 없음');
+      p.bmReleasedSalaryCredit=0;
+    }
+    if(young(p)){
+      S.bmYouthRel=S.bmYouthRel||{};var Y=seasonY();S.bmYouthRel[Y]=num(S.bmYouthRel[Y])+1;
+      var n=S.bmYouthRel[Y];
+      if(n>=3){
+        var d=-Math.min(6,1+n);
+        if(typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(d,club.name+', 올해만 유망주 '+n+'명 방출… "키울 생각이 있나"','팬 여론');
+        if(typeof window.bmShiftTeamMorale==='function')try{window.bmShiftTeamMorale(club,-2,'유망주 연쇄 방출');}catch(e){}
+        msgs.push('이번 시즌 유망주 방출 '+n+'명째 · 팬 여론 '+d+' · 선수단 사기 하락');
+      }
+    }
+    if(msgs.length&&typeof addlog==='function')addlog('[방출] '+p.name+' — '+msgs.join(' / '));
+    return msgs;
+  }
+  function warnText(p){
+    var w=[];
+    if(recent(p))w.push('• 입단 3년 이내 신인이라 남은 연봉이 예산으로 돌아오지 않아요.');
+    if(young(p)&&yCount()>=2)w.push('• 이번 시즌 유망주 방출이 '+(yCount()+1)+'명째가 돼서 팬 여론과 선수단 사기가 떨어져요.');
+    return w;
+  }
+  var prevRel=window.releaseMyPlayer;
+  if(typeof prevRel==='function'){
+    window.releaseMyPlayer=function(id,confirmed){
+      var club=T(),p=(club.players||[]).find(function(x){return String(x.id)===String(id);});if(!p)return;
+      if(cnt(club)<=MIN){alert('선수단이 최소 인원('+MIN+'명)이라 더 방출할 수 없어요. (현재 '+cnt(club)+'명)');return;}
+      if(!confirmed){
+        var w=warnText(p);
+        if(w.length&&typeof window.bmConfirmAction==='function'){
+          window.bmConfirmAction('선수 방출 확인',p.name+' 선수를 방출할까요? 방출 선수 시장에도 등록됩니다.<br><br>'+w.join('<br>'),function(){window.releaseMyPlayer(id,true);},'방출 확정',true);
+          return;
+        }
+        return prevRel.apply(this,arguments);
+      }
+      var r=prevRel.apply(this,arguments);
+      try{if(!(club.players||[]).some(function(x){return String(x.id)===String(id);})){var m=penalize(club,p);if(m.length&&typeof toast==='function')toast(m.join(' · '),'t-warn');}}catch(e){}
+      return r;
+    };
+    try{(0,eval)('releaseMyPlayer=window.releaseMyPlayer');}catch(e){}
+  }
+  var prevReview=window.applyReleaseReview;
+  if(typeof prevReview==='function'){
+    window.applyReleaseReview=function(){
+      var club=T(),before=(club.players||[]).slice();
+      var r=prevReview.apply(this,arguments);
+      try{
+        var ids={};(club.players||[]).forEach(function(x){ids[x.id]=1;});
+        var gone=before.filter(function(p){return !ids[p.id];});
+        /* 최소 인원 아래로 내려가면 가장 나중에 고른 선수부터 방출 취소 */
+        var undo=[];
+        while(cnt(club)<MIN&&gone.length){
+          var p=gone.pop();undo.push(p);
+          S.releasedMarket=(S.releasedMarket||[]).filter(function(x){return String(x.id)!==String(p.id);});
+          S.fa=(S.fa||[]).filter(function(x){return String(x.id)!==String(p.id);});
+          if(num(p.bmReleasedSalaryCredit)>0){club.budget=Math.round((num(club.budget)-num(p.bmReleasedSalaryCredit))*10)/10;p.bmReleasedSalaryCredit=0;}
+          p.team=club.id;p.released=false;p.marketStatus=undefined;club.players.push(p);
+        }
+        var msgs=[];gone.forEach(function(p){msgs=msgs.concat(penalize(club,p));});
+        if(undo.length)alert('선수단은 최소 '+MIN+'명을 유지해야 해서 '+undo.map(function(p){return p.name;}).join(', ')+' 선수의 방출을 취소했어요.');
+        if(msgs.length&&typeof toast==='function')toast('방출 정리: '+msgs.filter(function(m,i,a){return a.indexOf(m)===i;}).slice(-2).join(' · '),'t-warn');
+      }catch(e){console.error('SEC102',e);}
+      return r;
+    };
+    try{(0,eval)('applyReleaseReview=window.applyReleaseReview');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
