@@ -28988,4 +28988,163 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 106: 수비 부담 (피로 누적 → 타격·부상) · 포지션 가치 (FA 연봉 · 트레이드) ===== */
+(function(){
+  if(window.__bmSec106)return;window.__bmSec106=1;
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  var ri=function(a,b){return a+Math.floor(Math.random()*(b-a+1));};
+  /* 풀타임 한 달 수비 시 쌓이는 피로 */
+  var LOAD={'포수':6,'유격수':4,'2루수':3,'중견수':3,'3루수':2.2,'우익수':1.6,'좌익수':1.5,'1루수':1,'지명타자':0};
+  /* 같은 기량이면 수비 부담이 큰 자리가 더 비쌈 */
+  var VAL={'포수':1.08,'유격수':1.07,'중견수':1.04,'2루수':1.03,'3루수':1.02,'우익수':1.0,'좌익수':1.0,'1루수':0.96,'지명타자':0.92};
+  var CFG=window.BM_DEFLOAD={MAX:30,FREE:8,FULL_INN:200,REC_PLAY:3.5,REC_REST:9};
+  window.BM_POS_LOAD=LOAD;window.BM_POS_VALUE=VAL;
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function isHitter(p){return !!p&&!isPit(p)&&typeof p.pos==='string';}
+  function grade(f){f=num(f);return f>=20?'높음':f>=CFG.FREE?'보통':'낮음';}
+  function ageMult(a){a=num(a);return a<=25?0.8:a<=31?1:a<=34?1.3:1.6;}
+  function excess(p){return Math.max(0,num(p.bmFatigue)-CFG.FREE);}
+  /* 피로 → 수비 일시 하락 (경기 수비 계산에 반영) */
+  function defDrop(p){return Math.min(13,Math.round(excess(p)*0.6));}
+  window.bmFatigueDefDrop=defDrop;
+  /* 수비 휴식 모드: auto(감독 판단) · rest(휴식) · push(강행) */
+  var REST_ON=18,REST_OFF=8;
+  function resting(p){var md=p.bmRestMode||'auto';if(md==='rest')return true;if(md==='push')return false;return !!p.bmResting;}
+  window.bmIsDefResting=resting;
+  window.bmFatigueInfo=function(p){var f=num(p&&p.bmFatigue);return {v:Math.round(f),grade:grade(f),load:LOAD[p&&p.pos]||0};};
+
+  /* ---------- 1) 매달 피로 갱신 (그 달 수비 이닝 기준) ---------- */
+  function monthly(){
+    if(typeof S==='undefined'||!S||!S.teams)return;
+    var m=num(S.month),mine=[];
+    var off=(m===11||m===12||m===1||m===2);
+    (S.teams||[]).forEach(function(t){
+      var my=Number(t.id)===Number(S.user);
+      (t.players||[]).forEach(function(p){
+        if(!isHitter(p))return;
+        var s=p.stats&&p.stats.season,din=num(s&&s.dinn),prev=num(p.bmDinnSnap);
+        if(din<prev)prev=0;
+        var add=Math.max(0,din-prev);p.bmDinnSnap=din;
+        var f=num(p.bmFatigue);
+        if(off){f=0;}
+        else{
+          var rs=resting(p);
+          var load=(LOAD[p.pos]==null?1.5:LOAD[p.pos])*Math.min(1.2,add/CFG.FULL_INN)*ageMult(p.age)*(rs?0.35:1);
+          var rec=(rs||add<CFG.FULL_INN*0.4)?CFG.REC_REST:CFG.REC_PLAY;
+          f=clamp(f+load*1.3-rec,0,CFG.MAX);
+          /* 피로가 쌓이면 부상 위험 */
+          var ex=Math.max(0,f-CFG.FREE);
+          if(ex>0&&!(num(p.injury)>0)&&p.squad==='1군'&&Math.random()<ex*0.004){
+            p.injury=ri(7,20);
+            if(my)mine.push(p.name+'(수비 피로로 부상 · '+p.injury+'일)');
+          }else if(my&&f>=20&&num(p.bmFatigue)<20)mine.push(p.name+'('+p.pos+' · 피로 '+Math.round(f)+')');
+        }
+        p.bmFatigue=Math.round(f*10)/10;
+        /* 감독 판단: 피로가 쌓이면 수비 휴식(지명타자·벤치 병행), 회복되면 복귀 */
+        var md=p.bmRestMode||'auto';
+        if(off)p.bmResting=false;
+        else if(md==='auto'){
+          if(!p.bmResting&&p.bmFatigue>=REST_ON&&p.squad==='1군'){p.bmResting=true;if(my)mine.push(p.name+' 수비 휴식 시작(피로 '+Math.round(p.bmFatigue)+')');}
+          else if(p.bmResting&&p.bmFatigue<=REST_OFF){p.bmResting=false;if(my)mine.push(p.name+' 수비 복귀');}
+        }
+      });
+    });
+    if(mine.length){
+      S.news=S.news||[];
+      S.news.push({text:'[수비 피로] '+mine.join(' / ')+' — 선수 상세에서 수비 휴식을 조정할 수 있어요.',level:'medium',year:S.year,month:S.month});
+    }
+  }
+  window.bmFatigueMonthly=monthly;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC106/fatigue',function(prev){return function(){var r=prev.apply(this,arguments);try{monthly();}catch(e){console.error('SEC106',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+
+  /* ---------- 2-a) 피로·휴식 → 수비 효율 ---------- */
+  if(typeof window.bmDefEff==='function'){
+    var de=window.bmDefEff;
+    window.bmDefEff=function(p,kind,pos){
+      var v=de.apply(this,arguments);
+      try{if(isHitter(p)){v-=defDrop(p);if(resting(p)&&!(S&&(S.month>=11||S.month<=2)))v-=4;}}catch(e){}
+      return v;
+    };
+  }
+  window.bmSetRestMode=function(id,md){
+    var p=findP(id);if(!p)return;p.bmRestMode=md;if(md!=='auto')p.bmResting=false;
+    if(typeof toast==='function')toast(p.name+' · '+(md==='rest'?'수비 휴식':md==='push'?'휴식 없이 강행':'감독 판단'),'t-ok');
+    try{profile(id);}catch(e){}
+  };
+  /* ---------- 2) 피로 → 타격 ---------- */
+  var pf=window.bmPlayerSeasonForm;
+  if(typeof pf==='function'){
+    window.bmPlayerSeasonForm=function(p,isP){
+      var b=pf.apply(this,arguments);
+      try{
+        if(isP||!b||!isHitter(p))return b;
+        var ex=excess(p);if(!ex)return b;
+        var f={};for(var k in b)f[k]=b[k];
+        f.avg=num(b.avg)-ex*0.0014;f.hr=num(b.hr,1)*(1-ex*0.006);
+        return f;
+      }catch(e){return b;}
+    };
+  }
+
+  /* ---------- 3) 포지션 가치: FA 연봉 · 트레이드 ---------- */
+  function vmul(p){return p&&isHitter(p)?(VAL[p.pos]||1):1;}
+  window.bmPosValueMult=vmul;
+  if(typeof window.faSalary==='function'){
+    var fs=window.faSalary;
+    window.faSalary=function(age,ovr,player){
+      var v=fs.apply(this,arguments);
+      try{if(player&&isHitter(player)&&isFinite(Number(v)))v=Math.round(Number(v)*vmul(player)*10)/10;}catch(e){}
+      return v;
+    };
+    try{(0,eval)('faSalary=window.faSalary');}catch(e){}
+  }
+  if(typeof window.bmTradeAssetValue==='function'){
+    var tv=window.bmTradeAssetValue;
+    window.bmTradeAssetValue=function(p){
+      var v=tv.apply(this,arguments);
+      try{if(isHitter(p))v+=(vmul(p)-1)*num(p.overall,60)*0.9;}catch(e){}
+      return v;
+    };
+    try{(0,eval)('bmTradeAssetValue=window.bmTradeAssetValue');}catch(e){}
+  }
+
+  /* ---------- 4) 프로필 표시 ---------- */
+  function findP(id){
+    var out=null;(S.teams||[]).some(function(t){return (t.players||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});});
+    if(!out)(S.fa||[]).some(function(x){if(String(x.id)===String(id)){out=x;return true;}});
+    return out;
+  }
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(id){
+      var r=pp.apply(this,arguments);
+      try{
+        var p=findP(id),m=document.getElementById('modal'),ds=m&&m.querySelector('.bm-defsub');
+        if(p&&isHitter(p)&&ds&&!ds.querySelector('.bm-fatigue')){
+          var L=LOAD[p.pos]||0,lg=L>=5?'매우 큼':L>=3?'큼':L>=2?'보통':L>0?'작음':'없음';
+          var f=num(p.bmFatigue),col=f>=20?'var(--bad,#ef6461)':f>=CFG.FREE?'var(--warn,#f0b44c)':'var(--good,#3ecf8e)';
+          var md=p.bmRestMode||'auto',rs=resting(p),dd=defDrop(p);
+          var btn=function(k,l){return '<button class="bm-btn-sm'+(md===k?' primary':'')+'" onclick="bmSetRestMode('+p.id+',\''+k+'\')">'+l+'</button>';};
+          var mine=(T().players||[]).some(function(x){return x.id===p.id;});
+          var vm=vmul(p),vtxt=vm>1?'시장 가치 +'+Math.round((vm-1)*100)+'%':vm<1?'시장 가치 '+Math.round((vm-1)*100)+'%':'시장 가치 기준';
+          var h='<div class="bm-fatigue" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--u-line,rgba(127,127,127,.2))">'+
+            '<div class="split"><b style="font-size:12.5px">수비 부담 · '+p.pos+' '+lg+'</b><span style="font-size:12px;color:'+col+'">피로 '+Math.round(f)+' · '+grade(f)+'</span></div>'+
+            '<div class="sub" style="font-size:12px">'+vtxt+(dd?' · <b style="color:'+col+'">수비 일시 −'+dd+'</b> · 타격 −'+Math.round(excess(p)*1.4)+'리 · 부상 위험 ↑':'')+(rs?' · <b>수비 휴식 중</b>(지명타자·벤치 병행, 팀 수비 조금 약해짐)':'')+'</div>'+
+            '<div class="sub" style="font-size:11.5px">힘든 자리를 쉬지 않고 맡으면 피로가 쌓여 수비·타격이 일시적으로 떨어져요. 수비 휴식을 주면 빨리 회복돼요.</div>'+
+            (mine?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+btn('auto','감독 판단')+btn('rest','수비 휴식')+btn('push','휴식 없이 강행')+'</div>':'')+'</div>';
+          var dt=ds.querySelector('.bm-dt-prof');if(dt)dt.insertAdjacentHTML('beforebegin',h);else ds.insertAdjacentHTML('beforeend',h);
+        }
+      }catch(e){console.error('SEC106',e);}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
