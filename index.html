@@ -28082,8 +28082,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
     window.bmHook('loadGame','SEC100/growth-load',function(prev){return function(){var r=prev.apply(this,arguments);try{(S.teams||[]).forEach(function(t){(t.players||[]).forEach(ensure);});}catch(e){}return r;};});
   }
-  /* 선수 상세에 성장 유형 표시 */
-  if(typeof window.profile==='function'){
+  /* 성장 유형은 숨김 정보 — 화면에 표시하지 않는다 */
+  if(false&&typeof window.profile==='function'){
     var pp=window.profile;
     window.profile=function(id){
       var r=pp.apply(this,arguments);
