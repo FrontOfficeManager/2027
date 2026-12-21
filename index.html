@@ -30137,4 +30137,72 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 115: 선수 프로필 시즌 성적 · 수비 기록 숫자 카드를 표로 압축 ===== */
+(function(){
+  if(window.__bmSec115)return;window.__bmSec115=1;
+  var css=document.createElement('style');
+  css.textContent=[
+    '.bm-stgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--u-line,rgba(127,127,127,.22));border-radius:12px;overflow:hidden;margin:0 0 10px}',
+    '@media(max-width:520px){.bm-stgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+    '.bm-stgrid>div{padding:7px 9px;border-right:1px solid var(--u-line,rgba(127,127,127,.14));border-bottom:1px solid var(--u-line,rgba(127,127,127,.14));min-width:0}',
+    '.bm-stgrid small{display:block;font-size:11px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.bm-stgrid b{display:block;font-size:16px;font-weight:800;line-height:1.25;white-space:nowrap}',
+    '.bm-stgrid i{font-style:normal;font-size:10.5px;font-weight:700;margin-left:3px}',
+    '.bm-stgrid i.up{color:#4ade80}.bm-stgrid i.dn{color:#f87171}.bm-stgrid i.eq{opacity:.6}',
+    'body.bm-light .bm-stgrid i.up{color:#15803d}body.bm-light .bm-stgrid i.dn{color:#dc2626}'
+  ].join('\n');
+  document.head.appendChild(css);
+  function shortNote(t){
+    t=(t||'').replace(/\s+/g,' ').trim();if(!t)return null;
+    var m=t.match(/(\d+(?:\.\d+)?)%\s*(우수|우세|열세|부족|높음|낮음|많음|적음)/);
+    if(m){var good=/우수|우세/.test(m[2]);var bad=/열세|부족/.test(m[2]);return {cls:good?'up':bad?'dn':'eq',txt:(good?'▲':bad?'▼':'')+m[1]+'%'};}
+    if(/평균$/.test(t)||/^평균/.test(t))return {cls:'eq',txt:'평균'};
+    if(/포지션 평균\+?(\-?\d+)%/.test(t)){var n=Number(RegExp.$1);return {cls:n>0?'up':n<0?'dn':'eq',txt:(n>0?'+':'')+n+'%'};}
+    return {cls:'eq',txt:t.length>10?t.slice(0,10)+'…':t};
+  }
+  /* 원래 화면의 색(빨강=나쁨, 초록·파랑=좋음)을 그대로 따름 */
+  function colorCls(el){
+    try{var c=(el.style&&el.style.color)||getComputedStyle(el).color||'';var m=c.match(/\d+/g);
+      if(!m){if(/^#/.test(c)){var h=c.replace('#','');if(h.length===3)h=h.split('').map(function(x){return x+x;}).join('');m=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}else return null;}
+      var r=+m[0],g=+m[1],b=+m[2];if(r>g+50&&r>b+30)return 'dn';if(g>r+20||b>r+20)return 'up';return 'eq';}catch(e){return null;}
+  }
+  function compactGrid(g){
+    if(g.classList.contains('bm-stgrid')||g.__bmDone)return;
+    var cards=[].slice.call(g.children);
+    if(cards.length<3||!cards.every(function(c){return c.classList.contains('card')&&c.querySelector('.muted')&&c.querySelector('.metric');}))return;
+    var cells=cards.map(function(c){
+      var lab=(c.querySelector('.muted').textContent||'').trim(),met=c.querySelector('.metric');
+      var spans=[].slice.call(met.querySelectorAll(':scope > span')),val,note=null;
+      if(spans.length){val=spans[0].textContent.trim();if(spans[1]){note=shortNote(spans.slice(1).map(function(s){return s.textContent;}).join(' '));var cl=colorCls(spans[1]);if(note&&cl)note.cls=cl;if(note&&/실책/.test(lab)&&/포지션 평균/.test(spans[1].textContent||'')){var nn=Number(((spans[1].textContent||'').match(/(-?\d+)%/)||[])[1]);if(isFinite(nn))note.cls=nn<0?'up':nn>0?'dn':'eq';}}}
+      else{var full=(met.textContent||'').trim(),mm=full.match(/^(\S+)\s*(.*)$/);val=mm?mm[1]:full;if(mm&&mm[2])note=shortNote(mm[2]);}
+      var title=(c.textContent||'').replace(/\s+/g,' ').trim();
+      return '<div title="'+title.replace(/"/g,'&quot;')+'"><small>'+lab+'</small><b>'+val+(note?'<i class="'+note.cls+'">'+note.txt+'</i>':'')+'</b></div>';
+    });
+    g.__bmDone=1;
+    var d=document.createElement('div');d.className='bm-stgrid';d.innerHTML=cells.join('');
+    g.parentNode.replaceChild(d,g);
+  }
+  function run(root){
+    root=root||document.getElementById('modal');if(!root)return;
+    var area=root.querySelector('#playerStatsArea');if(!area)return;
+    [].forEach.call(area.querySelectorAll('.grid'),compactGrid);
+  }
+  window.bmCompactStats=run;
+  /* 성적 보기(시즌 누적/직전 시즌/최근 월간)를 바꾸면 다시 그려지므로 그때도 압축 */
+  var obs=null,pend=0;
+  function watch(){
+    var m=document.getElementById('modal');if(!m||obs)return;
+    obs=new MutationObserver(function(){if(pend)return;pend=1;setTimeout(function(){pend=0;try{run(m);}catch(e){}},0);});
+    obs.observe(m,{childList:true,subtree:true});
+  }
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(){var r=pp.apply(this,arguments);try{watch();run();}catch(e){console.error('SEC115',e);}return r;};
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
+})();
+
+</script>
 </body></html>
