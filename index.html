@@ -29514,4 +29514,74 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 109: 구종 노화 (매년 12월 · 비공개) ===== */
+(function(){
+  if(window.__bmSec109)return;window.__bmSec109=1;
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  /* 구종 계열: 힘(구속) · 꺾임(회전) · 떨어짐(악력) · 감각(제구·완급) */
+  var CLS={'포심':'power','커터':'cut','슬라이더':'break','스위퍼':'break','커브':'curve','너클커브':'curve','포크':'drop','스플리터':'drop',
+    '투심':'feel','싱커':'feel','체인지업':'feel','서클체인지업':'feel','슬로커브':'feel','스크루볼':'feel','이퓨스':'feel','너클볼':'knuckle'};
+  /* 나이별 연간 변화 [최소, 최대] */
+  function table(a){
+    if(a<=27)return {power:[0,0],cut:[0,0],break:[0,0],curve:[0,0],drop:[0,0],feel:[0,1],knuckle:[0,1]};
+    if(a<=30)return {power:[-1,-1],cut:[0,0],break:[0,0],curve:[0,0],drop:[0,0],feel:[0,1],knuckle:[0,1]};
+    if(a<=33)return {power:[-2,-1],cut:[0,0],break:[-1,-1],curve:[-1,0],drop:[-1,-1],feel:[0,1],knuckle:[0,1]};
+    if(a<=36)return {power:[-3,-2],cut:[-1,-1],break:[-2,-1],curve:[-1,-1],drop:[-2,-1],feel:[0,0],knuckle:[0,0]};
+    return {power:[-3,-3],cut:[-2,-1],break:[-2,-2],curve:[-2,-1],drop:[-2,-2],feel:[-1,0],knuckle:[0,0]};
+  }
+  function roll(x){return Math.floor(x[0]+Math.random()*(x[1]-x[0]+0.999));}
+  function sround(v){var f=Math.floor(v);return f+(Math.random()<v-f?1:0);}
+  function grade(v){v=num(v);return v>=75?'상':v>=60?'중':'하';}
+  function ageOne(p){
+    if(!isPit(p)||!window.bmPitches)return null;
+    var l=window.bmPitches(p);if(!l||!l.length)return null;
+    var ty=String(p.bmGrowType||''),age=num(p.age);
+    var eff=age+(ty==='조숙형'?2:ty==='대기만성형'?-2:0),T=table(eff),out=[];
+    var tsPrim=!l.some(function(x){return x.n==='포심';});
+    l.forEach(function(x){
+      var c=CLS[x.n]||'break';
+      if(x.n==='투심'&&!tsPrim)c='power';            /* 보조 투심은 구속형 */
+      var d=roll(T[c]);
+      if(d<0){
+        if(ty==='꾸준형')d=-sround(-d*0.5);
+        if(ty==='천재형'&&c==='power'&&age<=33)d=0;
+      }
+      if(d){var b=x.v;x.v=Math.round(clamp(x.v+d,25,99));out.push({n:x.n,from:b,to:x.v});}
+    });
+    return out;
+  }
+  window.bmPitchAgeOne=ageOne;
+  function run(){
+    if(typeof S==='undefined'||!S||!S.teams)return;
+    if(num(S.month)!==12||num(S.bmPitchAgeY)===num(S.year))return;
+    S.bmPitchAgeY=num(S.year);
+    var ut=T(),my=[];
+    (S.teams||[]).forEach(function(t){
+      (t.players||[]).forEach(function(p){
+        if(!isPit(p))return;
+        var r=ageOne(p);if(!r||Number(t.id)!==Number(ut.id))return;
+        var drops=r.filter(function(c){return grade(c.from)!==grade(c.to)&&c.to<c.from;});
+        if(!drops.length)return;
+        var hint='';
+        if(drops.some(function(c){return c.n==='포심';})&&num(p.control)>=60&&window.bmPitchCandidates&&window.bmPitchCandidates(p).indexOf('투심 주력')>=0)hint=' · 투심 주력 전환 검토';
+        my.push(p.name+'('+num(p.age)+'세) '+drops.map(function(c){return c.n+' '+grade(c.from)+'→'+grade(c.to);}).join(', ')+hint);
+      });
+    });
+    (S.fa||[]).forEach(function(p){if(isPit(p))ageOne(p);});
+    if(my.length){
+      S.news=S.news||[];
+      S.news.push({text:'[구종 노화] '+my.join(' / ')+' — 나이가 들며 구종 위력이 떨어졌어요.',level:'medium',year:S.year,month:S.month});
+    }
+  }
+  window.bmPitchAgeRun=run;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC109/pitchage',function(prev){return function(){var r=prev.apply(this,arguments);try{run();}catch(e){console.error('SEC109',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+})();
+
+</script>
 </body></html>
