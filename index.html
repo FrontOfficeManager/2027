@@ -30655,7 +30655,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     });
     snapshot();
     /* 보관함: 최근 3시즌 · 보여준 기사만 */
-    out.sort(function(a,b){return b.imp-a.imp;});out=out.slice(0,4);
+    out.sort(function(a,b){return b.imp-a.imp;});out=out.slice(0,5);
     out.forEach(function(a){n.arch.push(a);});
     n.arch=n.arch.filter(function(a){return a&&num(a.y)>=Y-2;});
     Object.keys(n.done).forEach(function(k){var mm=k.match(/:(\d{4})(?::|$)/);if(mm&&num(mm[1])<Y-3)delete n.done[k];});
