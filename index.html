@@ -26033,6 +26033,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     },function(e){refreshing=null;if(e.status===400||e.status===401){writeCS(null);setStatus('expired','로그인이 만료됐어요. 다시 로그인하면 서버와 이어서 동기화합니다.');}throw e;});
     return refreshing;
   }
+  window.__bmCloudReq=req;window.__bmCloudToken=token;
   function errText(e){
     var m=String(e&&e.message||e||'');
     if(/Invalid login credentials/i.test(m))return '아이디 또는 비밀번호가 맞지 않습니다.';
@@ -27064,10 +27065,10 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       {id:'kpi',who:'fin',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'<b>사용 가능 예산</b>은 실제로 쓸 수 있는 돈, <b>샐러리캡 잔여</b>는 선수 연봉에 더 쓸 수 있는 한도예요. 두 지갑을 함께 봐야 해요. 캡을 넘기면 제재금이 나와요!'},
       {id:'goRoster',who:'ana',tap:true,target:function(){return navBtn('roster');},text:'선수 얘기는 제가 할게요. <b>선수단</b>을 눌러 보세요!'},
       {id:'apt',who:'ana',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 필요하면 <b>포지션 전환 훈련</b>도 시킬 수 있답니다.'},
-      {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 2억, 시즌당 10명까지라 꼭 필요한 선수만 골라 주세요.'},
+      {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 2억, 시즌당 10명까지예요. 참고로 선수마다 <b>꽃피는 시기</b>가 달라요. 일찍 크는 선수, 늦게 크는 선수, 오래 버티는 선수… 써 보면서 알아가 보세요.'},
       {id:'draft',who:'sc',page:'draft',target:function(){return boxByText(/^직접 지명$/,70)||boxByText(/^드래프트 방식$/,100);},text:'<b>신인 · 육성</b> 화면도 제 담당이에요. 9월 드래프트 1라운드는 <b>단장님이 직접 지명</b>하고, 겨울(11~1월)엔 유망주 2~4명을 <b>해외 연수</b>에 보내 잠재력을 키울 수 있어요.'},
       {id:'goFA',who:'neg',tap:true,target:function(){return navBtn('fa');},text:'스토브리그의 꽃은 FA죠. <b>'+(isMob?'시장':'FA 시장')+'</b>을 눌러 보세요!'},
-      {id:'faRow',who:'neg',page:'fa',target:function(){return first(['#content .bm-fit-head','#content .fa-player-row']);},text:'FA 선수 옆의 <b>초록 표시</b>는 "우리 팀 어느 자리에 맞는지"예요. 빈자리를 채울 선수를 찾을 때 참고하세요.'},
+      {id:'faRow',who:'neg',page:'fa',target:function(){return first(['#content .bm-fit-head','#content .fa-player-row']);},text:'FA 선수 옆의 <b>초록 표시</b>는 "우리 팀 어느 자리에 맞는지"예요. 그리고 외국인 선수는 <b>KBO에 맞는지 뚜껑을 열어 봐야 알아요.</b> 능력치가 좋아도 부진할 수 있고, 잘하면 해외 구단이 데려가려 하죠. 부진하면 시즌 중 교체도 할 수 있어요.'},
       {id:'goHome',who:'ops',tap:true,target:function(){return navBtn('home');},text:'다시 운영팀장 강운영이에요. <b>단장실</b>로 돌아가 볼까요?'},
       {id:'bell',who:'pr',page:'home',target:function(){return first(['#bmUBell']);},text:'놓친 알림이나 남은 필수 업무는 이 <b>종</b>에서 볼 수 있어요.'},
       {id:'guide',who:'pr',page:'home',target:function(){return first(['header button[aria-label="가이드북 열기"]','header button[title*="가이드"]']);},text:'규정이나 용어가 헷갈리면 <b>가이드북</b>을 펼쳐 보세요. 각 화면의 "이 창 가이드"도 있어요.'},
@@ -28101,6 +28102,130 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
     try{(0,eval)('profile=window.profile');}catch(e){}
   }
+})();
+
+</script>
+<script>
+/* ===== SECTION 101: 비밀번호 찾기 (복구 코드) ===== */
+(function(){
+  if(window.__bmSec101)return;window.__bmSec101=1;
+  var req=window.__bmCloudReq,tok=window.__bmCloudToken;
+  function on(){return typeof window.bmCloudEnabled==='function'&&window.bmCloudEnabled()&&typeof req==='function';}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function toast(m,c){try{if(typeof window.bmToast==='function')window.bmToast(m,c||'t-info');}catch(e){}}
+  var notice='';try{notice=sessionStorage.getItem('bm2027_acc_cloud_notice')||'';}catch(e){}
+  /* 헷갈리는 글자(0/O, 1/I/L)를 뺀 12자리 코드 */
+  function makeCode(){
+    var A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint32Array(12),out='';
+    try{crypto.getRandomValues(a);}catch(e){for(var i=0;i<12;i++)a[i]=Math.floor(Math.random()*1e9);}
+    for(var j=0;j<12;j++){out+=A[a[j]%A.length];if(j===3||j===7)out+='-';}
+    return out;
+  }
+  function norm(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+  function needSql(e){var m=String(e&&e.message||'');return e&&(e.status===404||/PGRST202|Could not find the function|schema cache/i.test(m+JSON.stringify(e.body||'')));}
+  function sqlMsg(){return '서버에 복구 기능이 아직 설정되지 않았습니다. 관리자가 Supabase SQL Editor에서 복구 코드 설정을 실행해야 해요.';}
+
+  /* 코드 발급: 로그인한 본인만 (이전 코드는 무효) */
+  function issue(){
+    if(!on()||typeof tok!=='function')return Promise.reject(new Error('NOCFG'));
+    var code=makeCode();
+    return tok().then(function(t){return req('/rest/v1/rpc/set_recovery_code',{method:'POST',token:t,body:{p_code:norm(code)}});}).then(function(){return code;});
+  }
+  function showCode(code,first){
+    var m=document.getElementById('modal'),bg=document.getElementById('modalback');if(!m||!bg)return;
+    m.innerHTML='<h2>비밀번호 복구 코드</h2>'+
+      '<div class="notice" style="border-left:3px solid #f59e0b">'+(first?'계정을 만들었어요! ':'')+'비밀번호를 잊었을 때 <b>이 코드로만</b> 새 비밀번호를 정할 수 있어요. <b>지금 캡처하거나 적어 두세요.</b> 이 창을 닫으면 다시 볼 수 없어요. (계정 관리에서 새로 발급하면 이전 코드는 무효)</div>'+
+      '<div style="font:800 26px/1.4 ui-monospace,Menlo,monospace;letter-spacing:3px;text-align:center;padding:18px 10px;margin:12px 0;border:2px dashed var(--club-accent,#39ca8b);border-radius:12px;user-select:all">'+esc(code)+'</div>'+
+      '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="bmCopyRecovery(\''+esc(code)+'\')">복사</button><button type="button" class="primary" onclick="closeModal()">적어 뒀어요</button></div>';
+    bg.style.display='flex';bg.classList&&bg.classList.remove('hidden');
+  }
+  window.bmCopyRecovery=function(c){try{navigator.clipboard.writeText(c).then(function(){toast('복구 코드를 복사했어요.','t-ok');});}catch(e){}};
+  window.bmIssueRecoveryCode=function(){
+    var msg=document.getElementById('bmRecMsg');if(msg){msg.textContent='발급 중…';msg.className='bm-acct-msg';}
+    issue().then(function(code){if(msg)msg.textContent='';try{localStorage.setItem('bm2027_rec_'+window.bmCloudUser(),'1');}catch(e){}showCode(code,false);})
+      .catch(function(e){if(msg){msg.textContent=needSql(e)?sqlMsg():'발급하지 못했어요: '+(e&&e.message||e);msg.className='bm-acct-msg bad';}});
+  };
+
+  /* 비밀번호 재설정 (로그인 화면) */
+  window.bmOpenPwReset=function(){
+    var m=document.getElementById('modal'),bg=document.getElementById('modalback');if(!m||!bg)return;
+    var id=(document.getElementById('bmAuthId')||{}).value||'';
+    m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><h2>비밀번호 재설정</h2>'+
+      '<div class="sub" style="margin-bottom:10px">가입할 때 받은 <b>복구 코드</b>로 새 비밀번호를 정합니다. 5번 틀리면 1시간 동안 잠겨요.</div>'+
+      '<div class="bm-auth-field"><label>아이디</label><input id="bmRstId" type="text" autocomplete="username" maxlength="16" value="'+esc(id)+'"></div>'+
+      '<div class="bm-auth-field"><label>복구 코드</label><input id="bmRstCode" type="text" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:2px"></div>'+
+      '<div class="bm-auth-field"><label>새 비밀번호</label><input id="bmRstPw" type="password" autocomplete="new-password" placeholder="8자 이상 · 대소문자 · 특수문자"></div>'+
+      '<div class="bm-auth-field"><label>새 비밀번호 확인</label><input id="bmRstPw2" type="password" autocomplete="new-password"></div>'+
+      '<div id="bmRstMsg" class="bm-auth-err"></div>'+
+      '<button type="button" id="bmRstBtn" class="primary" style="width:100%;margin-top:6px" onclick="bmSubmitPwReset()">새 비밀번호로 변경</button>';
+    bg.style.display='flex';bg.classList&&bg.classList.remove('hidden');
+  };
+  window.bmSubmitPwReset=function(){
+    var g=function(i){return document.getElementById(i);},msg=g('bmRstMsg'),set=function(t,ok){if(msg){msg.textContent=t;msg.style.color=ok?'#22c55e':'';}};
+    var id=String(g('bmRstId').value||'').trim(),code=norm(g('bmRstCode').value),pw=String(g('bmRstPw').value||''),pw2=String(g('bmRstPw2').value||'');
+    if(!id){set('아이디를 입력해 주세요.');return;}
+    if(code.length!==12){set('복구 코드 12자리를 정확히 입력해 주세요.');return;}
+    if(typeof window.bmValidatePassword==='function'&&!window.bmValidatePassword(pw).ok){set('새 비밀번호 조건: 8자 이상 · 영어 대문자 · 소문자 · 특수문자 · 띄어쓰기 불가');return;}
+    if(pw!==pw2){set('새 비밀번호 확인이 일치하지 않습니다.');return;}
+    if(!on()){set('서버에 연결되어 있지 않습니다.');return;}
+    var btn=g('bmRstBtn');if(btn){btn.disabled=true;btn.textContent='확인 중…';}
+    req('/rest/v1/rpc/reset_password_with_code',{method:'POST',body:{p_email:window.bmCloudIdEmail(id),p_code:code,p_new:pw}}).then(function(r){
+      if(btn){btn.disabled=false;btn.textContent='새 비밀번호로 변경';}
+      if(r==='ok'){
+        set('비밀번호를 바꿨어요. 새 비밀번호로 로그인하세요.',true);
+        setTimeout(function(){try{closeModal();var i=g('bmAuthId');if(i)i.value=id;var p=g('bmAuthPw');if(p){p.value='';p.focus();}}catch(e){}},1400);
+      }else if(r==='locked')set('여러 번 틀려서 잠겼어요. 1시간 뒤에 다시 시도해 주세요.');
+      else set('아이디 또는 복구 코드가 맞지 않습니다.');
+    }).catch(function(e){if(btn){btn.disabled=false;btn.textContent='새 비밀번호로 변경';}set(needSql(e)?sqlMsg():(/Failed to fetch|Load failed|NetworkError/i.test(String(e&&e.message))?'서버에 연결하지 못했습니다.':'오류: '+(e&&e.message||e)));});
+  };
+
+  /* 로그인 화면에 '비밀번호를 잊으셨나요?' 링크 */
+  function addLink(){
+    var btn=document.getElementById('bmAuthSubmitBtn');if(!btn||document.getElementById('bmPwForgot')||!on())return;
+    var d=document.createElement('div');d.id='bmPwForgot';d.style.cssText='text-align:right;margin-top:8px';
+    d.innerHTML='<button type="button" onclick="bmOpenPwReset()" style="background:none;border:none;color:inherit;opacity:.8;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:4px">비밀번호를 잊으셨나요?</button>';
+    btn.parentNode.insertBefore(d,btn.nextSibling);
+  }
+  /* 계정 관리 패널에 복구 코드 섹션 */
+  var prevPanel=window.bmOpenAccountPanel;
+  if(typeof prevPanel==='function'){
+    window.bmOpenAccountPanel=function(){
+      var r=prevPanel.apply(this,arguments);
+      try{
+        var card=document.getElementById('bmAccountCard');
+        if(card&&on()&&window.bmCloudUser()&&!card.querySelector('.bm-rec-sec')){
+          var has=false;try{has=localStorage.getItem('bm2027_rec_'+window.bmCloudUser())==='1';}catch(e){}
+          var sec=document.createElement('div');sec.className='bm-acct-sec bm-rec-sec';
+          sec.innerHTML='<h4>비밀번호 복구 코드</h4><div class="sub" style="font-size:12px;margin-bottom:6px">비밀번호를 잊었을 때 필요한 코드예요. '+(has?'이 기기에서 발급한 적이 있어요. 잃어버렸다면 새로 발급하세요(이전 코드는 무효).':'아직 발급하지 않았다면 꼭 발급해 두세요.')+'</div><button type="button" class="'+(has?'':'primary')+'" onclick="bmIssueRecoveryCode()">'+(has?'새로 발급':'복구 코드 발급')+'</button><div id="bmRecMsg" class="bm-acct-msg"></div>';
+          var actions=card.querySelector('.bm-acct-actions');if(actions)actions.parentNode.insertBefore(sec,actions);else card.appendChild(sec);
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+  /* 가입 직후: 자동으로 복구 코드를 발급해 보여 준다 · 기존 계정은 한 번 안내 */
+  function boot(){
+    addLink();
+    var u=typeof window.bmCloudUser==='function'?window.bmCloudUser():'';
+    if(!u||!on())return;
+    if(notice==='signup'){
+      setTimeout(function(){issue().then(function(code){try{localStorage.setItem('bm2027_rec_'+u,'1');}catch(e){}showCode(code,true);}).catch(function(e){if(needSql(e))return;toast('복구 코드를 만들지 못했어요. 계정 관리에서 다시 발급할 수 있어요.','t-warn');});},1500);
+    }else{
+      var seen=false;try{seen=localStorage.getItem('bm2027_rec_'+u)==='1'||sessionStorage.getItem('bm2027_rec_tip')==='1';sessionStorage.setItem('bm2027_rec_tip','1');}catch(e){}
+      if(!seen&&typeof tok==='function'){
+        tok().then(function(t){return req('/rest/v1/rpc/has_recovery_code',{method:'POST',token:t,body:{}});}).then(function(has){
+          if(has===true){try{localStorage.setItem('bm2027_rec_'+u,'1');}catch(e){}return;}
+          setTimeout(function(){toast('비밀번호를 잊었을 때를 대비해 [계정 관리]에서 복구 코드를 발급해 두세요.','t-info');},2500);
+        }).catch(function(){});
+      }
+    }
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC101/forgot-link',function(prev){return function(){var r=prev.apply(this,arguments);try{addLink();}catch(e){}return r;};});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,50);});else setTimeout(boot,50);
+  var obs=new MutationObserver(function(){addLink();});
+  try{var as=document.getElementById('bm-auth-screen');if(as)obs.observe(as,{attributes:true,attributeFilter:['class']});}catch(e){}
 })();
 
 </script>
