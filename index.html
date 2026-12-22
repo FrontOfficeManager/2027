@@ -703,6 +703,7 @@ function bmOrgTrimPool(team,ok){
     if(age>=34&&ovr>=70)s-=4;
     if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
+    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=24&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(k<=3&&pot>=84)s-=12;}}
     if(p.squad==='잔류군')s+=3;
     return s;
   };
