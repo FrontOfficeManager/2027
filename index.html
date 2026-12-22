@@ -2335,6 +2335,7 @@ function openGuide(){
     ["피로 현황판 · 영입 정보 · 세부 지표","선수단 화면의 [피로 현황판]에서 1군 전체 피로를 한눈에 보고 휴식 모드를 바로 바꿀 수 있습니다. FA·트레이드 목록에는 투타와 구종 등급(투수), 수비 세부 등급(타자)이 함께 표시됩니다. 기록실에는 시즌 세부 지표 TOP 5(WAR·wRC+·FIP·홀드·QS·OAA·도루 저지율)가 있습니다."],
     ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
     ["기용 보장 조건","타 구단 FA와 외국인 선수를 영입할 때 선발 투수에게는 [선발 로테이션 보장], 타자에게는 [주전 기용 보장]을 걸 수 있습니다. 기회에 목마른 선수일수록 요구 조건이 낮아지고(최대 7~8%) 팀 로열티가 조금 오릅니다. 이미 여러 시즌 선발·주전으로 뛴 선수에게는 효과가 거의 없습니다. 약속을 지키지 못하면(다치지 않았는데 시즌 선발 15경기 또는 300타석 미만) 선수 사기가 크게 떨어지고 로열티 보너스도 사라집니다."],
+    ["플루크 · 2년차 징크스","선수 성적은 능력치대로만 나오지 않습니다. 가끔 평범한 선수가 한 시즌만 언터처블이 되거나 타격에 눈을 뜨지만, 다음 해에는 원래 모습으로 돌아오기도 합니다. 반대로 잘하던 선수가 한 시즌 갑자기 무너졌다가 이듬해 돌아오기도 하고, 신인 시즌을 잘 보낸 선수가 2년차에 고전하기도 해요. 한 시즌 성적만 보고 큰 계약을 안기는 건 위험할 수 있습니다."],
     ["월별 단장 업무","월별 업무표는 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 표시합니다. 선수단 이동과 경기 운영은 포함하지 않습니다. 월간 운영 화면의 [이번 달 추천 행동]에서 빨간 필수 항목을 모두 마쳐야 시뮬레이션이 실행되고, 초록 권장 항목은 선택입니다."]
   ];
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">GAME MANUAL</div><h2>FRONT OFFICE MANAGER 2027 가이드북</h2>
@@ -30625,6 +30626,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
           if(num(s.k)>=250)rec.push(num(s.k)+'탈삼진');
           if(outs>=432&&era<=1.8){rec.push('평균자책 '+era.toFixed(2));mon=true;}
           if(num(s.w)>=20&&outs>=432&&era<=2.3)mon=true;
+          /* 불펜 언터처블: 50이닝 이상 평균자책 1.20 이하 */
+          if(outs>=150&&outs<432&&era<=1.2){rec.push('평균자책 '+era.toFixed(2)+'('+Math.floor(outs/3)+'이닝)');if(era<=0.9)mon=true;}
         }else{
           var pa=num(s.pa),ab=num(s.ab),avg=ab?num(s.h)/ab:0,obd=ab+num(s.bb)+num(s.hbp)+num(s.sf),obp=obd?(num(s.h)+num(s.bb)+num(s.hbp))/obd:0,slg=ab?num(s.tb)/ab:0,ops=obp+slg;
           if(num(s.hr)>=40)rec.push(num(s.hr)+'홈런');
@@ -31654,6 +31657,67 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
     try{(0,eval)('profile=window.profile');}catch(e){}
   }
+})();
+
+</script>
+<script>
+/* ===== SECTION 122: 플루크 시즌 · 슬럼프 시즌 · 2년차 징크스 (비공개) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec122)return;window.__bmSec122=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isRP(p){return /불펜|계투|셋업|마무리|구원/.test(String(p&&p.pos||''));}
+  /* 지난 시즌이 데뷔 시즌이었고, 잘했는가 */
+  function goodRookie(p,isPit){
+    if(!p||p.foreign||p.asianQuota)return false;
+    var Y=num(S.year),by=(p.stats&&p.stats.seasonByYear)||{},prev=by[Y-1];
+    if(!prev&&p.lastSeasonStats&&(!p.lastSeasonStats.year||num(p.lastSeasonStats.year)===Y-1))prev=p.lastSeasonStats;
+    if(!prev||!(num(prev.g)>0))return false;
+    for(var y=Y-2;y>=Y-12;y--){var s=by[y];if(s&&num(s.g)>0)return false;}
+    /* 데뷔 2년차만: 통산 시즌·연차가 짧거나 최근 지명 선수 */
+    var c=p.careerStats||{},dy=num(p.bmDraftYear||p.draftYear);
+    var young=(dy&&dy>=Y-2)||(num(c.seasons)<=2&&num(p.bmCareerService)<=2);
+    if(!young)return false;
+    var roy=false;try{var a=S.awardsHistory&&S.awardsHistory[Y-1];roy=!!(a&&a.rookieOfYear&&String(a.rookieOfYear.id)===String(p.id));}catch(e){}
+    if(roy)return true;
+    if(isPit){var o=num(prev.outs)||Math.round(num(prev.ip)*3),era=o>0?num(prev.er)*27/o:9;return (o>=150&&era<=3.8)||num(prev.sv)+num(prev.hold)>=15;}
+    var ab=num(prev.ab);if(num(prev.pa)<300||!ab)return false;
+    var obd=ab+num(prev.bb)+num(prev.hbp)+num(prev.sf),ops=(obd?(num(prev.h)+num(prev.bb)+num(prev.hbp))/obd:0)+num(prev.tb)/ab;
+    return ops>=0.76;
+  }
+  function roll(p,isPit){
+    var Y=num(S.year),f=p.bmFluke;
+    if(f&&num(f.y)===Y&&!!f.pit===!!isPit)return f;
+    var kind='';
+    var o=num(p.overall);
+    if(goodRookie(p,isPit)&&Math.random()<0.35)kind='jinx';
+    else{
+      var r=Math.random(),pr=(o>=58&&o<=86)?(isPit?(isRP(p)?0.025:0.012):0.010):0;
+      if(r<pr)kind='up';
+      else if(o>=60&&r<pr+(isPit?0.02:0.015))kind='down';   /* 한 시즌 슬럼프 */
+    }
+    p.bmFluke={y:Y,pit:!!isPit,k:kind};
+    return p.bmFluke;
+  }
+  var prev=window.bmPlayerSeasonForm;
+  window.bmPlayerSeasonForm=function(p,isPit){
+    var base=prev?prev.apply(this,arguments):(isPit?{er:1,hit:1,k:1,hr:1}:{avg:0,hr:1,sb:1});
+    try{
+      if(!p||typeof S==='undefined'||!S)return base;
+      var f=roll(p,isPit);if(!f.k)return base;
+      var o={};for(var key in base)o[key]=base[key];
+      if(isPit){
+        if(f.k==='up'){o.er=num(o.er||1)*0.55;o.hit=num(o.hit||1)*0.8;o.k=num(o.k||1)*1.12;o.hr=num(o.hr||1)*0.55;}
+        else if(f.k==='down'){o.er=num(o.er||1)*1.45;o.hit=num(o.hit||1)*1.12;o.k=num(o.k||1)*0.9;o.hr=num(o.hr||1)*1.3;}
+        else{o.er=num(o.er||1)*1.18;o.hit=num(o.hit||1)*1.07;o.k=num(o.k||1)*0.94;o.hr=num(o.hr||1)*1.12;}
+      }else{
+        if(f.k==='up'){o.avg=num(o.avg)+0.035;o.hr=num(o.hr||1)*1.4;o.sb=num(o.sb||1)*1.1;if(o.bb!=null)o.bb=num(o.bb||1)*1.08;}
+        else if(f.k==='down'){o.avg=num(o.avg)-0.035;o.hr=num(o.hr||1)*0.7;if(o.bb!=null)o.bb=num(o.bb||1)*0.9;}
+        else{o.avg=num(o.avg)-0.02;o.hr=num(o.hr||1)*0.85;if(o.bb!=null)o.bb=num(o.bb||1)*0.95;}
+      }
+      return o;
+    }catch(e){return base;}
+  };
 })();
 
 </script>
