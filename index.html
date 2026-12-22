@@ -698,8 +698,8 @@ function bmOrgTrimPool(team,ok){
        → 나이 비중을 낮추고 현재 기량·잠재력 비중을 올리며, 가망이 낮은 저연차(24세 이하·잠재력 78 미만·OVR 62 미만)를 먼저 정리 */
     const age=Number(p.age)||25,pot=Number(p.pot)||70,ovr=Number(p.overall)||60;
     let s=0.2*age-0.25*pot-0.6*ovr;
-    if(age<=24&&pot<78&&ovr<62)s+=6;
-    if(age>=30&&ovr>=67)s-=7;
+    if(age<=24&&pot<82&&ovr<70)s+=7;
+    if(age>=26&&ovr>=66)s-=7;
     if(age>=34&&ovr>=70)s-=4;
     if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
@@ -6796,7 +6796,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     const st=p.stats?.season||{};
     const pa=n(st.pa),avg=pa>=40?n(st.h)/Math.max(1,n(st.ab)):.245;
     const perf=pa>=40?clampN((avg-.245)*65,-5,5):0;
-    return n(p.overall)+perf+(n(p.condition,80)-80)*.06;
+    return n(p.overall)+perf+(n(p.condition,80)-80)*.06+(typeof window.bmExpBonus==='function'?window.bmExpBonus(p):0);
   }
   function bmHitterRoleTargets(team){
     const st=team?.style||'';
@@ -28086,7 +28086,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* m: 나이별 성장 배율(자연 성장분에 곱함) · d: 나이별 연간 하락 목표(OVR) */
   var TYPES={
     '표준형':{w:40,desc:'27~29세 전성기 · 31세부터 하락',
-      m:function(a){return a<=26?1:a<=28?0.5:a<=30?0.15:0.1;},
+      m:function(a){return a<=26?1:a<=28?0.8:a<=30?0.35:0.1;},
       d:function(a){return a<=30?0:a<=32?1.0:a<=34?1.4:a<=36?1.7:2.6;}},
     '조숙형':{w:15,desc:'일찍 꽃피는 유형 · 24~27세 전성기 · 29세부터 하락',
       m:function(a){return a<=22?1.35:a<=25?0.8:a<=27?0.2:0.1;},
@@ -32020,12 +32020,13 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var CUT={mid:0.45,high:0.65};window.bmHitGrowCut=CUT;
   var memo={ym:0,m:{}};
   function skip(p){
-    if(!p||p.foreign||p.asianQuota||typeof p.pos!=='string'||isPit(p)||num(p.age)>28)return false;
-    var o=num(p.overall);if(o<78)return false;
+    if(!p||p.foreign||p.asianQuota||typeof p.pos!=='string'||num(p.age)>28)return false;
+    var o=num(p.overall),y=typeof window.bmYoungCut==='function'?window.bmYoungCut(p):0,h=isPit(p)||o<78?0:o>=85?CUT.high:CUT.mid;
+    if(!(y||h))return false;
     var ym=num(S&&S.year)*100+num(S&&S.month);if(memo.ym!==ym)memo={ym:ym,m:{}};
     /* 같은 달 안에서는 한 번만 판정 (한 번의 성장이 여러 번 시도되므로) */
     var r=memo.m[p.id];if(r==null)r=memo.m[p.id]=Math.random();
-    var c=o>=85?CUT.high:CUT.mid;if(num(p.bmPotUpTotal)>0)c*=0.5;
+    var c=Math.max(y,h);if(num(p.bmPotUpTotal)>0)c*=0.5;
     return r<c;
   }
   /* 천재형 타자의 도달 수준: 선수 번호로 정해지는 고정값(0~GEN). 개입으로 잠재력이 오른 선수는 절반 */
@@ -32047,6 +32048,53 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window[k]=function(){nat++;try{return f.apply(this,arguments);}finally{nat--;}};
     try{(0,eval)(k+'=window.'+k);}catch(e){}
   });
+})();
+
+</script>
+<script>
+/* ===== SECTION 128: 연령 구성 현실화 (비공개) — 새 게임의 나이·기량 짝짓기 · 주전 경험 가산 · 이른 완성 억제 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec128)return;window.__bmSec128=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  var C={noise:6.5,exp:1,g22:0.40,g24:0.20};window.bmAgeCfg=C;
+  function gs(){var u=0;for(var i=0;i<6;i++)u+=Math.random();return (u-3)/0.707;}
+  /* 나이별 기대 기량 */
+  function curve(a){return a<=19?-8:a<=20?-7:a<=21?-5.5:a<=22?-4:a<=23?-2.8:a<=24?-1.5:a<=25?-0.3:a<=26?1:a<=28?2.2:a<=31?3:a<=33?2.4:a<=34?1.6:0.8;}
+  /* 1) 같은 투수/타자 안에서 나이를 다시 배정: 리그 전체의 나이 분포와 기량 분포는 그대로 */
+  window.bmPairAges=function(st){
+    if(!st||!Array.isArray(st.teams))return 0;var c=0;
+    [false,true].forEach(function(pit){
+      var L=[];st.teams.forEach(function(t){(t.players||[]).forEach(function(p){if(p&&!p.foreign&&!p.asianQuota&&!p.rookie&&isPit(p)===pit&&!p.bmAgePaired)L.push(p);});});
+      if(L.length<20)return;
+      var by=L.map(function(p){return {p:p,k:num(p.overall)+gs()*C.noise};}).sort(function(a,b){return a.k-b.k;});
+      var ag=L.map(function(p){return {a:num(p.age),gap:Math.max(0,num(p.pot)-num(p.overall)),k:curve(num(p.age))+gs()*C.noise};}).sort(function(a,b){return a.k-b.k;});
+      by.forEach(function(x,i){
+        var p=x.p,a=ag[i].a,o=num(p.overall),old=num(p.age);p.bmAgePaired=1;
+        if(a===old)return;p.age=a;c++;
+        /* 잠재력: 어려진 선수는 성장 여지를 받고, 나이 든 선수는 여지가 줄어든다 */
+        if(a<old&&a<=25)p.pot=Math.min(97,Math.max(num(p.pot),o+Math.min(24,Math.max(ag[i].gap,(26-a)*2))));
+        else if(a>old&&a>=27)p.pot=Math.min(num(p.pot),Math.max(o,o+(a<=29?4:a<=31?2:0)));
+      });
+    });
+    return c;
+  };
+  if(typeof window.init==='function'){
+    var _i=window.init;
+    window.init=function(){var st=_i.apply(this,arguments);try{window.bmPairAges(st);}catch(e){if(window.bmDebug)console.error('SEC128',e);}return st;};
+    try{(0,eval)('init=window.init');}catch(e){}
+  }
+  /* 2) 주전 선정: 비슷한 기량이면 경험이 있는 선수 */
+  window.bmExpBonus=function(p){
+    if(!p||p.foreign||p.asianQuota)return 0;var a=num(p.age);
+    return C.exp*(a<=20?-3:a<=22?-2:a<=24?-1:a<=26?0:a<=34?1:0.5);
+  };
+  /* 3) 이른 완성 억제: 22세 이하 OVR 70 이상, 23~24세 OVR 73 이상 (투타 공통) */
+  window.bmYoungCut=function(p){
+    var a=num(p&&p.age),o=num(p&&p.overall);
+    if(a<=22&&o>=70)return C.g22;if(a<=24&&o>=73)return C.g24;return 0;
+  };
 })();
 
 </script>
