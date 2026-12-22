@@ -22468,6 +22468,25 @@ if(S&&S.teams){
         tp.forEach(function(p,i){var s=p.stats.season,d=nv[i]-n(s[k]);if(!d)return;s[k]=nv[i];if(typeof window.bmDeriveAndUpdatePitcher==='function')window.bmDeriveAndUpdatePitcher(p,s);var dl={};dl[k]=d;syncCopies(p,s,dl);});});
     });
   }
+  /* 첫 시즌을 진행 시즌과 같은 기준으로: 평균자책 상한 · 20승/40세이브 근처 완화 (조건이 맞으면 아무 일도 안 함) */
+  var ERA_MAX=4.75;
+  function tuneFirstSeason(pit){
+    function put(p,k,v){var s=p.stats.season,d=v-n(s[k]);if(!d)return;s[k]=v;if(typeof window.bmDeriveAndUpdatePitcher==='function')window.bmDeriveAndUpdatePitcher(p,s);var dl={};dl[k]=d;syncCopies(p,s,dl);}
+    var ER=0,O=0;pit.forEach(function(p){var s=p.stats.season;ER+=n(s.er);O+=n(s.outs);});
+    if(O>0&&ER*27/O>ERA_MAX+0.02){
+      var nv=apportion(pit.map(function(p){return n(p.stats.season.er);}),Math.round(ERA_MAX*O/27));
+      pit.forEach(function(p,i){put(p,'er',nv[i]);});
+    }
+    pit.forEach(function(p){var v=n(p.stats.season.sv);if(v>35||(!S.bmHr26&&v>30))put(p,'sv',Math.min(36,30+Math.round((v-30)*0.55)));});
+    (S.teams||[]).forEach(function(t){
+      var tp=(t.players||[]).filter(function(p){return pit.indexOf(p)>=0;}),ex=0;
+      tp.forEach(function(p){var v=n(p.stats.season.w);if(v>16){var c=Math.min(17,15+Math.round((v-15)*0.45));ex+=v-c;put(p,'w',c);}});
+      if(!ex)return;
+      var rl=tp.filter(function(p){return p.pos!=='선발'&&n(p.stats.season.outs)>=90;}).sort(function(a,b){return n(a.stats.season.w)-n(b.stats.season.w);});
+      if(!rl.length)rl=tp.filter(function(p){return n(p.stats.season.w)<10;});
+      for(var i=0;i<ex&&rl.length;i++){var q=rl[i%rl.length];put(q,'w',n(q.stats.season.w)+1);}
+    });
+  }
   window.bmReconcile2026=function(){
     if(typeof S==='undefined'||!S||Number(S.year)!==2026)return false;
     var list=allTeamPlayers().map(function(x){return x.p;}).concat(S.fa||[]);
@@ -22476,11 +22495,15 @@ if(S&&S.teams){
     if(hit.length<50||pit.length<30)return false;
     var chk=(function(){var a=0,b=0,c=0,d=0,pa=0;hit.forEach(function(p){a+=n(p.stats.season.h);c+=n(p.stats.season.hr);pa+=n(p.stats.season.pa);});pit.forEach(function(p){b+=n(p.stats.season.hitsAllowed);d+=n(p.stats.season.hrAllowed);});return Math.abs(a-b)<=Math.max(3,a*0.002)&&Math.abs(c-d)<=3&&Math.abs(c-pa*0.0245)/(pa*0.0245)<=0.06;})();
     try{alignWL2026();}catch(e){}
+    if(!S.bmFix2026V)S.bmFix2026B=1;   /* 새 게임에서만 (진행 중인 저장은 건드리지 않음) */
+    if(S.bmFix2026B)try{tuneFirstSeason(pit);}catch(e){if(window.bmDebug)console.error('first season',e);}
     if(chk)return false;
     var PA=0,HR=0;hit.forEach(function(p){PA+=n(p.stats.season.pa);HR+=n(p.stats.season.hr);});
     /* 타자 홈런: 리그 타석당 0.0245 (10구단 체제 평균 수준)로 조정, 줄어든 홈런은 단타로 */
-    var tgt=Math.round(PA*0.0245);
-    if(HR>0&&Math.abs(HR-tgt)/tgt>0.06){
+    var hrT=0.0222;try{hrT=n(window.bmEnvTarget&&window.bmEnvTarget(2026).hr)||0.0222;}catch(e){}
+    var tgt=Math.round(PA*hrT);
+    var hrTol=S.bmHr26?0.06:0.02;S.bmHr26=1;   /* 시상 확정 뒤에는 큰 어긋남만 고친다 */
+    if(HR>0&&Math.abs(HR-tgt)/tgt>hrTol){
       var newHr=apportion(hit.map(function(p){return n(p.stats.season.hr);}),tgt);
       hit.forEach(function(p,i){var s=p.stats.season,d=newHr[i]-n(s.hr);if(!d)return;s.hr=newHr[i];s.tb=Math.max(n(s.h),n(s.tb)+3*d);
         if(s.rbi!==undefined)s.rbi=Math.max(s.hr,n(s.rbi)+Math.round(d*0.6));
