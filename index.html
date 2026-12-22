@@ -28118,7 +28118,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return TYPES[p.bmGrowType];
   }
   window.bmGrowthTypeOf=function(p){var t=ensure(p);return t?{name:p.bmGrowType,desc:t.desc}:null;};
-  function grow(p,dir){try{if(typeof window.bmGrowOVR==='function')window.bmGrowOVR(p,dir);else if(typeof bmGrowOVR==='function')bmGrowOVR(p,dir);}catch(e){}}
+  function grow(p,dir){window.__bmNatGrow=1;try{if(typeof window.bmGrowOVR==='function')window.bmGrowOVR(p,dir);else if(typeof bmGrowOVR==='function')bmGrowOVR(p,dir);}catch(e){}window.__bmNatGrow=0;}
   function step(){
     if(typeof S==='undefined'||!S||!Array.isArray(S.teams))return;
     S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
@@ -28133,10 +28133,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         }
         /* 천재형: 어릴 때 빠르게 잠재력 근처까지 */
         if(p.bmGrowType==='천재형'&&a<=27){
-          var tgt=num(p.pot)-(a<=20?15:a<=22?11:a<=24?8:6),gap=tgt-num(p.overall);
+          var gx=typeof window.bmGeniusExtra==='function'?window.bmGeniusExtra(p):0,tgt=num(p.pot)-(a<=20?15:a<=22?11:a<=24?8:6)-gx,gap=tgt-num(p.overall);
           if(gap>0&&Math.random()<Math.min(0.35,gap*0.07))grow(p,1);
         }
         var extra=Math.max(0,ty.d(a)-baseDecline(a));
+        if(typeof window.bmVetSoft==='function')extra*=window.bmVetSoft(p);
         if(extra>0&&Math.random()<extra/12)grow(p,-1);
         if(ty.d(a)>0&&num(p.pot)>num(p.overall)+2)p.pot=num(p.overall)+2;
       }
@@ -32004,6 +32005,48 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.bmHook('loadGame','SEC126/dedupe',function(prev){return function(){var r=prev.apply(this,arguments);try{window.bmDedupePlayers();}catch(e){}return r;};});
     try{(0,eval)('loadGame=window.loadGame');}catch(e){}
   }
+})();
+
+</script>
+<script>
+/* ===== SECTION 127: 고기량 젊은 타자의 자연 성장 감속 (비공개) =====
+   OVR 78~84 는 성장 기회의 45%, 85 이상은 65%를 건너뛴다. 잠재력과 현재 기량은 그대로.
+   개입으로 잠재력이 오른 선수는 감속을 절반만 받는다. 이벤트로 오르는 기량에는 적용하지 않는다. */
+(function(){
+  'use strict';
+  if(window.__bmSec127)return;window.__bmSec127=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  var CUT={mid:0.45,high:0.65};window.bmHitGrowCut=CUT;
+  var memo={ym:0,m:{}};
+  function skip(p){
+    if(!p||p.foreign||p.asianQuota||typeof p.pos!=='string'||isPit(p)||num(p.age)>28)return false;
+    var o=num(p.overall);if(o<78)return false;
+    var ym=num(S&&S.year)*100+num(S&&S.month);if(memo.ym!==ym)memo={ym:ym,m:{}};
+    /* 같은 달 안에서는 한 번만 판정 (한 번의 성장이 여러 번 시도되므로) */
+    var r=memo.m[p.id];if(r==null)r=memo.m[p.id]=Math.random();
+    var c=o>=85?CUT.high:CUT.mid;if(num(p.bmPotUpTotal)>0)c*=0.5;
+    return r<c;
+  }
+  /* 천재형 타자의 도달 수준: 선수 번호로 정해지는 고정값(0~GEN). 개입으로 잠재력이 오른 선수는 절반 */
+  CUT.gen=12;
+  window.bmGeniusExtra=function(p){
+    if(!p||isPit(p))return 0;
+    var h=(num(p.id)*2654435761)%4294967296/4294967296,x=Math.round(h*CUT.gen);
+    return num(p.bmPotUpTotal)>0?Math.round(x/2):x;
+  };
+  /* 노장 타자(OVR 74 이상)의 유형별 하락 완화: 31~38세 */
+  CUT.vet=0.25;
+  window.bmVetSoft=function(p){var a=num(p&&p.age);return p&&!isPit(p)&&a>=31&&a<=38&&num(p.overall)>=74?CUT.vet:1;};
+  var nat=0,_g=window.bmGrowOVR;
+  if(typeof _g!=='function')return;
+  window.bmGrowOVR=function(p,dir){if(dir>0&&(nat>0||window.__bmNatGrow)&&skip(p))return;return _g.apply(this,arguments);};
+  try{(0,eval)('bmGrowOVR=window.bmGrowOVR');}catch(e){}
+  ['bmTryDevGrowth','bmApplyAnnualAging'].forEach(function(k){
+    var f=window[k];if(typeof f!=='function')return;
+    window[k]=function(){nat++;try{return f.apply(this,arguments);}finally{nat--;}};
+    try{(0,eval)(k+'=window.'+k);}catch(e){}
+  });
 })();
 
 </script>
