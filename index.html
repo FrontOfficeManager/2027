@@ -21936,8 +21936,8 @@ if(S&&S.teams){
     var tg=S.bmEnvTarget[y];if(tg)return tg;
     var era=(typeof window.__bmRawEraMods==='function')?window.__bmRawEraMods():{hrMult:1,avgDelta:0};
     var sv=window.bmSeasonVar?window.bmSeasonVar():{hrMult:1,avgDelta:0};
-    var hrm=Math.pow(n(era.hrMult)||1,0.6)*Math.pow(n(sv.hrMult)||1,0.8);
-    tg={hr:Math.max(0.0175,Math.min(0.0300,0.0250*hrm)),avg:Math.max(0.258,Math.min(0.288,0.268+0.55*(n(era.avgDelta)+n(sv.avgDelta))))};
+    var hrm=Math.pow(n(era.hrMult)||1,0.45)*Math.pow(n(sv.hrMult)||1,0.55);
+    tg={hr:Math.max(0.0170,Math.min(0.0272,0.0222*hrm)),avg:Math.max(0.258,Math.min(0.288,0.268+0.55*(n(era.avgDelta)+n(sv.avgDelta))))};
     S.bmEnvTarget[y]=tg;
     var ks=Object.keys(S.bmEnvTarget);if(ks.length>8)delete S.bmEnvTarget[ks.sort()[0]];
     return tg;
