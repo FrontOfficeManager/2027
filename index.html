@@ -22487,17 +22487,29 @@ if(S&&S.teams){
       for(var i=0;i<ex&&rl.length;i++){var q=rl[i%rl.length];put(q,'w',n(q.stats.season.w)+1);}
     });
   }
+  function rosterMoved26(){
+    var now={};(S.teams||[]).forEach(function(t,i){(t.players||[]).concat(t.farm||[],t.minors||[]).forEach(function(p){if(p&&p.id!==undefined)now[p.id]=i;});});
+    allTeamPlayers().forEach(function(x){if(x.p&&now[x.p.id]===undefined)now[x.p.id]=99;});
+    (S.fa||[]).forEach(function(p){if(p&&p.id!==undefined)now[p.id]=-1;});
+    var old=S.bmRos26,moved=false;
+    if(old&&!window.bm26Starting)Object.keys(old).some(function(k){return moved=(now[k]!==old[k]);});
+    if(!moved)S.bmRos26=now;
+    return moved;
+  }
   window.bmReconcile2026=function(){
-    if(typeof S==='undefined'||!S||Number(S.year)!==2026)return false;
+    if(typeof S==='undefined'||!S||Number(S.year)!==2026||S.bmLock26)return false;
+    /* 새로 시작한 게임의 첫 명단에서만 맞춘다. 이적·은퇴로 명단이 움직이면 빠진 기록을 남은 선수에게 나눠 주지 않도록 그 자리에서 확정한다. */
+    if(window.bm26Starting)S.bmNew26=1;
+    if(!S.bmNew26||rosterMoved26()){S.bmLock26=1;delete S.bmRos26;return false;}
     var list=allTeamPlayers().map(function(x){return x.p;}).concat(S.fa||[]);
     var hit=[],pit=[];
     list.forEach(function(p){var s=p&&p.stats&&p.stats.season;if(!s)return;if(isPit(p)){if(n(s.outs)>0||n(s.ip)>0)pit.push(p);}else if(n(s.pa)>0)hit.push(p);});
     if(hit.length<50||pit.length<30)return false;
-    var chk=(function(){var a=0,b=0,c=0,d=0,pa=0;hit.forEach(function(p){a+=n(p.stats.season.h);c+=n(p.stats.season.hr);pa+=n(p.stats.season.pa);});pit.forEach(function(p){b+=n(p.stats.season.hitsAllowed);d+=n(p.stats.season.hrAllowed);});return Math.abs(a-b)<=Math.max(3,a*0.002)&&Math.abs(c-d)<=3&&Math.abs(c-pa*0.0245)/(pa*0.0245)<=0.06;})();
+    var chk=(function(){var a=0,b=0,c=0,d=0,pa=0;hit.forEach(function(p){a+=n(p.stats.season.h);c+=n(p.stats.season.hr);pa+=n(p.stats.season.pa);});pit.forEach(function(p){b+=n(p.stats.season.hitsAllowed);d+=n(p.stats.season.hrAllowed);});return Math.abs(a-b)<=Math.max(3,a*0.002)&&Math.abs(c-d)<=3&&(function(){var t=0.0222;try{t=n(window.bmEnvTarget(2026).hr)||t;}catch(e){}return Math.abs(c-pa*t)/(pa*t)<=(S.bmHr26?0.06:0.02);})();})();
     try{alignWL2026();}catch(e){}
     if(!S.bmFix2026V)S.bmFix2026B=1;   /* 새 게임에서만 (진행 중인 저장은 건드리지 않음) */
     if(S.bmFix2026B)try{tuneFirstSeason(pit);}catch(e){if(window.bmDebug)console.error('first season',e);}
-    if(chk)return false;
+    if(chk){S.bmHr26=1;S.bmFix2026V=1;return false;}
     var PA=0,HR=0;hit.forEach(function(p){PA+=n(p.stats.season.pa);HR+=n(p.stats.season.hr);});
     /* 타자 홈런: 리그 타석당 0.0245 (10구단 체제 평균 수준)로 조정, 줄어든 홈런은 단타로 */
     var hrT=0.0222;try{hrT=n(window.bmEnvTarget&&window.bmEnvTarget(2026).hr)||0.0222;}catch(e){}
@@ -22561,7 +22573,7 @@ if(S&&S.teams){
     });
   }
   if(typeof window.bmHook==='function'){
-    window.bmHook('advanceMonth','SEC67/pending',function(_prev){return function(){try{if(S&&Number(S.year)===2026){window.bmNormalizeStarters();window.bmReconcile2026();}}catch(e){}var r=_prev.apply(this,arguments);try{if(S&&Number(S.year)===2026)window.bmReconcile2026();}catch(e){}return r;};});
+    window.bmHook('advanceMonth','SEC67/pending',function(_prev){return function(){try{if(S&&Number(S.year)===2026){window.bmNormalizeStarters();window.bmReconcile2026();S.bmLock26=1;delete S.bmRos26;}}catch(e){}var r=_prev.apply(this,arguments);try{if(S&&Number(S.year)===2026)window.bmReconcile2026();}catch(e){}return r;};});
     /* FA 시장 월간 처리 전에 요구액을 이번 시장 기준으로 갱신 (이전 계약 연봉이 남아 있으면 잔류 계약가가 부풀려짐) */
     window.bmHook('advanceMonth','SEC67/fa-demand',function(_prev){return function(){try{var m=Number(S&&S.month);if((m>=11||m<=3)&&typeof window.bmApplyFADemand==='function')window.bmApplyFADemand(S.fa||[]);}catch(e){}return _prev.apply(this,arguments);};});
     window.bmHook('nextMonth','SEC67/sp-growth',function(_prev){return function(){var r=_prev.apply(this,arguments);try{dampStarterGrowth();}catch(e){}return r;};});
@@ -22571,6 +22583,7 @@ if(S&&S.teams){
   }
   var _start=window.startGame;
   if(typeof _start==='function')window.startGame=function(){
+    window.bm26Starting=true;setTimeout(function(){window.bm26Starting=false;},0);
     var r=_start.apply(this,arguments);
     /* 다른 구간이 startGame을 바깥에서 한 번 더 감싸 선수단을 채우므로, 그 처리가 끝난 뒤 실행 */
     var run=function(){try{var a=window.bmNormalizeStarters(),b0=0,b=window.bmReconcile2026();if((a||b)&&typeof render==='function')render(S.page||'home');}catch(e){if(window.bmDebug)console.error('SEC67 start',e);}};
