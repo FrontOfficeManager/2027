@@ -31081,7 +31081,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmAITradeTry=aiTrade;
 
   /* ---------- 3) 해외파: 진출 직전 선수 정보를 보관 → 몇 시즌 뒤 KBO 복귀 ---------- */
-  var pre=null;
+  var pre=null,preY=0;
   function strip(p){
     var c=JSON.parse(JSON.stringify(p));
     if(c.stats){c.stats.monthly=[];c.stats.season={};c.stats.priorSeason={};}
@@ -31090,15 +31090,15 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   function beforeNext(){
     pre=null;var M=num(S.month);if(M!==11&&M!==12)return;
-    pre={};
+    pre={};preY=num(S.year);
     teams().forEach(function(t){(t.players||[]).forEach(function(p){if(!p.foreign&&!p.asianQuota&&num(p.overall)>=80)pre[p.id]={p:strip(p),tid:t.id};});});
     (S.fa||[]).forEach(function(p){if(p&&!p.foreign&&num(p.overall)>=80)pre[p.id]={p:strip(p),tid:num(p.originTeam)};});
   }
   function afterNext(){
     if(!pre)return;var n=st(),alive={};
-    teams().forEach(function(t){(t.players||[]).forEach(function(p){alive[p.id]=1;});});(S.fa||[]).forEach(function(p){if(p)alive[p.id]=1;});
+    teams().forEach(function(t){(t.players||[]).forEach(function(p){alive[p.id]=1;});});(S.fa||[]).concat(S.sangmuPool||[]).forEach(function(p){if(p)alive[p.id]=1;});
     (S.postedPlayers||[]).forEach(function(r){
-      if(!r||r.playerId==null||alive[r.playerId]||!pre[r.playerId])return;
+      if(!r||r.playerId==null||alive[r.playerId]||!pre[r.playerId]||num(r.year)<preY)return;   /* 예전 진출 기록은 무시 (상무 입대·은퇴를 해외 진출로 오인하지 않게) */
       if(n.abroad.some(function(a){return String(a.p.id)===String(r.playerId);}))return;
       var c=pre[r.playerId].p;
       n.abroad.push({p:c,y:num(r.year),lg:r.league||'MLB',tid:num(r.teamId)});
@@ -31114,8 +31114,10 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   function returns(){
     if(num(S.month)!==1)return;
-    var n=st(),Y=num(S.year),keep=[];
+    var n=st(),Y=num(S.year),keep=[],here={};
+    teams().forEach(function(t){(t.players||[]).forEach(function(p){here[p.id]=1;});});(S.fa||[]).concat(S.sangmuPool||[]).forEach(function(p){if(p)here[p.id]=1;});
     n.abroad.forEach(function(a){
+      if(a&&a.p&&here[a.p.id])return;   /* 이미 국내에 있는 선수 */
       var yrs=Y-1-num(a.y);   /* 해외에서 보낸 시즌 수 */
       var ch=yrs<2?0:yrs===2?(a.lg==='NPB'?0.4:0.25):yrs===3?0.45:yrs===4?0.6:0.85;
       if(yrs>=7||Math.random()>=ch){if(yrs<7)keep.push(a);return;}
@@ -31965,11 +31967,42 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var _r=window.bmProcessRetirementWills;
     window.bmProcessRetirementWills=function(){
       try{if(S&&S.teams&&num(S.bmRetireWillYear)!==num(S.year))S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
+        var good=!p.foreign&&num(p.overall)>=80&&num(p.age)<=41&&num(p.bmRetireWillYear)!==num(S.year)&&num(p.age)>=33;
+        if(good&&Math.random()<(num(p.age)<=38?0.96:0.75)){p.bmRetireWillYear=num(S.year);return;}
         if(vet(p)&&num(p.age)<=38&&num(p.overall)>=76&&num(p.bmRetireWillYear)!==num(S.year)&&Math.random()<0.75)p.bmRetireWillYear=num(S.year);
         else if(vetP(p)&&num(p.age)<=38&&num(p.overall)>=75&&num(p.bmRetireWillYear)!==num(S.year)&&Math.random()<0.4)p.bmRetireWillYear=num(S.year);
       });});}catch(e){}
       return _r.apply(this,arguments);
     };
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 126: 같은 선수 중복 정리 (해외파 재복귀 오류로 이미 복제된 저장 복구) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec126)return;window.__bmSec126=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  /* 같은 번호·같은 이름의 해외파 복귀 선수가 둘이면 한 명만 남긴다: 우리 구단 선수 우선, 그다음 최근 계약 */
+  window.bmDedupePlayers=function(){
+    if(typeof S==='undefined'||!S||!Array.isArray(S.teams))return 0;
+    var seen={},drop=[];
+    S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
+      if(!p||p.id==null)return;var k=p.id+'|'+p.name,a=seen[k];
+      if(!a){seen[k]={t:t,p:p};return;}
+      if(!p.bmOverseasReturn&&!a.p.bmOverseasReturn)return;
+      var u=Number(S.user),sa=(Number(a.t.id)===u?1e6:0)+num(a.p.bmContractStartYear),sb=(Number(t.id)===u?1e6:0)+num(p.bmContractStartYear);
+      if(sb>sa){drop.push(a);seen[k]={t:t,p:p};}else drop.push({t:t,p:p});
+    });});
+    drop.forEach(function(d){var i=d.t.players.indexOf(d.p);if(i>=0)d.t.players.splice(i,1);});
+    return drop.length;
+  };
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC126/dedupe',function(prev){return function(){try{window.bmDedupePlayers();}catch(e){}return prev.apply(this,arguments);};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+    window.bmHook('loadGame','SEC126/dedupe',function(prev){return function(){var r=prev.apply(this,arguments);try{window.bmDedupePlayers();}catch(e){}return r;};});
+    try{(0,eval)('loadGame=window.loadGame');}catch(e){}
   }
 })();
 
