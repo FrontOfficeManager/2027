@@ -30430,6 +30430,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         function(c){return c.yrs+'년 총액 '+c.tot+'억 원(계약금 '+c.bonus+'억 포함) 규모로, 연평균으로 환산하면 약 '+c.aav+'억 원이다.'+(c.line?' 지난 시즌 '+c.line+pt(c.line,'을를')+' 기록했다.':'');},
         function(c){return '총액 '+c.tot+'억 원은 이번 겨울 시장에서 손꼽히는 규모다. 계약금 비중이 큰 전형적인 FA 구조로, '+jo(c.nk,'은는')+' '+c.pos+' 보강을 이번 겨울 최우선 과제로 꼽아 왔다.';}]
     },
+    nonfa_mega:{
+      title:[function(c){return c.nk+', '+c.pl+pt(c.pi.name,'과와')+' '+c.yrs+'년 '+c.tot+'억… 사실상 종신 계약';},function(c){return '역대급 장기 계약… '+c.pl+', '+c.nk+'와 '+c.yrs+'년 총액 '+c.tot+'억';},function(c){return c.pl+' 평생 '+c.nk+'맨 되나… '+c.yrs+'년 '+c.tot+'억 비FA 계약';}],
+      lead:[function(c){return jo(c.nk,'이가')+' 간판 '+N(c.pi,'과와')+' 계약기간 '+c.yrs+'년, 옵션 포함 총액 '+c.tot+'억 원의 비FA 다년 계약을 맺었다.';},function(c){return jo(c.nk,'이가')+' FA를 앞둔 '+N(c.pi,'을를')+' 아예 장기 계약으로 묶었다.';}],
+      body:[function(c){return c.span+' 시즌까지 이어지는 계약이다. 구단은 FA를 두세 번 치르는 것보다 지금 길게 묶는 편이 낫다고 판단했다. 연평균은 약 '+c.aav+'억 원.';},
+        function(c){return c.age+'세의 '+N(c.pi,'은는')+' 계약을 마치면 '+(c.age+c.yrs)+'세가 된다. 사실상 커리어 전체를 '+c.nk+'에서 보내게 되는 셈이다.'+(c.line?' 직전 성적은 '+c.line+'.':'');}]
+    },
     nonfa:{
       title:[function(c){return c.nk+', '+c.pl+pt(c.pi.name,'과와')+' 비FA 다년 계약… '+c.yrs+'년 '+c.tot+'억';},function(c){return c.pl+', FA 대신 잔류 택했다… '+c.nk+'와 '+c.yrs+'년 '+c.tot+'억';},function(c){return '예비 FA '+c.pl+' 미리 묶었다… '+c.nk+' '+c.yrs+'년 '+c.tot+'억';}],
       lead:[function(c){return jo(c.nk,'이가')+' 간판 '+N(c.pi,'을를')+' FA 시장에 내보내지 않았다.';},function(c){return jo(c.nk,'이가')+' 예비 FA '+N(c.pi,'과와')+' 비FA 다년 계약을 맺었다고 밝혔다.';},function(c){return N(c.pi,'이가')+' FA 시장 대신 '+c.nk+' 잔류를 선택했다.';}],
@@ -30494,7 +30500,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     }
   };
   function W(type,c){var t=T_[type];return {title:R(t.title)(c),lead:R(t.lead)(c),body:R(t.body)(c)};}
-  function mk(type,tag,k,imp,c,extra){var w=W(type,c),o={k:k,type:(type==='injuryOut'?'injury':type),tag:tag,imp:imp,title:w.title,lead:w.lead,body:w.body,cmt:R(CMT[extra.cmt||type]||CMT.trade)};
+  function mk(type,tag,k,imp,c,extra){var w=W(type,c),o={k:k,type:(type==='injuryOut'?'injury':type==='nonfa_mega'?'nonfa':type),tag:tag,imp:imp,title:w.title,lead:w.lead,body:w.body,cmt:R(CMT[extra.cmt||type]||CMT.trade)};
     for(var x in extra)if(x!=='cmt')o[x]=extra[x];return art(o);}
 
   function detect(items){
@@ -30525,8 +30531,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         if(p.nonFAMultiYear&&Number(prev)===Number(t.id)&&snap.ck[p.id]!==ckey(p)&&num(p.overall)>=87&&!p.foreign){
           var key='nf:'+Y+':'+p.id;if(!n.done[key]){n.done[key]=1;
             var yrs=num(p.contractYearsTotal||p.years),opt=Math.round(num(p.nonFAOption)*10)/10,salTot=Math.round(num(p.salary)*yrs*10)/10,tot=Math.round((salTot+opt)*10)/10,pi=pinfo(p,t),nk=nick(t.id);
-            var c={nk:nk,pi:pi,pl:plain(pi),yrs:yrs,tot:tot,opt:opt,salTot:salTot,aav:Math.round(tot/Math.max(1,yrs)*10)/10,line:lastLine(p)};
-            out.push(mk('nonfa','[오피셜]',key,600+Math.min(99,tot/2),c,{ctid:t.id,tids:[t.id],ppl:[P(pi)],img:{k:'contract',t:[t.id]}}));}
+            var mega=yrs>=9,st0=num(p.bmContractStartYear)||Y+1;
+            var c={nk:nk,pi:pi,pl:plain(pi),yrs:yrs,tot:tot,opt:opt,salTot:salTot,aav:Math.round(tot/Math.max(1,yrs)*10)/10,line:lastLine(p),age:num(p.age),span:st0+'~'+(st0+yrs-1)};
+            out.push(mk(mega?'nonfa_mega':'nonfa','[오피셜]',key,600+Math.min(99,tot/2)+(mega?40:0),c,{cmt:'nonfa',ctid:t.id,tids:[t.id],ppl:[P(pi)],img:{k:'contract',t:[t.id]}}));}
         }
       });
       Object.keys(moves).forEach(function(k){
@@ -30908,20 +30915,53 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(!p||!t||Number(t.id)===uid()||p.foreign||p.asianQuota||locked(p))return false;
       var o=num(p.overall),age=num(p.age);
       if(o<84||age>32)return false;
-      if(Math.random()>(o>=88?0.7:0.5))return false;
-      var yrs=age<=27?ri(5,7):age<=30?ri(4,5):ri(3,4);
-      var aav=Math.round(fairSalary(p)*(0.9+Math.random()*0.12)*10)/10;
+      if(Math.random()>(o>=88?0.9:o>=85?0.75:0.5))return false;
+      return signNonFA(p,t,'fa');
+    }catch(e){return false;}
+  };
+  /* 비FA 다년 계약 체결 (노시환형: 28세 이하 OVR 87+ 간판은 절반 이상 9~11년 초장기) */
+  /* 간판급 연봉 하한 (실제 KBO 대형 계약 연평균 기준) */
+  function starAAV(o){return o>=92?32:o>=90?28:o>=88?23:o>=87?21:o>=86?18:o>=85?16:o>=84?14:0;}
+  function signNonFA(p,t,kind){
+    try{
+      var left0=Math.max(1,Math.min(2,num(p.years)||1));
+      var o=num(p.overall),age=num(p.age),mega=age<=29&&o>=86&&Math.random()<0.6;
+      var yrs=mega?ri(9,11):age<=27?ri(5,7):age<=30?ri(4,5):ri(3,4);
+      var base=Math.max(fairSalary(p),starAAV(o));var aav=Math.min(35,Math.max(starAAV(o)*0.85,Math.round(base*(mega?(0.82+Math.random()*0.1):(0.9+Math.random()*0.15))*10)/10));aav=Math.round(aav*10)/10;
       var before=pay(t),old=num(p.salary);p.salary=aav;
       if(pay(t)>capOf(t)&&pay(t)>before){p.salary=old;return false;}
       var opt=Math.round(aav*yrs*(0.08+Math.random()*0.1)*10)/10;
       p.years=yrs;p.nonFAMultiYear=true;p.contractYearsTotal=yrs;p.contractSignedYear=num(S.year);
       p.bmContractStartYear=num(S.month)>=11?num(S.year)+1:num(S.year);p.signingBonus=0;p.nonFAOption=opt;p.optionAnnual=Math.round(opt/yrs*10)/10;
-      p.bmNonFAAI={y:num(S.year),yrs:yrs,aav:aav,opt:opt};
-      var msg='[비FA 다년] '+t.name+' '+p.name+'(OVR '+o+') '+yrs+'년 총액 '+Math.round((aav*yrs+opt)*10)/10+'억 계약';
+      if(kind==='pre'){p.years=yrs+left0;p.bmContractStartYear=(num(S.month)>=11?num(S.year)+1:num(S.year))+left0;}
+      p.bmNonFAAI={y:num(S.year),m:num(S.month),yrs:yrs,aav:aav,opt:opt,mega:mega?1:0,kind:kind};
+      var msg='[비FA 다년] '+t.name+' '+p.name+'(OVR '+o+') '+yrs+'년 총액 '+Math.round((aav*yrs+opt)*10)/10+'억 계약'+(mega?' · 사실상 종신 계약':'')+(kind==='pre'?' (예비 FA)':'');
       if(typeof addlog==='function')addlog(msg);
+      if(o>=85){S.news=S.news||[];S.news.push({text:msg,level:o>=87?'high':'medium',year:S.year,month:S.month});}
       return true;
     }catch(e){return false;}
-  };
+  }
+  window.bmSignNonFA=signNonFA;
+
+  /* ---------- 1-2) 예비 FA 스타를 FA 시장 전에 비FA 다년으로 묶기 (12~2월 · 3~8월, 매달) ---------- */
+  function preFA(){
+    var M=num(S.month);if(M>=9&&M<=11)return;
+    teams().forEach(function(t){
+      if(Number(t.id)===uid())return;
+      (t.players||[]).forEach(function(p){
+        if(p.foreign||p.asianQuota||p.rookie||p.nonFAMultiYear)return;
+        var o=num(p.overall),age=num(p.age);if(o<84||age>32)return;
+        if(num(p.years)>2||((p.faSigned||p.multiYearLocked)&&num(p.years)>1))return;
+        var need=8,svc=0;
+        try{need=num(window.bmRequiredFASeasons?window.bmRequiredFASeasons(p):8);svc=num(window.bmFAServiceYears?window.bmFAServiceYears(p):p.faServiceSeasons);}catch(e){}
+        if(svc<need-2)return;
+        try{if(typeof window.bmOverseasBound==='function'&&window.bmOverseasBound(p,num(S.year)))return;}catch(e){}
+        var pr=(o>=88?0.3:o>=85?0.2:0.12)*(svc>=need-1?1:0.6);if(Math.random()>=pr)return;
+        signNonFA(p,t,'pre');
+      });
+    });
+  }
+  window.bmPreFATry=preFA;
 
   /* ---------- 2) AI 간 트레이드 (5~7월 마감 전 · 12~1월) ---------- */
   function standing(t){return num(t.w)-num(t.l);}
@@ -31046,7 +31086,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.bmHook('nextMonth','SEC118/ai-moves',function(prev){return function(){
       try{if(typeof S!=='undefined'&&S)beforeNext();}catch(e){pre=null;}
       var r=prev.apply(this,arguments);
-      try{if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)){afterNext();returns();aiTrade();}}catch(e){console.error('SEC118',e);}
+      try{if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)){afterNext();returns();preFA();aiTrade();}}catch(e){console.error('SEC118',e);}
       return r;
     };});
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
