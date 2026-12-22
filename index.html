@@ -2336,6 +2336,7 @@ function openGuide(){
     ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
     ["기용 보장 조건","타 구단 FA와 외국인 선수를 영입할 때 선발 투수에게는 [선발 로테이션 보장], 타자에게는 [주전 기용 보장]을 걸 수 있습니다. 기회에 목마른 선수일수록 요구 조건이 낮아지고(최대 7~8%) 팀 로열티가 조금 오릅니다. 이미 여러 시즌 선발·주전으로 뛴 선수에게는 효과가 거의 없습니다. 약속을 지키지 못하면(다치지 않았는데 시즌 선발 15경기 또는 300타석 미만) 선수 사기가 크게 떨어지고 로열티 보너스도 사라집니다."],
     ["플루크 · 2년차 징크스","선수 성적은 능력치대로만 나오지 않습니다. 가끔 평범한 선수가 한 시즌만 언터처블이 되거나 타격에 눈을 뜨지만, 다음 해에는 원래 모습으로 돌아오기도 합니다. 반대로 잘하던 선수가 한 시즌 갑자기 무너졌다가 이듬해 돌아오기도 하고, 신인 시즌을 잘 보낸 선수가 2년차에 고전하기도 해요. 한 시즌 성적만 보고 큰 계약을 안기는 건 위험할 수 있습니다."],
+    ["국내 선발 투수의 가치","국내 선발 투수는 귀합니다. 신인 중 선발로 키우는 투수가 많지 않아 국내 선발 5명을 다 갖추지 못하는 팀도 생기고, 그럴 땐 불펜 투수가 대체 선발로 나섭니다. 국내 선발의 FA 몸값은 최근 성적으로 매겨집니다: 130이닝 이상 4점대면 연 15억 안팎, 규정이닝 3점대면 최소 연 25억, 규정이닝 2점대 특급은 해외에 나가지 않는 한 리그 최고 대우를 요구합니다."],
     ["월별 단장 업무","월별 업무표는 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 표시합니다. 선수단 이동과 경기 운영은 포함하지 않습니다. 월간 운영 화면의 [이번 달 추천 행동]에서 빨간 필수 항목을 모두 마쳐야 시뮬레이션이 실행되고, 초록 권장 항목은 선택입니다."]
   ];
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">GAME MANUAL</div><h2>FRONT OFFICE MANAGER 2027 가이드북</h2>
@@ -31718,6 +31719,80 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       return o;
     }catch(e){return base;}
   };
+})();
+
+</script>
+<script>
+/* ===== SECTION 123: 국내 선발 희소성 · 성적 기반 국내 선발 몸값 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec123)return;window.__bmSec123=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function uid(){return Number(S&&S.user);}
+
+  /* ---------- 1) 국내 선발 공급 축소: AI 구단이 뽑은 신인 선발 투수의 상당수를 불펜으로 지명 ---------- */
+  function trimDraftSP(){
+    var Y=num(S.year);
+    (S.teams||[]).forEach(function(t){
+      if(Number(t.id)===uid())return;
+      (t.players||[]).forEach(function(p){
+        if(p.foreign||p.bmSPTrim||!p.bmNewDraft||num(p.bmDraftYear||p.draftYear)<Y-1)return;
+        p.bmSPTrim=1;
+        if(p.pos!=='선발')return;
+        var keep=num(p.pot)>=88?0.75:num(p.pot)>=82?0.55:0.4;   /* 대형 유망주일수록 선발로 키운다 */
+        if(Math.random()>keep){p.pos='불펜';p.bmFromSPDraft=1;}
+      });
+    });
+  }
+  window.bmTrimDraftSP=trimDraftSP;
+
+  /* ---------- 2) 국내 선발 FA 몸값: 최근 성적 기준 ---------- */
+  function lastSeasons(p){
+    var st=p.stats||{},by=st.seasonByYear||{},Y=num(S.year),M=num(S.month),last=(M>=11)?Y:Y-1,out=[];
+    [last,last-1].forEach(function(y){var s=by[y];if(s&&num(s.g)>0)out.push(s);});
+    if(!out.length){[p.lastSeasonStats,(M>=11||M<=2)?st.season:null,st.priorSeason].forEach(function(s){if(s&&num(s.g)>0&&out.indexOf(s)<0)out.push(s);});}
+    return out;
+  }
+  function ipEra(s){var o=num(s.outs)||Math.round(num(s.ip)*3);return {ip:o/3,era:o>0?num(s.er)*27/o:99};}
+  function tierValue(ip,era){
+    if(ip>=144&&era<3.0)return 40;                               /* 2점대 특급: 리그 최고 대우 */
+    if(ip>=144&&era<4.0)return 25+(4.0-era)*10;                   /* 규정이닝 3점대: 25~35억 */
+    if(ip>=130&&era<4.0)return 20+(4.0-era)*5;                    /* 130이닝 3점대(규정 미달): 20~25억 */
+    if(ip>=130&&era<5.0)return 15+(5.0-era)*3;                    /* 130이닝 4점대: 15~18억 */
+    if(ip>=100&&era<4.5)return 10+(4.5-era)*4;
+    return 0;
+  }
+  function spValue(p){
+    var L=lastSeasons(p);if(!L.length)return 0;
+    var a=ipEra(L[0]),v=tierValue(a.ip,a.era);
+    if(L[1]){var b=ipEra(L[1]),v2=tierValue(b.ip,b.era);
+      if(v2>v)v=Math.max(v,v2*0.8);                               /* 부상·부진 한 해는 직전 시즌으로 일부 보정 */
+      else if(v>0&&v2<v*0.6)v=v*0.9;                              /* 한 해 반짝이면 조금 깎는다 */
+    }
+    var age=num(p.age);
+    var af=age<=30?1:age<=32?0.88:age<=34?0.72:0.55;
+    return Math.round(v*af*10)/10;
+  }
+  window.bmSPStatValue=spValue;
+  if(typeof window.faSalary==='function'){
+    var _fs=window.faSalary;
+    window.faSalary=function(age,ovr,player){
+      var v=_fs.apply(this,arguments);
+      try{
+        var p=player;
+        if(p&&!p.foreign&&!p.asianQuota&&String(p.pos)==='선발'&&typeof S!=='undefined'&&S){
+          var sv=spValue(p);if(sv>num(v))v=sv;
+        }
+      }catch(e){}
+      return v;
+    };
+    try{(0,eval)('faSalary=window.faSalary');}catch(e){}
+  }
+
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC123/sp-supply',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams)trimDraftSP();}catch(e){}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
 })();
 
 </script>
