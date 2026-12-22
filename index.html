@@ -5857,7 +5857,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     const roleGameMult=p.squad==='1군'?(0.28+0.72*roleUsageVal):1;
     const basePA=(p.squad==='1군'?(n(p.overall)>=72?4.12:3.60):2.4);
     const paPerGame=p.squad==='1군'?(roleUsageVal>=0.95?basePA:clamp(1.15+roleUsageVal*3.1,1.35,basePA)):2.4;
-    const sv=window.bmSeasonVar?window.bmSeasonVar():{avgDelta:0,hrMult:1,sbMult:1},pf=window.bmPlayerSeasonForm?window.bmPlayerSeasonForm(p,false):{avg:0,hr:1,sb:1},s=ensureStats(p),ntMissed=(p.ntCallup&&Number(p.ntCallup.year)===Number(S?.year)&&Number(p.ntCallup.month)===Number(S?.month))?0.48:1,g=Math.max(0,Math.round(games*ntMissed*(p.squad==='1군'?(p.pos==='지명타자'?0.90:0.92):0.35)*roleGameMult*clamp((n(p.condition,80)/85),.65,1.1))),pa=Math.max(0,Math.round(g*paPerGame*(window.bmSlotMult?window.bmSlotMult(p,'pa'):1))),bb=Math.round(pa*clamp((.052+(eyeVal-60)*.0011+eyeB)*eraMod.bbMult*tp.bbMult*(pf.bb||1),.025,.23)),so=Math.round(pa*clamp((.19-(n(p.contact)-60)*.0012)*eraMod.kMult,.07,.30)),moraleMod=clamp((n(p.morale,70)-70)*0.0004,-0.010,0.010),adaptAvgDelta=(p.foreign&&Number(S?.month)>=3&&Number(S?.month)<=5)?(p.kboAdaptation==='빠른 적응'?0.015:(p.kboAdaptation==='적응 난항'?-0.016:0)):0,avg=clamp(.222+(n(p.contact)-60)*.00265-Math.max(0,powVal-80)*.0011+eraMod.avgDelta+(sv.avgDelta||0)+pf.avg+effHitAvg+moraleMod+adaptAvgDelta+Math.pow(Math.max(0,n(p.contact)-80),1.35)*.0009+rand(-12,12)/1000,.175,(eraMod.avgDelta>0.004||n(p.contact)>=90)?.392:.375),hbp=Math.random()<.35?1:0,sf=Math.random()<.3?1:0,ab=Math.max(0,pa-bb-hbp-sf),h=Math.min(ab,Math.max(0,Math.round(ab*avg))),hr=Math.min(Math.floor(h/2),Math.max(0,Math.round(ab*clamp((.0153+(powVal-50)*.00046+slugB)*eraMod.hrMult*(sv.hrMult||1)*pf.hr*effHrMult,.002,(eraMod.hrMult>1.04||powVal>=88)?.104:.088))));
+    const sv=window.bmSeasonVar?window.bmSeasonVar():{avgDelta:0,hrMult:1,sbMult:1},pf=window.bmPlayerSeasonForm?window.bmPlayerSeasonForm(p,false):{avg:0,hr:1,sb:1},s=ensureStats(p),ntMissed=(p.ntCallup&&Number(p.ntCallup.year)===Number(S?.year)&&Number(p.ntCallup.month)===Number(S?.month))?0.48:1,g=Math.max(0,Math.round(games*ntMissed*(p.squad==='1군'?(p.pos==='지명타자'?0.90:0.92):0.35)*roleGameMult*clamp((n(p.condition,80)/85),.65,1.1))),pa=Math.max(0,Math.round(g*paPerGame*(window.bmSlotMult?window.bmSlotMult(p,'pa'):1))),bb=Math.round(pa*clamp((.052+(eyeVal-60)*.0011+eyeB)*eraMod.bbMult*tp.bbMult*(pf.bb||1),.025,.23)),so=Math.round(pa*clamp((.19-(n(p.contact)-60)*.0012)*eraMod.kMult,.07,.30)),moraleMod=clamp((n(p.morale,70)-70)*0.0004,-0.010,0.010),adaptAvgDelta=(p.foreign&&Number(S?.month)>=3&&Number(S?.month)<=5)?(p.kboAdaptation==='빠른 적응'?0.015:(p.kboAdaptation==='적응 난항'?-0.016:0)):0,avg=clamp((typeof window.bmAvgSoft==='function'?window.bmAvgSoft:function(x){return x;})(.222+(n(p.contact)-60)*.00265-Math.max(0,powVal-80)*.0011+eraMod.avgDelta+(sv.avgDelta||0)+pf.avg+effHitAvg+moraleMod+adaptAvgDelta+Math.pow(Math.max(0,n(p.contact)-80),1.35)*.00045,p)+rand(-12,12)/1000,.175,(eraMod.avgDelta>0.004||n(p.contact)>=90)?.392:.375),hbp=Math.random()<.35?1:0,sf=Math.random()<.3?1:0,ab=Math.max(0,pa-bb-hbp-sf),h=Math.min(ab,Math.max(0,Math.round(ab*avg))),hr=Math.min(Math.floor(h/2),Math.max(0,Math.round(ab*clamp((.0153+(powVal-50)*.00046+slugB)*eraMod.hrMult*(sv.hrMult||1)*pf.hr*effHrMult,.002,(eraMod.hrMult>1.04||powVal>=88)?.104:.088))));
     const doubles=Math.max(0,Math.round((h-hr)*(powVal>=78?.24:powVal>=68?.20:.17))),triples=Math.max(0,Math.round((h-hr)*.020));
     const obNonHR=Math.max(0,h-hr+bb+hbp), spdB=spdVal>=90?1.18:spdVal>=84?1.08:spdVal>=75?0.95:0.70, rawSb=Math.round(bmCalcSB(p,obNonHR)*spdB*Math.min(1.18,tp.sbMult||1)*(sv.sbMult||1)*(pf.sb||1)), sb=Math.max(0,Math.min(rawSb,Math.max(0,((p&&false)?20:68)-n(s.sb))));
     const r=Math.max(hr,Math.round((hr*1.02+obNonHR*(0.29*teamOff)+sb*0.33)*(window.bmSlotMult?window.bmSlotMult(p,'r'):1)+(Math.random()-0.5)*1.2));
@@ -8543,7 +8543,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       baseEligible.forEach(p => { if(Number(p.reentryBlockedUntilMonth||0)>=mNum) p.reentryBlockedUntilMonth=0; });
       eligible1st = baseEligible;
     }
-    const pits = eligible1st.filter(isPit).sort((a,b) => (b.bmCallupRequested?1:0)-(a.bmCallupRequested?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || (b.overall||0)-(a.overall||0));
+    const _xp=p=>(p.overall||0)+(p.pos==='선발'&&typeof window.bmExpBonus==='function'?window.bmExpBonus(p):0);
+    const pits = eligible1st.filter(isPit).sort((a,b) => (b.bmCallupRequested?1:0)-(a.bmCallupRequested?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || _xp(b)-_xp(a));
     const hits = eligible1st.filter(p => !isPit(p)).sort((a,b) => (b.bmCallupRequested?1:0)-(a.bmCallupRequested?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || (b.overall||0)-(a.overall||0));
 
     // 투수 1군 배정: 선발 최대 6명 + 마무리 1명 + 나머지는 중간 계투로 정확히 targetP명
@@ -22471,13 +22472,15 @@ if(S&&S.teams){
   /* 첫 시즌을 진행 시즌과 같은 기준으로: 평균자책 상한 · 20승/40세이브 근처 완화 (조건이 맞으면 아무 일도 안 함) */
   var ERA_MAX=4.75;
   function tuneFirstSeason(pit){
+    if(!S.bmT26)S.bmT26={era:4.55+Math.random()*0.45,sv:31+Math.floor(Math.random()*8)};
+    var ERA_MAX=S.bmT26.era||4.75,SVM=S.bmT26.sv||35,svTop=pit.reduce(function(a,p){return Math.max(a,n(p.stats.season.sv));},0);
     function put(p,k,v){var s=p.stats.season,d=v-n(s[k]);if(!d)return;s[k]=v;if(typeof window.bmDeriveAndUpdatePitcher==='function')window.bmDeriveAndUpdatePitcher(p,s);var dl={};dl[k]=d;syncCopies(p,s,dl);}
     var ER=0,O=0;pit.forEach(function(p){var s=p.stats.season;ER+=n(s.er);O+=n(s.outs);});
     if(O>0&&ER*27/O>ERA_MAX+0.02){
       var nv=apportion(pit.map(function(p){return n(p.stats.season.er);}),Math.round(ERA_MAX*O/27));
       pit.forEach(function(p,i){put(p,'er',nv[i]);});
     }
-    pit.forEach(function(p){var v=n(p.stats.season.sv);if(v>35||(!S.bmHr26&&v>30))put(p,'sv',Math.min(36,30+Math.round((v-30)*0.55)));});
+    pit.forEach(function(p){var v=n(p.stats.season.sv);if(svTop>SVM&&v>28)put(p,'sv',28+Math.round((v-28)*(SVM-28)/(svTop-28)));});
     (S.teams||[]).forEach(function(t){
       var tp=(t.players||[]).filter(function(p){return pit.indexOf(p)>=0;}),ex=0;
       tp.forEach(function(p){var v=n(p.stats.season.w);if(v>16){var c=Math.min(17,15+Math.round((v-15)*0.45));ex+=v-c;put(p,'w',c);}});
@@ -28138,6 +28141,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         }
         var extra=Math.max(0,ty.d(a)-baseDecline(a));
         if(typeof window.bmVetSoft==='function')extra*=window.bmVetSoft(p);
+        if(typeof window.bmStarDrag==='function')extra+=window.bmStarDrag(p);
         if(extra>0&&Math.random()<extra/12)grow(p,-1);
         if(ty.d(a)>0&&num(p.pot)>num(p.overall)+2)p.pot=num(p.overall)+2;
       }
@@ -30581,7 +30585,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         if(Number(prev)!==Number(t.id)&&!faPid[p.id]&&!snap.fa[p.id]){
           var a=Math.min(prev,t.id),b=Math.max(prev,t.id),k=a+'-'+b;(moves[k]=moves[k]||[]).push({p:p,from:Number(prev),to:Number(t.id)});
         }
-        if(p.nonFAMultiYear&&Number(prev)===Number(t.id)&&snap.ck[p.id]!==ckey(p)&&num(p.overall)>=87&&!p.foreign){
+        if(p.nonFAMultiYear&&Number(prev)===Number(t.id)&&snap.ck[p.id]!==ckey(p)&&num(p.overall)>=85&&!p.foreign){
           var key='nf:'+Y+':'+p.id;if(!n.done[key]){n.done[key]=1;
             var yrs=num(p.contractYearsTotal||p.years),opt=Math.round(num(p.nonFAOption)*10)/10,salTot=Math.round(num(p.bmPendSal?p.bmPendSal.s:p.salary)*yrs*10)/10,tot=Math.round((salTot+opt)*10)/10,pi=pinfo(p,t),nk=nick(t.id);
             var mega=yrs>=9,st0=num(p.bmContractStartYear)||Y+1;
@@ -30607,7 +30611,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         out.push(mk('trade','[오피셜]',key,400+Math.min(99,sum/10),c,{ctid:tb,tids:[ta,tb],ppl:pa.concat(pb).map(P),sides:[pa.map(P),pb.map(P)],img:{k:'trade',t:[tb,ta]}}));
       });
       newcomers.forEach(function(x){
-        var t=x[0],p=x[1];if(num(p.overall)<87)return;
+        var t=x[0],p=x[1];if(num(p.overall)<(p.foreign?87:83))return;
         var dep=(S.foreignDeparted||[]).find(function(d){return d&&String(d.name)===String(p.name);});
         var isRet=p.bmOverseasReturn||p.overseasPro||(p.foreign&&dep);
         if(!isRet)return;
@@ -31886,9 +31890,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     (S.teams||[]).forEach(function(t){
       if(Number(t.id)===Number(S.user))return;
       var all=(t.players||[]).filter(isSP),dom=all.filter(function(p){return !p.foreign&&!p.asianQuota;});
-      var prot=dom.filter(function(p){return num(window.bmSPStatValue&&window.bmSPStatValue(p))>=15||(num(p.age)<=24&&num(p.pot)>=86);});
+      var prot=dom.filter(function(p){return num(window.bmSPStatValue&&window.bmSPStatValue(p))>=15||(num(p.age)<=24&&num(p.pot)>=89);}),sx=function(p){return num(p.overall)+(typeof window.bmExpBonus==='function'?window.bmExpBonus(p)*1.5:0);};
       var r=Math.random(),K=r<0.25?2:r<0.7?3:4,room=Math.max(0,K-prot.length);
-      var rest=dom.filter(function(p){return prot.indexOf(p)<0;}).sort(function(a,b){return num(b.overall)-num(a.overall);}).slice(room);
+      var rest=dom.filter(function(p){return prot.indexOf(p)<0;}).sort(function(a,b){return sx(b)-sx(a);}).slice(room);
       var left=all.length;
       rest.reverse().forEach(function(p){if(left<=3)return;p.pos='불펜';p.bmFromSP=num(S.year);left--;});
       if(rest.length){try{if(typeof window.bmBalanceFirstTeam==='function')window.bmBalanceFirstTeam(t,num(S.month));}catch(e){}}
@@ -32017,11 +32021,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   if(window.__bmSec127)return;window.__bmSec127=1;
   function num(v){v=Number(v);return isFinite(v)?v:0;}
   function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
-  var CUT={mid:0.45,high:0.65};window.bmHitGrowCut=CUT;
+  var CUT={mid:0.45,high:0.78};window.bmHitGrowCut=CUT;
   var memo={ym:0,m:{}};
   function skip(p){
     if(!p||p.foreign||p.asianQuota||typeof p.pos!=='string'||num(p.age)>28)return false;
-    var o=num(p.overall),y=typeof window.bmYoungCut==='function'?window.bmYoungCut(p):0,h=isPit(p)||o<78?0:o>=85?CUT.high:CUT.mid;
+    var o=num(p.overall),y=typeof window.bmYoungCut==='function'?window.bmYoungCut(p):0,h=isPit(p)?(o>=85?0.4:0):o<78?0:o>=85?CUT.high:CUT.mid;
     if(!(y||h))return false;
     var ym=num(S&&S.year)*100+num(S&&S.month);if(memo.ym!==ym)memo={ym:ym,m:{}};
     /* 같은 달 안에서는 한 번만 판정 (한 번의 성장이 여러 번 시도되므로) */
@@ -32030,7 +32034,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return r<c;
   }
   /* 천재형 타자의 도달 수준: 선수 번호로 정해지는 고정값(0~GEN). 개입으로 잠재력이 오른 선수는 절반 */
-  CUT.gen=12;
+  CUT.gen=18;
   window.bmGeniusExtra=function(p){
     if(!p||isPit(p))return 0;
     var h=(num(p.id)*2654435761)%4294967296/4294967296,x=Math.round(h*CUT.gen);
@@ -32094,6 +32098,37 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmYoungCut=function(p){
     var a=num(p&&p.age),o=num(p&&p.overall);
     if(a<=22&&o>=70)return C.g22;if(a<=24&&o>=73)return C.g24;return 0;
+  };
+})();
+
+</script>
+<script>
+/* ===== SECTION 129: 최상위 기량 유지비용 · 투수 노쇠 완화 (비공개) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec129)return;window.__bmSec129=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  var C={drag:0.9,dragAge:29,pitSoft:0.55,genP:8};window.bmTopCfg=C;
+  /* OVR 86 이상은 29세부터 정상 유지가 어렵다: 연간 추가 하락 기대치 */
+  window.bmStarDrag=function(p){var o=num(p&&p.overall),a=num(p&&p.age);if(!p||a<C.dragAge||o<86)return 0;return C.drag*(o>=90?1.3:1)*(isPit(p)?0.7:1);};
+  /* 노쇠 완화: 타자는 OVR 74~84, 투수(특히 선발)는 OVR 72~84 */
+  var v0=window.bmVetSoft;
+  window.bmVetSoft=function(p){
+    if(!p||num(p.overall)>=85)return 1;
+    if(isPit(p)){var a=num(p.age);return a>=30&&a<=36&&num(p.overall)>=72?C.pitSoft*(p.pos==='선발'?0.8:1.1):1;}
+    return typeof v0==='function'?v0(p):1;
+  };
+  /* 타율: 여러 보정이 겹쳐 .325를 넘는 부분만 20% 완화 (몬스터 시즌 선수는 예외) */
+  window.bmAvgSoft=function(x,p){
+    if(!(x>0.325))return x;
+    try{if(p&&typeof window.bmMonsterId==='function'&&S&&S.bmMonster&&S.bmMonster.id===p.id)return x;}catch(e){}
+    return 0.325+(x-0.325)*0.8;
+  };
+  var g0=window.bmGeniusExtra;
+  window.bmGeniusExtra=function(p){
+    if(p&&isPit(p)){var h=(num(p.id)*2654435761)%4294967296/4294967296,x=Math.round(h*C.genP);return num(p.bmPotUpTotal)>0?Math.round(x/2):x;}
+    return typeof g0==='function'?g0(p):0;
   };
 })();
 
