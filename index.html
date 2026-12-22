@@ -2334,6 +2334,7 @@ function openGuide(){
     ["예비 FA · 비FA 다년 계약","FA 자격 취득 2시즌 이내인 핵심 국내 선수(OVR 70+)는 계약 화면에서 비FA 다년 계약을 제안할 수 있습니다(9~10월 제외). 우리 팀 선수가 예비 FA가 되면 소식으로 알려드리니, 다른 구단처럼 시즌 중에 미리 묶어 두세요."],
     ["피로 현황판 · 영입 정보 · 세부 지표","선수단 화면의 [피로 현황판]에서 1군 전체 피로를 한눈에 보고 휴식 모드를 바로 바꿀 수 있습니다. FA·트레이드 목록에는 투타와 구종 등급(투수), 수비 세부 등급(타자)이 함께 표시됩니다. 기록실에는 시즌 세부 지표 TOP 5(WAR·wRC+·FIP·홀드·QS·OAA·도루 저지율)가 있습니다."],
     ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
+    ["기용 보장 조건","타 구단 FA와 외국인 선수를 영입할 때 선발 투수에게는 [선발 로테이션 보장], 타자에게는 [주전 기용 보장]을 걸 수 있습니다. 기회에 목마른 선수일수록 요구 조건이 낮아지고(최대 7~8%) 팀 로열티가 조금 오릅니다. 이미 여러 시즌 선발·주전으로 뛴 선수에게는 효과가 거의 없습니다. 약속을 지키지 못하면(다치지 않았는데 시즌 선발 15경기 또는 300타석 미만) 선수 사기가 크게 떨어지고 로열티 보너스도 사라집니다."],
     ["월별 단장 업무","월별 업무표는 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 표시합니다. 선수단 이동과 경기 운영은 포함하지 않습니다. 월간 운영 화면의 [이번 달 추천 행동]에서 빨간 필수 항목을 모두 마쳐야 시뮬레이션이 실행되고, 초록 권장 항목은 선택입니다."]
   ];
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">GAME MANUAL</div><h2>FRONT OFFICE MANAGER 2027 가이드북</h2>
@@ -31446,6 +31447,212 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.bmHook('nextMonth','SEC120/after+prefa',function(prev){return function(){var r=prev.apply(this,arguments);try{if(typeof S!=='undefined'&&S&&S.teams){recoverMonthly();preFAAlert();}}catch(e){console.error('SEC120',e);}return r;};});
     window.bmHook('render','SEC120/acq+records',function(prev){return function(page){var r=prev.apply(this,arguments);try{decorateAcq(page);recordsCard(page);}catch(e){console.error('SEC120 render',e);}return r;};});
     try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 121: 영입 시 기용 보장 조건 (선발 로테이션 보장 · 주전 기용 보장) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec121)return;window.__bmSec121=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function $(id){return document.getElementById(id);}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function myTeam(){try{return typeof T==='function'?T():null;}catch(e){return null;}}
+  var MAXD={sp:0.08,reg:0.07},LOY=0.06;
+  function kindOf(p){if(!p)return null;if(isPit(p))return String(p.pos)==='선발'?'sp':null;return 'reg';}
+  function label(k){return k==='sp'?'선발 로테이션 보장':'주전 기용 보장';}
+
+  /* 이미 주전·선발로 자리 잡은 정도 (0 = 기회가 목마른 선수, 1 = 완전히 자리 잡은 선수) */
+  function established(p){
+    var k=kindOf(p);if(!k)return 1;
+    if(p.foreign||(S.foreignPool||[]).indexOf(p)>=0){
+      var x=p.lastSeason||{},g=num(x.g),ip=num(x.ip)||num(x.outs)/3;
+      if(k==='sp')return g>=20&&ip/Math.max(1,g)>=4.5?1:g>=12&&ip/Math.max(1,g)>=4?0.5:0;
+      return g>=120?1:g>=80?0.5:0;
+    }
+    var st=p.stats||{},by=st.seasonByYear||{},Y=num(S.year),inSeason=num(S.month)>=3&&num(S.month)<=10,seen={},list=[];
+    [Y,Y-1,Y-2,Y-3].forEach(function(y){if(y===Y&&inSeason)return;if(by[y]){seen[y]=1;list.push(by[y]);}});
+    /* 게임 시작 직후: 실제 지난 시즌 기록은 다른 칸에 있다 */
+    [st.season&&!inSeason?st.season:null,p.lastSeasonStats,st.priorSeason].forEach(function(s){if(!s||!(num(s.g)>0))return;var y=num(s.year)||0;if(y&&seen[y])return;if(y)seen[y]=1;if(list.indexOf(s)<0)list.push(s);});
+    var cnt=0;
+    list.slice(0,3).forEach(function(s){
+      var ok=k==='sp'?(Math.max(num(s.gs),num(s.starts))>=20||(num(s.outs)>=360&&num(s.g)>0&&num(s.outs)/3/num(s.g)>=4.5)):(num(s.pa)>=400||num(s.ab)>=350);
+      if(ok)cnt++;
+    });
+    return Math.min(1,cnt/2);
+  }
+  /* 보장 조건이 몸값에 주는 효과 (할인율) */
+  function discount(p,k){if(!k||k!==kindOf(p))return 0;var e=established(p);return Math.round(MAXD[k]*(1-0.85*e)*1000)/1000;}
+  window.bmGuaranteeDiscount=discount;
+  function effectText(p,k){
+    var d=discount(p,k),e=established(p);
+    if(!d)return '';
+    var pct=Math.round(d*100);
+    return e>=0.99?'이미 '+(k==='sp'?'선발로':'주전으로')+' 뛰어온 선수라 이 보장에 큰 매력을 느끼지 않아요 (요구 조건 약 −'+pct+'%).'
+      :e>=0.5?'출전 기회가 어느 정도 있었던 선수예요. 요구 조건이 약 −'+pct+'% 내려가고 팀 로열티가 조금 오릅니다.'
+      :'기회에 목마른 선수예요. 요구 조건이 약 −'+pct+'% 내려가고 팀 로열티가 조금 오릅니다.';
+  }
+  function selectHTML(p,forId){
+    var k=kindOf(p);if(!k)return '';
+    return '<label class="field bm-guar">기용 보장 조건<select id="'+forId+'" onchange="bmGuarPreview(\''+forId+'\','+p.id+')"><option value="">보장 없음</option><option value="'+k+'">'+label(k)+'</option></select></label>'
+      +'<div class="sub bm-guar-note" id="'+forId+'Note" style="margin:-4px 0 8px;font-size:12px">'+(k==='sp'?'선발 로테이션 자리를 약속하면':'주전 자리를 약속하면')+' 몸값을 조금 아낄 수 있어요. 약속을 지키지 못하면 선수 사기가 떨어집니다.</div>';
+  }
+  function findCand(id){
+    var r=(S.fa||[]).find(function(x){return x&&String(x.id)===String(id);});
+    if(!r)r=(S.foreignPool||[]).find(function(x){return x&&String(x.id)===String(id);});
+    return r||null;
+  }
+  window.bmGuarPreview=function(sel,id){
+    var p=findCand(id),s=$(sel),n=$(sel+'Note');if(!p||!s||!n)return;
+    n.textContent=s.value?effectText(p,s.value):((kindOf(p)==='sp'?'선발 로테이션 자리를 약속하면':'주전 자리를 약속하면')+' 몸값을 조금 아낄 수 있어요. 약속을 지키지 못하면 선수 사기가 떨어집니다.');
+  };
+
+  /* ---------- 국내 FA (타 구단 출신) ---------- */
+  var pend=null;
+  if(typeof window.bmFAExpectedTotal==='function'){
+    var _et=window.bmFAExpectedTotal;
+    window.bmFAExpectedTotal=function(p){var v=_et.apply(this,arguments);if(pend&&p&&String(p.id)===String(pend.id))v=v*(1-pend.d);return v;};
+  }
+  if(typeof window.offerFA==='function'){
+    var _of=window.offerFA;
+    window.offerFA=function(id){
+      var r=_of.apply(this,arguments);
+      try{
+        var p=(S.fa||[]).find(function(x){return String(x.id)===String(id);});
+        var m=$('modal');
+        if(p&&m&&Number(p.originTeam)!==Number(S.user)&&kindOf(p)&&!m.querySelector('.bm-guar')){
+          var btn=[].slice.call(m.querySelectorAll('button.primary')).find(function(b){return /submitFABid/.test(b.getAttribute('onclick')||'');});
+          if(btn)btn.insertAdjacentHTML('beforebegin',selectHTML(p,'bmGuarFA'));
+          var prev=S.faOffers&&S.faOffers[id]&&S.faOffers[id].guar;if(prev&&$('bmGuarFA')){$('bmGuarFA').value=prev;window.bmGuarPreview('bmGuarFA',id);}
+        }
+      }catch(e){}
+      return r;
+    };
+    try{(0,eval)('offerFA=window.offerFA');}catch(e){}
+  }
+  if(typeof window.submitFABid==='function'){
+    var _sb=window.submitFABid;
+    window.submitFABid=function(id){
+      var sel=$('bmGuarFA'),k=sel?sel.value:'',p=(S.fa||[]).find(function(x){return String(x.id)===String(id);});
+      pend=(k&&p)?{id:p.id,d:discount(p,k),k:k}:null;
+      var r;
+      try{r=_sb.apply(this,arguments);}finally{
+        if(pend&&S.faOffers&&S.faOffers[id])S.faOffers[id].guar=pend.k;
+        else if(!k&&S.faOffers&&S.faOffers[id])delete S.faOffers[id].guar;
+        pend=null;
+      }
+      return r;
+    };
+    try{(0,eval)('submitFABid=window.submitFABid');}catch(e){}
+  }
+  if(typeof window.finalizeFA==='function'){
+    var _ff=window.finalizeFA;
+    window.finalizeFA=function(id){
+      var k=S.faOffers&&S.faOffers[id]&&S.faOffers[id].guar;
+      var r=_ff.apply(this,arguments);
+      try{if(k){var t=myTeam(),p=t&&(t.players||[]).find(function(x){return String(x.id)===String(id);});if(p)attach(p,k);}}catch(e){}
+      return r;
+    };
+    try{(0,eval)('finalizeFA=window.finalizeFA');}catch(e){}
+  }
+
+  /* ---------- 외국인 ---------- */
+  var fpend={};
+  if(typeof window.signForeign==='function'){
+    var _sf=window.signForeign;
+    window.signForeign=function(id){
+      var r=_sf.apply(this,arguments);
+      try{
+        var p=(S.foreignPool||[]).find(function(x){return String(x.id)===String(id);}),m=$('modal');
+        if(p&&m&&kindOf(p)&&!m.querySelector('.bm-guar')){
+          var btn=[].slice.call(m.querySelectorAll('button.primary')).find(function(b){return /completeForeignSigning/.test(b.getAttribute('onclick')||'');});
+          if(btn)btn.insertAdjacentHTML('beforebegin',selectHTML(p,'bmGuarFR'));
+        }
+      }catch(e){}
+      return r;
+    };
+    try{(0,eval)('signForeign=window.signForeign');}catch(e){}
+  }
+  function withAsk(p,d,fn){var o=p&&p.askUSD;if(p&&d&&o)p.askUSD=Math.round(o*(1-d));try{return fn();}finally{if(p&&d&&o)p.askUSD=o;}}
+  if(typeof window.completeForeignSigning==='function'){
+    var _cf=window.completeForeignSigning;
+    window.completeForeignSigning=function(id){
+      var self=this,args=arguments,sel=$('bmGuarFR'),k=sel?sel.value:'',p=(S.foreignPool||[]).find(function(x){return String(x.id)===String(id);});
+      if(k&&p)fpend[id]={k:k,d:discount(p,k)};else delete fpend[id];
+      var d=fpend[id]?fpend[id].d:0;
+      return withAsk(p,d,function(){return _cf.apply(self,args);});
+    };
+    try{(0,eval)('completeForeignSigning=window.completeForeignSigning');}catch(e){}
+  }
+  if(typeof window.finalizeForeignSigning==='function'){
+    var _ffs=window.finalizeForeignSigning;
+    window.finalizeForeignSigning=function(id){
+      var self=this,args=arguments,g=fpend[id],p=(S.foreignPool||[]).find(function(x){return String(x.id)===String(id);}),nm=p&&p.name;
+      var t=myTeam(),before=t?(t.players||[]).length:0;
+      var r=withAsk(p,g?g.d:0,function(){return _ffs.apply(self,args);});
+      try{
+        if(g&&t&&(t.players||[]).length>before){var q=(t.players||[]).slice().reverse().find(function(x){return x.foreign&&x.name===nm;});if(q)attach(q,g.k);}
+        delete fpend[id];
+      }catch(e){}
+      return r;
+    };
+    try{(0,eval)('finalizeForeignSigning=window.finalizeForeignSigning');}catch(e){}
+  }
+
+  /* ---------- 보장 기록 · 로열티 · 이행 점검 ---------- */
+  function attach(p,k){
+    p.bmGuarantee={k:k,from:num(S.month)>=11?num(S.year)+1:num(S.year),team:Number(S.user),ok:0,broken:0};
+    p.morale=Math.min(100,num(p.morale||70)+5);
+    if(typeof addlog==='function')addlog('[기용 보장] '+p.name+' — '+label(k)+' 조건으로 계약');
+  }
+  if(typeof window.bmHomeLoyalty==='function'){
+    var _hl=window.bmHomeLoyalty;
+    window.bmHomeLoyalty=function(p,tid){
+      var v=num(_hl.apply(this,arguments)),g=p&&p.bmGuarantee;
+      if(g&&!g.broken&&Number(g.team)===Number(tid))v=Math.min(0.6,v+LOY);
+      return v;
+    };
+  }
+  /* 시즌이 끝나면 약속을 지켰는지 확인 (부상 시즌은 면제) */
+  function checkKept(){
+    if(num(S.month)!==10)return;
+    var t=myTeam(),Y=num(S.year),bad=[],good=[];if(!t)return;
+    (t.players||[]).forEach(function(p){
+      var g=p.bmGuarantee;if(!g||g.broken||Number(g.team)!==Number(S.user)||num(g.from)>Y||g.last===Y)return;
+      g.last=Y;
+      if(num(p.bmLastInjY)===Y)return;
+      var s=(p.stats&&p.stats.season)||{},kept=g.k==='sp'?Math.max(num(s.gs),num(s.starts))>=15:num(s.pa)>=300;
+      if(kept){g.ok++;good.push(p.name);}
+      else{g.broken=1;p.morale=Math.max(0,num(p.morale||70)-15);bad.push(p.name+'('+label(g.k)+')');}
+    });
+    if(bad.length){S.news=S.news||[];S.news.push({text:'[약속 불이행] '+bad.join(', ')+' — 계약 때 약속한 기용을 지키지 못해 선수 사기가 크게 떨어졌어요. 팀 로열티 보너스도 사라집니다.',level:'high',year:S.year,month:S.month});}
+  }
+  if(typeof window.bmInjOnAssign==='function'){
+    var _ia=window.bmInjOnAssign;
+    window.bmInjOnAssign=function(p){try{if(p)p.bmLastInjY=num(S.year);}catch(e){}return _ia.apply(this,arguments);};
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC121/guarantee',function(prev){return function(){try{if(S&&S.teams)checkKept();}catch(e){}return prev.apply(this,arguments);};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  /* 선수 상세: 보장 조건 표시 */
+  if(typeof window.profile==='function'){
+    var _pf=window.profile;
+    window.profile=function(id){
+      var r=_pf.apply(this,arguments);
+      try{
+        var t=myTeam(),p=t&&(t.players||[]).find(function(x){return String(x.id)===String(id);}),m=$('modal'),g=p&&p.bmGuarantee;
+        if(g&&m&&!m.querySelector('.bm-guar-prof')){
+          var d=document.createElement('div');d.className='bm-guar-prof sub';d.style.cssText='margin:4px 0 8px;font-size:12.5px';
+          d.innerHTML='<b>계약 조건</b> · '+label(g.k)+(g.broken?' · <span style="color:#ef6461">약속 불이행</span>':g.ok?' · 약속 이행 '+g.ok+'시즌':'')+(g.k==='sp'?' (시즌 선발 15경기 이상)':' (시즌 300타석 이상)');
+          var h=m.querySelector('h2');if(h&&h.parentNode)h.parentNode.insertBefore(d,h.nextSibling);
+        }
+      }catch(e){}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
   }
 })();
 
