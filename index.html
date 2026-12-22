@@ -839,9 +839,9 @@ for(let t of S.teams.filter(x=>x.id!==S.user)){
     // AI teams make financially constrained, style-based offseason decisions.
     if(S.fa.length&&bmOrgCount(t)<(Number(window.BM_ORG_LIMIT)||68)){
       let candidates=S.fa.filter(p=>p.overall>= (t.style==="우승 도전형"?76: t.style==="공격적 투자형"?72: t.style==="육성형"?66:68)).sort((a,b)=>b.overall-a.overall);
-      let p=candidates.find(p=>{let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10;return t.budget>=bonus+salary;});
+      let p=candidates.find(p=>{let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04)))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10;return t.budget>=bonus+salary;});
       let signingChance=t.style==="공격적 투자형"?.65:t.style==="우승 도전형"?.48:t.style==="육성형"?.18:.12;
-      if(p&&capPayroll(t)+p.salary<= (t.salaryCap||BASE_SALARY_CAP_2027)&&Math.random()<signingChance){let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10, cost=bonus+salary*years;
+      if(p&&capPayroll(t)+p.salary<= (t.salaryCap||BASE_SALARY_CAP_2027)&&Math.random()<signingChance){let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04)))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10, cost=bonus+salary*years;
         if(typeof window.bmPreserveFAServiceOnMove==='function')window.bmPreserveFAServiceOnMove(p);
         p.faSigned=true;if(years>=2)p.multiYearLocked=true;bmFaDeal(p,salary,years,bonus);S.fa=S.fa.filter(x=>x.id!==p.id);p.team=t.id;p.squad=(Number(p.overall||0)>=70?'1군':'2군');p.teamServiceSeasons=0;p.registrationTeam=t.id;if(typeof bmRecordTeamMove==='function')bmRecordTeamMove(p,t.name,S.month>=11?S.year+1:S.year);p.bmContractStartYear=S.month>=11?S.year+1:S.year;p.salary=salary;p.years=years;p.signingBonus=bonus;p.contractOption="none";p.squad="2군";t.players.push(p);t.budget-=bonus+salary;p.bmSalaryPaidForYear=S.month>=11?S.year+1:S.year;if(typeof window.bmProcessFACompensation==='function'&&Number(p.originTeam)!==Number(t.id)){try{window.bmProcessFACompensation(p,t);}catch(e){if(window.bmDebug)console.error(e);}}notes.push(`${t.name}, FA ${p.name} 영입`);addlog(`타 구단 FA 계약: ${t.name} · ${p.name} · ${years}년 · 연봉 ${money(salary)}`);if(Number(p.originTeam)===Number(S.user)&&(p.marquee||Number(p.overall)>=75)&&typeof bmAddFanReaction==='function')bmAddFanReaction(-12,`[충격] 주축 FA ${p.name}, ${t.name} 이적… 팬들 '전력 유출' 우려`,'FA 이탈');
       }
@@ -2328,7 +2328,7 @@ function openGuide(){
     ["구종 · 포수 리드","투수의 구종 수·등급·조합(예: 투심+커터, 포심+커브)이 탈삼진과 피안타에 영향을 줍니다. 선발인데 구종이 2개 이하면 불리합니다. 주전 포수의 블로킹·포구·송구는 팀 투수 실점에 영향을 주고, 송구가 강한 포수일수록 도루 저지율이 높습니다(선수 상세 수비 세부·수비상에 반영). 너클볼은 포구 좋은 포수가 있어야 제 위력이 납니다. 나이가 들면 포심처럼 힘으로 던지는 구종이 먼저 약해지고, 체인지업·투심 같은 감각형 구종은 오래갑니다. 포심이 무뎌진 제구형 투수는 투심 주력 전환을 검토해 볼 만합니다."],
     ["좌우 상성","타자는 같은 손 투수에게 약하고(좌타자는 좌투수에게 특히 약함), 투수는 같은 손 타자에게 강합니다. 리그에 우완이 많아 좌타자가 조금 유리하고, 좌완 투수는 희소 가치가 있습니다. 선수마다 좌우 편차도 다릅니다. 선수 상세의 좌우 기록에서 상대 좌투·우투 타율, 좌타·우타 피안타율을 확인하세요."],
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
-    ["KBO 데일리 (신문)","월간 시뮬레이션이 끝나면 리그의 큰 소식이 신문으로 먼저 나옵니다(한 번에 최대 5건, 중요한 순). 우승·MVP·대기록·대형 FA·비FA 계약·해외파 복귀·트레이드·영구결번·레전드 은퇴·장기 부상이 실립니다. 화면을 누르면 다음 기사로 넘어가고, 선수 이름을 두 번 누르면 선수 정보가 열립니다. 지난 3시즌 기사는 기록실의 [신문 보관함]에서 다시 볼 수 있습니다."],
+    ["KBO 데일리 (신문)","월간 시뮬레이션이 끝나면 리그의 큰 소식이 신문으로 먼저 나옵니다(한 번에 최대 5건, 중요한 순). 우승·MVP·대기록·대형 FA·비FA 계약·해외파 복귀·트레이드·영구결번·레전드 은퇴·장기 부상이 실립니다. 국내 FA는 팀을 옮길 때만 실립니다. 화면을 누르면 다음 기사로 넘어가고, 선수 이름을 두 번 누르면 선수 정보가 열립니다. 지난 3시즌 기사는 기록실의 [신문 보관함]에서 다시 볼 수 있습니다."],
     ["부상 부위 · 재활 · 후유증","부상은 부위(팔꿈치·어깨·손목·하체 등)와 함께 생깁니다. 큰 부상(토미존·어깨 관절와순·무릎 십자인대·손목 골절)은 수술 후 3~15개월 재활이 필요해 시즌을 넘겨 결장할 수 있고, 선수단 화면에 '시즌 아웃'·'재활'로 표시됩니다. 큰 수술을 받은 선수는 복귀 후 한동안 구속·제구·파워가 떨어졌다가 회복하지만, 드물게 예전 기량을 끝내 되찾지 못하기도 합니다. 햄스트링·무릎 부상 뒤에는 주력이 떨어질 수 있습니다."],
     ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다."],
     ["예비 FA · 비FA 다년 계약","FA 자격 취득 2시즌 이내인 핵심 국내 선수(OVR 70+)는 계약 화면에서 비FA 다년 계약을 제안할 수 있습니다(9~10월 제외). 우리 팀 선수가 예비 FA가 되면 소식으로 알려드리니, 다른 구단처럼 시즌 중에 미리 묶어 두세요."],
@@ -5105,7 +5105,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
         const fitB=p=>(typeof window.bmAIFitBonus==='function'?window.bmAIFitBonus(t,p):0);const cands=S.fa.filter(p=>p.overall>=minOvr).map(p=>({p,k:p.overall+fitB(p)})).sort((x,y)=>y.k-x.k).map(x=>x.p);
         const paidNow=Number(t.bmSalaryPaidYear)===Number(S.year);
         const pick1=cands.find(p=>{
-          const years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p):Math.min(maxContractYears(p.age),3)),salary=Math.min(40,(faSalary(p.age,p.overall,p)*(1+Math.random()*0.12))),bonus=Math.round((p.marquee?rand(1,3):rand(0,1))*10)/10;
+          const years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p):Math.min(maxContractYears(p.age),3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(1+Math.random()*0.12)))),bonus=Math.round((p.marquee?rand(1,3):rand(0,1))*10)/10;
           p.__d={years,salary,bonus};
           /* 샐러리캡과 함께 예산 하한(-25억)도 지켜 적자 구단이 FA 영입으로 무한히 악화되지 않게 한다. */
           return capPayroll(t)+salary<=(t.salaryCap||BASE_SALARY_CAP_2027) && t.budget-(bonus+(paidNow?salary:0))>=20;
@@ -30436,11 +30436,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 유형별 제목 · 리드 · 본문 템플릿 (c = 맥락) */
   var T_={
     contract:{
-      title:[function(c){return c.nk+', FA '+c.pl+' 영입… '+c.yrs+'년 총액 '+c.tot+'억';},function(c){return c.pl+', '+c.nk+' 유니폼 입는다… '+c.yrs+'년 최대 '+c.tot+'억';},function(c){return '대어급 FA '+c.pl+'의 선택은 '+c.nk+'… 총액 '+c.tot+'억';}],
+      title:[function(c){return c.ace?('국내 선발 에이스 '+c.pl+', '+c.nk+'행… '+c.yrs+'년 '+c.tot+'억'):(c.pl+(c.fr?', '+c.fr+' 떠나 ':', ')+c.nk+'행… '+c.yrs+'년 '+c.tot+'억');},function(c){return c.nk+', FA '+c.pl+' 영입… '+c.yrs+'년 총액 '+c.tot+'억';},function(c){return c.pl+', '+c.nk+' 유니폼 입는다… '+c.yrs+'년 최대 '+c.tot+'억';},function(c){return '대어급 FA '+c.pl+'의 선택은 '+c.nk+'… 총액 '+c.tot+'억';}],
       lead:[function(c){return jo(c.nk,'이가')+' FA '+N(c.pi,'과와')+' 계약을 공식 발표했다.';},function(c){return '이번 FA 시장 대어급 '+N(c.pi,'이가')+' 결국 '+jo(c.nk,'을를')+' 택했다.';},function(c){return jo(c.nk,'이가')+' 외부 FA 영입으로 전력 보강에 성공했다. 주인공은 '+nm(c.pi)+'.';}],
-      body:[function(c){return '계약 조건은 계약기간 '+c.yrs+'년에 계약금 '+c.bonus+'억, 연봉 총 '+c.salTot+'억 원이다. '+c.age+'세 '+c.pos+'인 그는 곧바로 핵심 전력으로 분류된다.';},
-        function(c){return c.yrs+'년 총액 '+c.tot+'억 원(계약금 '+c.bonus+'억 포함) 규모로, 연평균으로 환산하면 약 '+c.aav+'억 원이다.'+(c.line?' 지난 시즌 '+c.line+pt(c.line,'을를')+' 기록했다.':'');},
-        function(c){return '총액 '+c.tot+'억 원은 이번 겨울 시장에서 손꼽히는 규모다. 계약금 비중이 큰 전형적인 FA 구조로, '+jo(c.nk,'은는')+' '+c.pos+' 보강을 이번 겨울 최우선 과제로 꼽아 왔다.';}]
+      body:[function(c){return (c.fr?jo(c.fr,'을를')+' 떠나 새 둥지를 튼다. ':'')+c.yrs+'년 총액 '+c.tot+'억 원 조건이다.'+(c.line?' 지난 시즌 성적은 '+c.line+'.':'')+(c.ace?' 국내 선발 투수가 귀한 시장에서 선발진의 무게감을 단숨에 끌어올렸다는 평가다.':'');},function(c){return '계약 조건은 계약기간 '+c.yrs+'년에 '+(c.bonus>0?'계약금 '+c.bonus+'억, ':'')+'연봉 총 '+c.salTot+'억 원이다. '+c.age+'세 '+c.pos+'인 그는 곧바로 핵심 전력으로 분류된다.';},
+        function(c){return c.yrs+'년 총액 '+c.tot+'억 원'+(c.bonus>0?'(계약금 '+c.bonus+'억 포함)':'')+' 규모로, 연평균으로 환산하면 약 '+c.aav+'억 원이다.'+(c.line?' 지난 시즌 '+c.line+pt(c.line,'을를')+' 기록했다.':'');},
+        function(c){return '총액 '+c.tot+'억 원은 이번 겨울 시장에서 손꼽히는 규모다. '+(c.bonus>=c.salTot*0.3?'계약금 비중이 큰 전형적인 FA 구조로, ':'')+jo(c.nk,'은는')+' '+c.pos+' 보강을 이번 겨울 최우선 과제로 꼽아 왔다.';}]
     },
     nonfa_mega:{
       title:[function(c){return c.nk+', '+c.pl+pt(c.pi.name,'과와')+' '+c.yrs+'년 '+c.tot+'억… 사실상 종신 계약';},function(c){return '역대급 장기 계약… '+c.pl+', '+c.nk+'와 '+c.yrs+'년 총액 '+c.tot+'억';},function(c){return c.pl+' 평생 '+c.nk+'맨 되나… '+c.yrs+'년 '+c.tot+'억 비FA 계약';}],
@@ -30524,10 +30524,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     (n.q||[]).forEach(function(e){
       faPid[e.pid]=1;
       var f=findAny(e.pid);if(!f)return;var t=f[0],p=f[1];
-      if(num(p.overall)<87||p.foreign||p.bmOverseasReturn)return;
+      if(p.foreign||p.bmOverseasReturn)return;
+      /* 국내 FA는 팀을 옮길 때만 기사 · 국내 선발 에이스는 OVR 대신 성적·연봉으로 판단 */
+      if(e.from!=null&&e.from===Number(t.id))return;
+      var ace=String(p.pos)==='선발'&&(num(e.salary)>=20||num(window.bmSPStatValue&&window.bmSPStatValue(p))>=20);
+      if(num(p.overall)<87&&!ace)return;
       var key='fa:'+e.y+':'+e.pid;if(n.done[key])return;n.done[key]=1;
       var tot=Math.round((num(e.salary)*num(e.years)+num(e.bonus))*10)/10,pi=pinfo(p,t),nk=nick(t.id);
-      var c={nk:nk,pi:pi,pl:plain(pi),yrs:num(e.years),tot:tot,bonus:num(e.bonus),salTot:Math.round(num(e.salary)*num(e.years)*10)/10,aav:Math.round(tot/Math.max(1,num(e.years))*10)/10,age:pi.age,pos:pi.pos,line:lastLine(p)};
+      var c={nk:nk,pi:pi,pl:plain(pi),yrs:num(e.years),tot:tot,bonus:num(e.bonus),salTot:Math.round(num(e.salary)*num(e.years)*10)/10,aav:Math.round(tot/Math.max(1,num(e.years))*10)/10,age:pi.age,pos:pi.pos,line:lastLine(p),fr:e.from!=null?nick(e.from):'',ace:ace};
       out.push(mk('contract','[오피셜]',key,600+Math.min(99,tot/2),c,{ctid:t.id,tids:[t.id],ppl:[P(pi)],img:{k:'contract',t:[t.id]}}));
     });
     n.q=[];
@@ -30850,7 +30854,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(typeof window.bmFaDeal==='function'&&!window.bmFaDeal.__np){
       var _fd=window.bmFaDeal;
       var w3=function(p,salary,years,bonus){
-        try{if(S&&p&&!p.foreign){var n=st();n.q.push({pid:p.id,salary:num(salary),years:num(years),bonus:num(bonus),y:num(S.year),m:num(S.month)});if(n.q.length>80)n.q=n.q.slice(-80);}}catch(e){}
+        try{if(S&&p&&!p.foreign){var n=st();n.q.push({pid:p.id,from:p.originTeam!=null?Number(p.originTeam):null,salary:num(salary),years:num(years),bonus:num(bonus),y:num(S.year),m:num(S.month)});if(n.q.length>80)n.q=n.q.slice(-80);}}catch(e){}
         return _fd.apply(this,arguments);
       };
       w3.__np=1;window.bmFaDeal=w3;try{(0,eval)('bmFaDeal=window.bmFaDeal');}catch(e){}
@@ -31765,9 +31769,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 
   /* ---------- 2) 국내 선발 FA 몸값: 최근 성적 기준 ---------- */
   function lastSeasons(p){
-    var st=p.stats||{},by=st.seasonByYear||{},Y=num(S.year),M=num(S.month),last=(M>=11)?Y:Y-1,out=[];
+    var st=p.stats||{},by=st.seasonByYear||{},Y=num(S.year),M=num(S.month),last=(M>=10)?Y:Y-1,out=[];
     [last,last-1].forEach(function(y){var s=by[y];if(s&&num(s.g)>0)out.push(s);});
-    if(!out.length){[p.lastSeasonStats,(M>=11||M<=2)?st.season:null,st.priorSeason].forEach(function(s){if(s&&num(s.g)>0&&out.indexOf(s)<0)out.push(s);});}
+    if(!out.length){[p.lastSeasonStats,(M>=10||M<=2)?st.season:null,st.priorSeason].forEach(function(s){if(s&&num(s.g)>0&&out.indexOf(s)<0)out.push(s);});}
     return out;
   }
   function ipEra(s){var o=num(s.outs)||Math.round(num(s.ip)*3);return {ip:o/3,era:o>0?num(s.er)*27/o:99};}
@@ -31809,6 +31813,52 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   if(typeof window.bmHook==='function'){
     window.bmHook('nextMonth','SEC123/sp-supply',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams)trimDraftSP();}catch(e){}return r;};});
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+})();
+
+</script>
+<script>
+/* ===== SECTION 124: AI FA 과지출 방지 · 국내 선발 자원 부족 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec124)return;window.__bmSec124=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isSP(p){return String(p&&p.pos)==='선발';}
+  /* 노장 준주전의 요구액 상한 (주전급 OVR 84+와 성적으로 평가하는 선발은 제외) */
+  function oldCap(p){var a=num(p.age),o=num(p.overall);if(a<34||isSP(p)||o>=84)return 99;var c=o>=80?9:5;return a>=37?c*0.7:c;}
+  /* AI 구단 제시액: 선수 요구액의 1.2배(33세부터 1.05배)를 넘지 않는다 */
+  window.bmAIFACap=function(p,v){
+    v=num(v);if(!p||p.foreign)return v;
+    var ask=num(p.salary);if(ask>0)v=Math.min(v,Math.max(0.5,ask*(num(p.age)>=33?1.05:1.2)));
+    return Math.round(Math.min(v,oldCap(p))*10)/10;
+  };
+  function adjustAsk(){
+    var M=num(S.month);if(!(M>=11||M<=3))return;
+    (S.fa||[]).forEach(function(p){
+      if(!p||p.foreign)return;
+      if(isSP(p)&&window.bmSPStatValue){var sv=num(window.bmSPStatValue(p));if(sv>num(p.salary))p.salary=sv;}
+      var c=oldCap(p);if(num(p.salary)>c)p.salary=Math.round(c*10)/10;
+    });
+  }
+  window.bmAdjustFAAsk=adjustAsk;
+  /* 국내 선발 자원: AI 구단마다 해마다 2~4명만 남기고 나머지 뎁스는 불펜으로 (실적·대형 유망주는 보호) */
+  function thinSP(){
+    if(num(S.month)!==1||num(S.bmSPThinY)===num(S.year))return;S.bmSPThinY=num(S.year);
+    (S.teams||[]).forEach(function(t){
+      if(Number(t.id)===Number(S.user))return;
+      var all=(t.players||[]).filter(isSP),dom=all.filter(function(p){return !p.foreign&&!p.asianQuota;});
+      var prot=dom.filter(function(p){return num(window.bmSPStatValue&&window.bmSPStatValue(p))>=15||(num(p.age)<=24&&num(p.pot)>=86);});
+      var r=Math.random(),K=r<0.25?2:r<0.7?3:4,room=Math.max(0,K-prot.length);
+      var rest=dom.filter(function(p){return prot.indexOf(p)<0;}).sort(function(a,b){return num(b.overall)-num(a.overall);}).slice(room);
+      var left=all.length;
+      rest.reverse().forEach(function(p){if(left<=3)return;p.pos='불펜';p.bmFromSP=num(S.year);left--;});
+      if(rest.length){try{if(typeof window.bmBalanceFirstTeam==='function')window.bmBalanceFirstTeam(t,num(S.month));}catch(e){}}
+    });
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC124/ask+sp',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams){adjustAsk();thinSP();}}catch(e){console.error('SEC124',e);}return r;};});
+    window.bmHook('render','SEC124/ask',function(prev){return function(pg){try{if(pg==='fa'&&S)adjustAsk();}catch(e){}return prev.apply(this,arguments);};});
+    try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
   }
 })();
 
