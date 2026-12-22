@@ -21947,7 +21947,7 @@ if(S&&S.teams){
     var era=(typeof window.__bmRawEraMods==='function')?window.__bmRawEraMods():{hrMult:1,avgDelta:0};
     var sv=window.bmSeasonVar?window.bmSeasonVar():{hrMult:1,avgDelta:0};
     var hrm=Math.pow(n(era.hrMult)||1,0.45)*Math.pow(n(sv.hrMult)||1,0.55);
-    tg={hr:Math.max(0.0170,Math.min(0.0272,0.0222*hrm)),avg:Math.max(0.258,Math.min(0.288,0.268+0.55*(n(era.avgDelta)+n(sv.avgDelta))))};
+    tg={hr:Math.max(0.0170,Math.min(0.0255,0.0222*hrm)),avg:Math.max(0.258,Math.min(0.279,0.268+0.55*(n(era.avgDelta)+n(sv.avgDelta))))};
     S.bmEnvTarget[y]=tg;
     var ks=Object.keys(S.bmEnvTarget);if(ks.length>8)delete S.bmEnvTarget[ks.sort()[0]];
     return tg;
@@ -31864,7 +31864,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 
 </script>
 <script>
-/* ===== SECTION 125: 노장 타자 수명 연장 (타자만 · 비공개) ===== */
+/* ===== SECTION 125: 노장 수명 연장 (타자 크게 · 투수 조금 · 비공개) ===== */
 (function(){
   'use strict';
   if(window.__bmSec125)return;window.__bmSec125=1;
@@ -31872,10 +31872,28 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
   function vet(p){return !!p&&!p.foreign&&!p.asianQuota&&!p.rookie&&typeof p.pos==='string'&&!isPit(p)&&num(p.age)>=32;}
   var KEYS=['contact','power','eye','speed','defense'];
+  /* 투수: 완화 폭을 작게, 각성은 없음. 구속은 떨어지고 제구·구위로 버틴다 */
+  function vetP(p){return !!p&&!p.foreign&&!p.asianQuota&&!p.rookie&&isPit(p)&&num(p.age)>=33;}
+  var PKEYS=['velo','control','stuff','stamina','defense'];
+  function keepP(a){return a<=36?0.45:a<=38?0.25:0;}
+  function agePit(fn,self,args,p){
+    var o0=num(p.overall),pot0=num(p.pot),cl=p.bmCliffDone,snap={};PKEYS.forEach(function(k){snap[k]=p[k];});
+    var r=fn.apply(self,args);
+    try{
+      if(num(p.overall)<o0&&!(!cl&&p.bmCliffDone)&&o0>=68&&Math.random()<keepP(num(p.age))){
+        PKEYS.forEach(function(k){if(snap[k]!=null)p[k]=snap[k];});
+        if(p.velo!=null)p.velo=Math.max(20,num(p.velo)-1);
+        if(typeof bmSyncOVR==='function')bmSyncOVR(p);
+        p.pot=Math.max(num(p.overall),Math.min(pot0,num(p.pot)||pot0));
+      }
+    }catch(e){}
+    return r;
+  }
   function keep(a){return a<=34?0.9:a<=36?0.8:a<=38?0.55:0.15;}
   if(typeof window.bmApplyAnnualAging==='function'){
     var _a=window.bmApplyAnnualAging;
     window.bmApplyAnnualAging=function(p){
+      if(vetP(p))return agePit(_a,this,arguments,p);
       if(!vet(p))return _a.apply(this,arguments);
       var o0=num(p.overall),pot0=num(p.pot),cl=p.bmCliffDone,snap={},age=num(p.age);KEYS.forEach(function(k){snap[k]=p[k];});
       var r=_a.apply(this,arguments);
@@ -31889,7 +31907,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
           p.pot=Math.max(num(p.overall),Math.min(pot0,num(p.pot)||pot0));
         }
         /* 베테랑 각성: 2년 간격으로 최대 두 번, OVR 84까지 */
-        if(!cliff&&num(p.bmVetN)<2&&num(S.year)-num(p.bmVetBloom)>=2&&age>=32&&age<=37&&o0>=70&&num(p.overall)<=83&&Math.random()<(age<=35?0.4:0.2)){
+        if(!cliff&&num(p.bmVetN)<2&&num(S.year)-num(p.bmVetBloom)>=2&&age>=32&&age<=37&&o0>=70&&num(p.overall)<=83&&Math.random()<(age<=35?0.55:0.3)){
           p.bmVetBloom=num(S.year);p.bmVetN=num(p.bmVetN)+1;
           var g=Math.min(2+Math.floor(Math.random()*3),84-num(p.overall)),t0=num(p.overall)+g,n=0;
           while(num(p.overall)<t0&&n++<30){var k=['contact','power','eye'][n%3];if(num(p[k])<97)p[k]=num(p[k])+2;if(typeof bmSyncOVR==='function')bmSyncOVR(p);else break;}
@@ -31903,6 +31921,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var _d=window.bmTryDevDecline;
     window.bmTryDevDecline=function(p){
       if(vet(p)&&num(p.overall)>=70&&Math.random()<(num(p.age)<=36?0.65:num(p.age)<=38?0.4:0))return false;
+      if(vetP(p)&&num(p.overall)>=68&&num(p.age)<=38&&Math.random()<0.3)return false;
       return _d.apply(this,arguments);
     };
   }
@@ -31911,6 +31930,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     window.bmProcessRetirementWills=function(){
       try{if(S&&S.teams&&num(S.bmRetireWillYear)!==num(S.year))S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
         if(vet(p)&&num(p.age)<=38&&num(p.overall)>=76&&num(p.bmRetireWillYear)!==num(S.year)&&Math.random()<0.75)p.bmRetireWillYear=num(S.year);
+        else if(vetP(p)&&num(p.age)<=38&&num(p.overall)>=75&&num(p.bmRetireWillYear)!==num(S.year)&&Math.random()<0.4)p.bmRetireWillYear=num(S.year);
       });});}catch(e){}
       return _r.apply(this,arguments);
     };
