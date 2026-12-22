@@ -2328,6 +2328,12 @@ function openGuide(){
     ["구종 · 포수 리드","투수의 구종 수·등급·조합(예: 투심+커터, 포심+커브)이 탈삼진과 피안타에 영향을 줍니다. 선발인데 구종이 2개 이하면 불리합니다. 주전 포수의 블로킹·포구·송구는 팀 투수 실점에 영향을 주고, 송구가 강한 포수일수록 도루 저지율이 높습니다(선수 상세 수비 세부·수비상에 반영). 너클볼은 포구 좋은 포수가 있어야 제 위력이 납니다. 나이가 들면 포심처럼 힘으로 던지는 구종이 먼저 약해지고, 체인지업·투심 같은 감각형 구종은 오래갑니다. 포심이 무뎌진 제구형 투수는 투심 주력 전환을 검토해 볼 만합니다."],
     ["좌우 상성","타자는 같은 손 투수에게 약하고(좌타자는 좌투수에게 특히 약함), 투수는 같은 손 타자에게 강합니다. 리그에 우완이 많아 좌타자가 조금 유리하고, 좌완 투수는 희소 가치가 있습니다. 선수마다 좌우 편차도 다릅니다. 선수 상세의 좌우 기록에서 상대 좌투·우투 타율, 좌타·우타 피안타율을 확인하세요."],
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
+    ["KBO 데일리 (신문)","월간 시뮬레이션이 끝나면 리그의 큰 소식이 신문으로 먼저 나옵니다(한 번에 최대 5건, 중요한 순). 우승·MVP·대기록·대형 FA·비FA 계약·해외파 복귀·트레이드·영구결번·레전드 은퇴·장기 부상이 실립니다. 화면을 누르면 다음 기사로 넘어가고, 선수 이름을 두 번 누르면 선수 정보가 열립니다. 지난 3시즌 기사는 기록실의 [신문 보관함]에서 다시 볼 수 있습니다."],
+    ["부상 부위 · 재활 · 후유증","부상은 부위(팔꿈치·어깨·손목·하체 등)와 함께 생깁니다. 큰 부상(토미존·어깨 관절와순·무릎 십자인대·손목 골절)은 수술 후 3~15개월 재활이 필요해 시즌을 넘겨 결장할 수 있고, 선수단 화면에 '시즌 아웃'·'재활'로 표시됩니다. 큰 수술을 받은 선수는 복귀 후 한동안 구속·제구·파워가 떨어졌다가 회복하지만, 드물게 예전 기량을 끝내 되찾지 못하기도 합니다. 햄스트링·무릎 부상 뒤에는 주력이 떨어질 수 있습니다."],
+    ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다."],
+    ["예비 FA · 비FA 다년 계약","FA 자격 취득 2시즌 이내인 핵심 국내 선수(OVR 70+)는 계약 화면에서 비FA 다년 계약을 제안할 수 있습니다(9~10월 제외). 우리 팀 선수가 예비 FA가 되면 소식으로 알려드리니, 다른 구단처럼 시즌 중에 미리 묶어 두세요."],
+    ["피로 현황판 · 영입 정보 · 세부 지표","선수단 화면의 [피로 현황판]에서 1군 전체 피로를 한눈에 보고 휴식 모드를 바로 바꿀 수 있습니다. FA·트레이드 목록에는 투타와 구종 등급(투수), 수비 세부 등급(타자)이 함께 표시됩니다. 기록실에는 시즌 세부 지표 TOP 5(WAR·wRC+·FIP·홀드·QS·OAA·도루 저지율)가 있습니다."],
+    ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
     ["월별 단장 업무","월별 업무표는 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 표시합니다. 선수단 이동과 경기 운영은 포함하지 않습니다. 월간 운영 화면의 [이번 달 추천 행동]에서 빨간 필수 항목을 모두 마쳐야 시뮬레이션이 실행되고, 초록 권장 항목은 선택입니다."]
   ];
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">GAME MANUAL</div><h2>FRONT OFFICE MANAGER 2027 가이드북</h2>
@@ -13368,8 +13374,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
 
   window.bmOpenNonFAMultiModal=function(pid){
     if(typeof S==='undefined'||!S)return;
-    if(![11,12,1,2].includes(Number(S.month))){
-      alert('비FA 다년계약 협상은 스토브리그·연봉 계약 기간(11월~2월)에만 가능합니다.');
+    if([9,10].includes(Number(S.month))){
+      alert('비FA 다년계약 협상은 9~10월(시즌 막바지·포스트시즌)에는 할 수 없습니다. 11월부터 다시 협상할 수 있어요.');
       return;
     }
     const t=typeof T==='function'?T():S.teams[0];
@@ -27087,13 +27093,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       {id:'kpi',who:'fin',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'<b>사용 가능 예산</b>은 실제로 쓸 수 있는 돈, <b>샐러리캡 잔여</b>는 선수 연봉에 더 쓸 수 있는 한도예요. 두 지갑을 함께 봐야 해요. 캡을 넘기면 제재금이 나와요!'},
       {id:'goRoster',who:'ana',tap:true,target:function(){return navBtn('roster');},text:'선수 얘기는 제가 할게요. <b>선수단</b>을 눌러 보세요!'},
       {id:'apt',who:'ana',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 다른 자리로 옮기려면 그 포지션의 <b>최소 요구치</b>(포구·송구·범위·센스, 포수는 블로킹)를 채워야 해요. 🔒가 붙은 자리는 아직 못 가요.'},
-      {id:'fatigue',who:'ana',page:'roster',text:'하나 더! 포수·유격수처럼 <b>수비 부담</b>이 큰 자리, 많이 던진 투수는 <b>피로</b>가 쌓여요. 피로가 높으면 수비·타격·구위가 잠깐 떨어지고 다치기도 쉬워요. 선수단 화면의 <b>피로 배지</b>를 보고, 선수 상세에서 <b>휴식</b>을 조정할 수 있어요. 기본은 감독이 알아서 쉬게 해요.'},
+      {id:'fatigue',who:'ana',page:'roster',target:function(){return first(['#content .bm-fb-card']);},text:'하나 더! 포수·유격수처럼 <b>수비 부담</b>이 큰 자리, 많이 던진 투수는 <b>피로</b>가 쌓여요. 피로가 높으면 수비·타격·구위가 잠깐 떨어지고 다치기도 쉬워요. <b>피로 현황판</b>에서 1군 전체를 보고 휴식을 바로 정할 수 있어요.'},
       {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 2억, 시즌당 10명까지예요. 참고로 선수마다 <b>꽃피는 시기</b>가 달라요. 일찍 크는 선수, 늦게 크는 선수, 오래 버티는 선수… 써 보면서 알아가 보세요.'},
       {id:'draft',who:'sc',page:'draft',target:function(){return boxByText(/^직접 지명$/,70)||boxByText(/^드래프트 방식$/,100);},text:'<b>신인 · 육성</b> 화면도 제 담당이에요. 9월 드래프트 1라운드는 <b>단장님이 직접 지명</b>하고, 겨울(11~1월)엔 유망주 2~4명을 <b>해외 연수</b>에 보내 잠재력을 키울 수 있어요.'},
       {id:'career',who:'sc',page:'draft',target:function(){return first(['#content .bm-tw-card > .split','#content .bm-tw-card','#content .bm-dt-card']);},text:'같은 겨울에 <b>커리어 전환</b>(투타 전향 · 포지션·보직 변경 · 구종 추가), <b>수비 특훈</b>, 구종을 다듬는 <b>투구 특훈</b>도 신청할 수 있어요. 포심 대신 <b>투심을 주무기</b>로 바꾸는 길도 있죠. 나이가 들면 <b>포심부터 무뎌지고</b> 체인지업·투심 같은 감각형 구종은 오래가서, 베테랑 투수에게 특히 쓸모 있어요. 다만 전환은 실패하면 오히려 손해라, 꼭 필요한 선수에게만 권해요. 결과는 2월 스프링캠프에서 나와요.'},
       {id:'goFA',who:'neg',tap:true,target:function(){return navBtn('fa');},text:'스토브리그의 꽃은 FA죠. <b>'+(isMob?'시장':'FA 시장')+'</b>을 눌러 보세요!'},
       {id:'faRow',who:'neg',page:'fa',target:function(){return first(['#content .bm-fit-head','#content .fa-player-row']);},text:'FA 선수 옆의 <b>초록 표시</b>는 "우리 팀 어느 자리에 맞는지"예요. 그리고 외국인 선수는 <b>KBO에 맞는지 뚜껑을 열어 봐야 알아요.</b> 능력치가 좋아도 부진할 수 있고, 잘하면 해외 구단이 데려가려 하죠. 부진하면 시즌 중 교체도 할 수 있어요.'},
       {id:'goHome',who:'ops',tap:true,target:function(){return navBtn('home');},text:'다시 운영팀장 강운영이에요. <b>단장실</b>로 돌아가 볼까요?'},
+      {id:'paper',who:'pr',page:'home',text:'한 달이 끝나면 리그의 큰 소식이 <b>KBO 데일리</b> 신문으로 먼저 나와요. 화면을 누르면 다음 기사, 선수 이름을 두 번 누르면 선수 정보! 지난 기사는 기록실 <b>신문 보관함</b>에 있어요.'},
       {id:'bell',who:'pr',page:'home',target:function(){return first(['#bmUBell']);},text:'놓친 알림이나 남은 필수 업무는 이 <b>종</b>에서 볼 수 있어요.'},
       {id:'guide',who:'pr',page:'home',target:function(){return first(['header button[aria-label="가이드북 열기"]','header button[title*="가이드"]']);},text:'규정이나 용어가 헷갈리면 <b>가이드북</b>을 펼쳐 보세요. 각 화면의 "이 창 가이드"도 있어요.'},
       {id:'go',who:'ops',page:'home',target:function(){return first(['.bm-u-fab','button.bm-u-go:not(.bm-u-go-aside)','button.bm-u-go']);},text:'할 일을 마치면 여기를 눌러 <b>다음 달</b>로! 경기는 리그 전체가 자동으로 진행돼요.'},
@@ -30335,6 +30342,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(info.until>num(S.year)*12+10)info.out=num(S.year);
     }
     p.bmInj=info;
+    if(allowMajor){try{if(window.bmInjOnAssign)window.bmInjOnAssign(p,info);}catch(e){}}
     if(info.until)holdOut(p);
     return info;
   }
@@ -30641,6 +30649,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
             var cc={nk:nick(t.id),pi:pic,pl:plain(pic),op:bi.op,mo:mo,pit:isPit(p)};
             out.push(mk('comeback','[복귀]',keyC,450+num(p.overall)-80,cc,{ctid:t.id,tids:[t.id],ppl:[P(pic)],img:{k:isPit(p)?'record_pit':'record_bat',t:[t.id]}}));}
         }
+        if(bi&&bi.op){try{if(window.bmInjOnReturn)window.bmInjOnReturn(p,bi);}catch(e){}}
         if(p.bmInj)delete p.bmInj;return;
       }
       var prev=snap?num(snap.inj[p.id]):null,known=snap&&snap.tm[p.id]!=null;
@@ -31235,6 +31244,209 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('render=window.render;loadGame=window.loadGame');}catch(e){}
   }
   applyFav();
+})();
+
+</script>
+<script>
+/* ===== SECTION 120: 부상 후유증(비공개) · 우리 팀 예비 FA 알림 · 영입 화면 정보 · 기록실 세부 지표 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec120)return;window.__bmSec120=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function $(id){return document.getElementById(id);}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function myTeam(){try{return typeof T==='function'?T():null;}catch(e){return null;}}
+  function uid(){return Number(S&&S.user);}
+  function teamOf(p){var r=null;(S&&S.teams||[]).forEach(function(t){if(!r&&(t.players||[]).indexOf(p)>=0)r=t;});return r;}
+  function sync(p){try{if(typeof bmSyncOVR==='function')bmSyncOVR(p);}catch(e){}}
+  function addA(p,k,d){if(p[k]==null)return 0;var o=num(p[k]),n=Math.max(20,Math.min(99,o+d));p[k]=n;return n-o;}
+  function news(text,lv){S.news=S.news||[];S.news.push({text:text,level:lv||'medium',year:S.year,month:S.month});}
+
+  /* ---------------- 1) 큰 부상 후유증 (비공개) ---------------- */
+  /* 일시 하락: 능력치를 깎고 몇 달에 걸쳐 되돌린다 */
+  function tempDip(p,drops,months){
+    var rec={m:months,d:{}};
+    Object.keys(drops).forEach(function(k){var got=addA(p,k,-drops[k]);if(got<0)rec.d[k]=-got;});
+    if(Object.keys(rec.d).length){p.bmAfter=p.bmAfter&&p.bmAfter.d?mergeA(p.bmAfter,rec):rec;}
+    sync(p);
+  }
+  function mergeA(a,b){Object.keys(b.d).forEach(function(k){a.d[k]=num(a.d[k])+b.d[k];});a.m=Math.max(num(a.m),b.m);return a;}
+  function permDrop(p,drops,capPot){
+    Object.keys(drops).forEach(function(k){addA(p,k,-drops[k]);});
+    sync(p);
+    if(capPot)p.pot=Math.max(num(p.overall),Math.min(num(p.pot),num(p.overall)+1));
+  }
+  function recoverMonthly(){
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      var a=p.bmAfter;if(!a||!a.d)return;
+      if(num(p.injury)>0)return;           /* 다시 다치면 회복도 멈춤 */
+      var m=Math.max(1,num(a.m));
+      Object.keys(a.d).forEach(function(k){var rem=num(a.d[k]);if(rem<=0)return;var step=Math.ceil(rem/m);addA(p,k,step);a.d[k]=rem-step;});
+      a.m=m-1;
+      if(a.m<=0||Object.keys(a.d).every(function(k){return num(a.d[k])<=0;}))delete p.bmAfter;
+      sync(p);
+    });});
+  }
+  /* 수술 후 복귀 시점 */
+  window.bmInjOnReturn=function(p,info){
+    try{
+      if(!p||!info||!info.op||p.bmInjAfterDone===String(info.y)+'-'+info.m)return;
+      p.bmInjAfterDone=String(info.y)+'-'+info.m;
+      var pit=isPit(p),part=info.part,r=Math.random(),mine=teamOf(p)&&Number(teamOf(p).id)===uid(),collapse=false;
+      if(pit&&part==='elbow'){            /* 토미존 */
+        if(r<0.12){collapse=true;permDrop(p,{velo:ri(5,9),stuff:ri(5,9),control:ri(2,5)},true);}
+        else{tempDip(p,{velo:ri(1,3),control:ri(2,5),stuff:ri(1,3)},6);if(Math.random()<0.25)permDrop(p,{velo:ri(1,2)},false);}
+      }else if(pit&&part==='shoulder'){   /* 어깨 관절와순: 더 위험 */
+        if(r<0.25){collapse=true;permDrop(p,{velo:ri(6,10),stuff:ri(5,9),control:ri(2,4)},true);}
+        else{tempDip(p,{velo:ri(2,4),control:ri(2,4),stuff:ri(2,5)},8);if(Math.random()<0.5)permDrop(p,{velo:ri(1,3)},false);}
+      }else if(pit){                       /* 투수 하체 */
+        tempDip(p,{control:ri(1,3),stamina:ri(1,3)},3);
+      }else if(part==='leg'){             /* 무릎 십자인대: 주력은 영구 하락 */
+        permDrop(p,{speed:ri(3,8),defense:ri(1,3)},false);
+        if(r<0.08){collapse=true;permDrop(p,{speed:ri(4,8),power:ri(2,5),contact:ri(2,4)},true);}
+        else tempDip(p,{contact:ri(1,3),power:ri(1,3)},4);
+      }else if(part==='arm'){             /* 손목 골절: 파워가 한동안 안 돌아온다 */
+        tempDip(p,{power:ri(3,6),contact:ri(1,2)},5);if(Math.random()<0.2)permDrop(p,{power:ri(1,3)},false);
+      }else if(part==='shoulder'){
+        if(r<0.06){collapse=true;permDrop(p,{power:ri(4,7),defense:ri(2,4)},true);}
+        else tempDip(p,{power:ri(2,4),defense:ri(2,3)},5);
+      }
+      if(collapse){p.bmCareerHit={y:num(S.year),part:part};
+        if(mine)news('[재활 경과] '+p.name+'('+p.pos+') — 수술 이후 예전 '+(pit?'구위':'몸놀림')+'을 되찾지 못하고 있다는 평가가 나옵니다.','medium');}
+    }catch(e){console.error('SEC120 after',e);}
+  };
+  /* 부상 발생 시점: 햄스트링·무릎 염좌는 주력이 떨어질 수 있다 */
+  window.bmInjOnAssign=function(p,info){
+    try{
+      if(!p||!info||isPit(p))return;
+      var nm=String(info.name||'');
+      if(/햄스트링/.test(nm)){
+        p.bmHamCount=num(p.bmHamCount)+1;
+        var rep=p.bmHamCount>=2;
+        if(Math.random()<(rep?0.6:0.3))permDrop(p,{speed:rep?ri(2,5):ri(1,3)},false);
+      }else if(/무릎|종아리/.test(nm)&&!info.op){
+        if(Math.random()<0.15)permDrop(p,{speed:ri(1,2)},false);
+      }
+    }catch(e){}
+  };
+
+  /* ---------------- 2) 우리 팀 예비 FA 알림 ---------------- */
+  function preFAList(){
+    var t=myTeam();if(!t)return [];
+    return (t.players||[]).filter(function(p){
+      if(p.foreign||p.asianQuota||p.rookie||p.nonFAMultiYear||p.faSigned||num(p.overall)<78)return false;
+      if(typeof window.bmNearFA==='function'&&!window.bmNearFA(p))return false;
+      var need=8,svc=0;try{need=num(window.bmRequiredFASeasons(p));svc=num(window.bmFAServiceYears(p));}catch(e){}
+      return svc>=need-1;
+    }).sort(function(a,b){return num(b.overall)-num(a.overall);});
+  }
+  window.bmPreFAList=preFAList;
+  function preFAAlert(){
+    var M=num(S.month);if(M===9||M===10||M===11)return;
+    var Y=num(S.year),seasonKey=M>=12?Y+1:Y;
+    S.bmPreFAWarn=S.bmPreFAWarn||{};var w=S.bmPreFAWarn[seasonKey]=S.bmPreFAWarn[seasonKey]||{};
+    Object.keys(S.bmPreFAWarn).forEach(function(k){if(num(k)<seasonKey-1)delete S.bmPreFAWarn[k];});
+    var l=preFAList(),fresh=l.filter(function(p){return !w[p.id];});
+    if(fresh.length){
+      fresh.forEach(function(p){w[p.id]=1;});
+      news('[예비 FA] '+fresh.map(function(p){return p.name+'('+p.pos+' · OVR '+p.overall+')';}).join(', ')+' — 이번 시즌이 끝나면 FA 자격을 얻어요. 다른 구단은 예비 FA를 시즌 중에도 비FA 다년으로 묶고 있으니 계약 화면에서 미리 협상해 보세요.','high');
+    }
+    if(M===8&&l.length&&!w.aug){
+      w.aug=1;
+      news('[예비 FA] 9~10월에는 비FA 다년 협상을 할 수 없어요. '+l.map(function(p){return p.name;}).join(', ')+' 협상은 8월이 시즌 중 마지막 기회예요.','high');
+    }
+  }
+
+  /* ---------------- 3) 영입 화면: 투타 · 구종 · 수비 세부 ---------------- */
+  function pg(v){v=num(v);return v>=75?'상':v>=60?'중':'하';}
+  function dg(v){v=num(v);return v>=80?'A':v>=70?'B':v>=60?'C':'D';}
+  var PSHORT={'슬라이더':'슬라','체인지업':'체인','스플리터':'스플','서클체인지업':'서클','너클커브':'너클C','스위퍼':'스위퍼','커터':'커터','커브':'커브','포심':'포심','투심':'투심','싱커':'싱커','포크':'포크','슬러브':'슬러브','너클볼':'너클볼','이퓨스':'이퓨스','팜볼':'팜볼'};
+  function infoLine(p){
+    var h=p.hand?esc(p.hand):'';
+    if(isPit(p)){
+      var l=null;try{l=window.bmPitches?window.bmPitches(p):null;}catch(e){}
+      var ps=l&&l.length?l.map(function(x){return esc(PSHORT[x.n]||x.n)+' '+pg(x.v);}).join(' · '):'';
+      return (h?h+' · ':'')+(ps||'구종 정보 없음');
+    }
+    var d=null;try{d=window.bmDefSub?window.bmDefSub(p):null;}catch(e){}
+    var ds=d?('포구 '+dg(d.c)+' · 송구 '+dg(d.a)+' · 범위 '+dg(d.r)+(p.pos==='포수'?' · 블로킹 '+dg(d.b):'')):'';
+    return (h?h+' · ':'')+(ds||'');
+  }
+  function findAnyP(id){
+    var r=null;(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){if(!r&&String(p.id)===String(id))r=p;});});
+    if(!r)['fa','foreignPool','foreignMarket','postingPool','releasedPool','overseasPool'].forEach(function(k){if(!r&&Array.isArray(S[k]))r=S[k].find(function(p){return p&&String(p.id)===String(id);})||null;});
+    return r;
+  }
+  function tradeInfo(){
+    ['bmTradeReceive','bmTradeGive'].forEach(function(id){
+      var sel=$(id);if(!sel)return;
+      var box=sel.parentNode.querySelector('.bm-acq-sel[data-for="'+id+'"]');
+      if(!box){box=document.createElement('div');box.className='bm-acq-sel';box.setAttribute('data-for',id);box.style.cssText='font-size:11.5px;color:var(--muted,#8a94a6);margin:4px 0 2px;line-height:1.4';sel.insertAdjacentElement('afterend',box);
+        sel.addEventListener('change',function(){upd();});}
+      function upd(){var p=findAnyP(sel.value),tx=p?(p.name+' · '+infoLine(p)):'';if(box.textContent!==tx)box.textContent=tx;}
+      upd();
+    });
+  }
+  function decorateAcq(page){
+    if(['fa','trade','postingMarket','overseas'].indexOf(page)<0)return;
+    var c=$('content');if(!c)return;
+    if(page==='trade'){tradeInfo();var mo=c.__bmAcqMo;if(!mo){var busy=false;mo=new MutationObserver(function(){if(busy)return;busy=true;try{tradeInfo();}catch(e){}setTimeout(function(){busy=false;},0);});mo.observe(c,{childList:true,subtree:true});c.__bmAcqMo=mo;}}
+    [].slice.call(c.querySelectorAll('[onclick*="profile("]')).forEach(function(el){
+      if(el.closest('.bm-acq-done')||el.querySelector('.bm-acq'))return;
+      var mm=/profile\(\s*['"]?(-?\d+)/.exec(el.getAttribute('onclick')||'');if(!mm)return;
+      var p=findAnyP(mm[1]);if(!p)return;var txt=infoLine(p);if(!txt)return;
+      var tgt=null;
+      if(el.tagName==='TR')tgt=el.querySelector('td b')?el.querySelector('td b').parentNode:el.querySelector('td');
+      else if(el.tagName==='BUTTON'){var row=el.closest('.fa-player-row')||el.parentNode&&el.parentNode.parentNode;if(row&&row.querySelector('.bm-acq'))return;tgt=row&&row.firstElementChild&&row.firstElementChild!==el&&!row.firstElementChild.contains(el)?row.firstElementChild:null;}
+      else tgt=el;
+      if(!tgt)return;
+      tgt.insertAdjacentHTML('beforeend','<div class="bm-acq" style="font-size:11px;color:var(--muted,#8a94a6);font-weight:500;margin-top:2px;white-space:normal;line-height:1.35">'+txt+'</div>');
+      el.classList.add('bm-acq-done');
+    });
+  }
+
+  /* ---------------- 4) 기록실: 시즌 세부 지표 TOP 5 ---------------- */
+  function seasonRows(){
+    var Y=num(S.year),M=num(S.month),useY=(M>=4&&M<=10)?Y:(M>=11?Y:Y-1),rows=[];
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      var st=p.stats||{},s=(st.seasonByYear&&st.seasonByYear[useY])||(useY===Y?st.season:null);
+      if(!s||!(num(s.g)>0))return;rows.push({p:p,t:t,s:s});
+    });});
+    return {y:useY,rows:rows};
+  }
+  function topTable(title,rows,val,fmt,unit,asc){
+    var r=rows.filter(function(x){return val(x)!=null&&isFinite(val(x));}).sort(function(a,b){return asc?val(a)-val(b):val(b)-val(a);}).slice(0,5);
+    var body=r.length?r.map(function(x,i){return '<tr onclick="profile('+x.p.id+')" style="cursor:pointer"><td>'+(i+1)+'</td><td><b>'+esc(x.p.name)+'</b> <span class="muted" style="font-size:11.5px">'+esc(String(x.t.name).split(' ').pop())+'</span></td><td style="text-align:right"><b>'+fmt(val(x))+'</b>'+(unit?' '+unit:'')+'</td></tr>';}).join(''):'<tr><td colspan="3" class="muted">기록 없음</td></tr>';
+    return '<div class="card"><h3 style="margin:0 0 6px">'+title+'</h3><div class="tablewrap"><table><tbody>'+body+'</tbody></table></div></div>';
+  }
+  function recordsCard(page){
+    if(page!=='records')return;var c=$('content');if(!c||c.querySelector('.bm-rec-adv'))return;
+    var d=seasonRows(),R=d.rows;if(!R.length)return;
+    var games=Math.max(1,Math.round(R.filter(function(x){return !isPit(x.p);}).reduce(function(m,x){return Math.max(m,num(x.s.g));},0)));
+    var qPA=Math.round(games*3.1),qIP=games;
+    var hit=R.filter(function(x){return !isPit(x.p);}),pit=R.filter(function(x){return isPit(x.p);});
+    var f1=function(v){return v.toFixed(1);},f0=function(v){return Math.round(v);},f2=function(v){return v.toFixed(2);},pc=function(v){return (v*100).toFixed(1)+'%';};
+    var html='<div class="bm-rec-adv"><h3 style="margin:18px 0 4px">'+d.y+' 시즌 세부 지표 TOP 5</h3><div class="sub" style="margin-bottom:8px">규정 기준: 타석 '+qPA+' · 이닝 '+qIP+' (현재 경기 수 기준) · 이름을 누르면 선수 상세</div><div class="grid two">'
+      +topTable('WAR (타자)',hit,function(x){return num(x.s.war);},f1,'')
+      +topTable('WAR (투수)',pit,function(x){return num(x.s.war);},f1,'')
+      +topTable('wRC+ (규정타석)',hit.filter(function(x){return num(x.s.pa)>=qPA;}),function(x){return num(x.s.wrcPlus);},f0,'')
+      +topTable('FIP (규정이닝 · 낮은 순)',pit.filter(function(x){return num(x.s.outs)/3>=qIP;}),function(x){return num(x.s.fip)||null;},f2,'',true)
+      +topTable('홀드',pit,function(x){return num(x.s.hold);},f0,'홀드')
+      +topTable('퀄리티 스타트',pit,function(x){return num(x.s.qs);},f0,'회')
+      +topTable('수비 OAA',hit,function(x){return num(x.s.oaa);},function(v){return (v>0?'+':'')+Math.round(v);},'')
+      +topTable('도루 저지율 (포수 · 시도 20+)',hit.filter(function(x){return x.p.pos==='포수'&&num(x.s.csCaught)+num(x.s.sbAllowed)>=20;}),function(x){var a=num(x.s.csCaught)+num(x.s.sbAllowed);return a?num(x.s.csCaught)/a:null;},pc,'')
+      +'</div></div>';
+    var anchor=[].slice.call(c.querySelectorAll('h3')).find(function(h){return /통산 리더보드/.test(h.textContent||'');});
+    if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else c.insertAdjacentHTML('beforeend',html);
+  }
+
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC120/after+prefa',function(prev){return function(){var r=prev.apply(this,arguments);try{if(typeof S!=='undefined'&&S&&S.teams){recoverMonthly();preFAAlert();}}catch(e){console.error('SEC120',e);}return r;};});
+    window.bmHook('render','SEC120/acq+records',function(prev){return function(page){var r=prev.apply(this,arguments);try{decorateAcq(page);recordsCard(page);}catch(e){console.error('SEC120 render',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
 })();
 
 </script>
