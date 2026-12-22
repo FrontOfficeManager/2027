@@ -30715,7 +30715,6 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
    +'#bmNP .np-txt{font-size:15px;line-height:1.75;text-align:left;word-break:keep-all}'
    +'#bmNP .np-txt p{margin:0 0 10px}'
    +'#bmNP .np-lead{font-weight:700}'
-   +'#bmNP .np-txt p:first-child::first-letter{font-size:2.1em;font-weight:900;float:left;line-height:1;margin:2px 6px 0 0}'
    +'#bmNP .np-ppl{border-top:1px solid #9a978f;border-bottom:1px solid #9a978f;padding:6px 0;margin:4px 0 10px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}'
    +'#bmNP .np-ppl .np-side{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}'
    +'#bmNP .np-ppl b{font-size:12px;color:#55524c;min-width:58px}'
@@ -31018,7 +31017,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       /* 해외에서 보낸 시간만큼 나이·기량 변화 */
       var age0=num(p.age);p.age=age0+yrs;
       var dv=0;for(var i=0;i<yrs;i++){var ag=age0+i;dv+=ag<=28?ri(0,2):ag<=31?ri(-1,1):ri(-3,-1);}
-      p.overall=Math.max(70,Math.min(96,num(p.overall)+dv));p.pot=Math.max(num(p.overall),num(p.pot));
+      var tgtO=Math.max(70,Math.min(96,num(p.overall)+dv));
+      try{if(typeof bmFitStats==='function')bmFitStats(p,tgtO);if(typeof window.bmAlignOverall==='function')window.bmAlignOverall(p,tgtO);else{p.overall=tgtO;if(typeof bmSyncOVR==='function')bmSyncOVR(p);}}catch(e){p.overall=tgtO;}
+      p.pot=Math.max(num(p.overall),num(p.pot));
       var orig=teams().find(function(t){return Number(t.id)===num(a.tid);});
       var cands=teams().filter(function(t){return Number(t.id)!==uid();});
       var dest=(orig&&Number(orig.id)!==uid()&&Math.random()<0.65)?orig:cands[ri(0,cands.length-1)];
@@ -31050,6 +31051,150 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };});
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
   }
+})();
+
+</script>
+<script>
+/* ===== SECTION 119: 피로 현황판 · 게임 화면 응원 구단 컬러 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec119)return;window.__bmSec119=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function $(id){return document.getElementById(id);}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
+  function myTeam(){try{return typeof T==='function'?T():null;}catch(e){return null;}}
+  function offSeason(){var m=num(S&&S.month);return m===11||m===12||m===1||m===2;}
+
+  /* ---------------- 1) 피로 현황판 ---------------- */
+  var FREE=8,REST=18,MAX=30;
+  function fat(p){return isPit(p)?num(p.bmPFatigue):num(p.bmFatigue);}
+  function resting(p){
+    var md=p.bmRestMode||'auto';if(md==='rest')return true;if(md==='push')return false;
+    return isPit(p)?!!p.bmPResting:!!p.bmResting;
+  }
+  function effect(p){
+    var f=fat(p),ex=Math.max(0,f-FREE);if(!ex)return '';
+    if(isPit(p)){var d=window.bmPitFatigueDrop?window.bmPitFatigueDrop(p):{stuff:Math.round(ex*0.35),control:Math.round(ex*0.3),velo:Math.round(ex*0.25)};
+      return '구위 −'+d.stuff+' · 제구 −'+d.control+' · 구속 −'+d.velo+' · 부상 위험 ↑';}
+    var dd=window.bmFatigueDefDrop?window.bmFatigueDefDrop(p):Math.min(13,Math.round(ex*0.6));
+    return '수비 −'+dd+' · 타격 −'+Math.round(ex*1.4)+'리 · 부상 위험 ↑';
+  }
+  function col(f){return f>=REST?'#ef6461':f>=FREE?'#f0b44c':'#3ecf8e';}
+  function lv(f){return f>=REST?'lv2':f>=FREE?'lv1':'lv0';}
+  function lists(){
+    var t=myTeam();if(!t)return {hit:[],pit:[]};
+    var one=(t.players||[]).filter(function(p){return p.squad==='1군';});
+    var by=function(a,b){return fat(b)-fat(a);};
+    return {hit:one.filter(function(p){return !isPit(p);}).sort(by),pit:one.filter(isPit).sort(by)};
+  }
+  function counts(){
+    var l=lists(),all=l.hit.concat(l.pit),c={warn:0,risk:0,rest:0};
+    all.forEach(function(p){if(num(p.injury)>0)return;var f=fat(p);if(f>=REST)c.risk++;else if(f>=FREE)c.warn++;if(resting(p))c.rest++;});
+    return c;
+  }
+  var CSS='.bm-fb-row{display:grid;grid-template-columns:minmax(110px,1.1fr) minmax(120px,1.4fr) auto;gap:6px 12px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--u-line,rgba(127,127,127,.16))}'
+    +'.bm-fb-row .nm{font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bm-fb-row .nm small{font-weight:500;color:var(--muted,#8a94a6);margin-left:4px}'
+    +'.bm-fb-bar{position:relative;height:9px;border-radius:999px;background:rgba(127,127,127,.22);overflow:hidden}.bm-fb-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}'
+    +'.bm-fb-bar b{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(127,127,127,.55)}'
+    +'.bm-fb-bar i.lv0{background:#3ecf8e!important}.bm-fb-bar i.lv1{background:#f0b44c!important}.bm-fb-bar i.lv2{background:#ef6461!important}'
+    +'.bm-fb-v{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    +'.bm-fb-ef{grid-column:1/-1;font-size:11.5px;color:var(--muted,#8a94a6);margin-top:-2px}'
+    +'.bm-fb-seg{display:inline-flex;border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:8px;overflow:hidden}'
+    +'.bm-fb-seg button{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 8px!important;font-size:11.5px!important;min-height:0!important;color:var(--muted,#8a94a6)!important;box-shadow:none!important;width:auto!important}'
+    +'.bm-fb-seg button.on{background:rgba(255,255,255,.16)!important;color:var(--club-ink,#fff)!important;font-weight:800;box-shadow:inset 0 -2px 0 var(--club-ink,#39ca8b)!important}'
+    +'body.bm-light .bm-fb-seg button.on{background:rgba(0,0,0,.07)!important;color:var(--club-accent,#111)!important;box-shadow:inset 0 -2px 0 var(--club-accent,#111)!important}'
+    +'.bm-fb-tag{font-size:10.5px;border-radius:999px;padding:0 6px;border:1px solid currentColor;margin-left:4px;vertical-align:middle}'
+    +'@media (max-width:640px){.bm-fb-row{grid-template-columns:1fr auto}.bm-fb-row .bar{grid-column:1/-1;order:3}.bm-fb-row .ctl{order:2}.bm-fb-ef{order:4}}'
+    +'.bm-fb-sum{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.bm-fb-sum span b{font-variant-numeric:tabular-nums}';
+  function css(){if($('bmFBcss'))return;var s=document.createElement('style');s.id='bmFBcss';s.textContent=CSS;document.head.appendChild(s);}
+  function row(p){
+    var f=fat(p),md=p.bmRestMode||'auto',inj=num(p.injury)>0,rs=resting(p),w=Math.min(100,f/MAX*100);
+    var seg='<span class="bm-fb-seg">'+[['auto','감독'],['rest','휴식'],['push','강행']].map(function(x){return '<button class="'+(md===x[0]?'on':'')+'" onclick="bmFBSet('+p.id+',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</span>';
+    var tags=(inj?'<span class="bm-fb-tag" style="color:#ef6461">부상</span>':'')+(rs&&!inj?'<span class="bm-fb-tag" style="color:var(--muted,#8a94a6)">'+(isPit(p)?(String(p.pos)==='선발'?'등판 간격 조정':'연투 관리'):'수비 휴식')+'</span>':'');
+    var ef=inj?'':effect(p);
+    return '<div class="bm-fb-row"><div class="nm" onclick="profile('+p.id+')">'+esc(p.name)+'<small>'+esc(p.pos)+'</small>'+tags+'</div>'
+      +'<div class="bar" style="display:flex;align-items:center;gap:8px"><div class="bm-fb-bar" style="flex:1"><i class="'+lv(f)+'" style="width:'+w+'%"></i><b style="left:'+(FREE/MAX*100)+'%"></b><b style="left:'+(REST/MAX*100)+'%"></b></div><span class="bm-fb-v" style="color:'+col(f)+'">'+Math.round(f)+'</span></div>'
+      +'<div class="ctl">'+seg+'</div>'+(ef?'<div class="bm-fb-ef">'+ef+'</div>':'')+'</div>';
+  }
+  window.bmFatigueBoard=function(){
+    css();var m=$('modal'),b=$('modalback');if(!m||!b||!S)return;
+    var l=lists(),c=counts(),off=offSeason();
+    var sec=function(title,arr){return '<div class="section" style="margin-top:12px">'+title+' <span class="sub" style="font-weight:400">('+arr.length+'명 · 피로 높은 순)</span></div>'+(arr.length?arr.map(row).join(''):'<div class="muted" style="padding:8px 0">1군 선수가 없습니다.</div>');};
+    m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">FATIGUE BOARD</div><h2>피로 현황판</h2>'
+      +'<div class="bm-fb-sum"><span>주의 <b style="color:#f0b44c">'+c.warn+'</b>명</span><span>위험 <b style="color:#ef6461">'+c.risk+'</b>명</span><span>휴식 중 <b>'+c.rest+'</b>명</span></div>'
+      +'<div class="sub" style="font-size:12px;margin-top:6px">피로 '+FREE+' 이상부터 능력치가 일시적으로 떨어지고, '+REST+' 이상이면 감독 판단 모드에서 자동으로 휴식을 줍니다. 피로는 매달 출전량만큼 쌓이고 쉬면 빨리 회복돼요.'+(off?' <b>비시즌에는 모두 회복됩니다.</b>':'')+'</div>'
+      +'<div class="sub" style="font-size:11.5px">막대의 세로선: 왼쪽 = 능력치 하락 시작('+FREE+'), 오른쪽 = 자동 휴식('+REST+') · 이름을 누르면 선수 상세</div>'
+      +sec('타자 · 수비 피로',l.hit)+sec('투수 · 투구 피로',l.pit);
+    b.style.display='flex';
+  };
+  window.bmFBSet=function(id,md){
+    var t=myTeam();if(!t)return;var p=(t.players||[]).find(function(x){return String(x.id)===String(id);});if(!p)return;
+    p.bmRestMode=md;if(md!=='auto'){p.bmResting=false;p.bmPResting=false;}
+    if(typeof toast==='function')toast(p.name+' · '+(md==='rest'?'휴식':md==='push'?'휴식 없이 강행':'감독 판단'),'t-ok');
+    var sc=$('modal')?$('modal').scrollTop:0;window.bmFatigueBoard();if($('modal'))$('modal').scrollTop=sc;
+  };
+  function rosterCard(pg){
+    if(pg!=='roster')return;var c=$('content');if(!c||c.querySelector('.bm-fb-card')||!S)return;
+    var k=counts(),off=offSeason();
+    var d=document.createElement('div');d.className='card bm-fb-card';
+    d.innerHTML='<div class="split"><div><h3 style="margin:0">피로 현황판</h3><div class="bm-fb-sum sub" style="margin-top:4px">'+(off?'<span>비시즌 · 모든 선수 피로 회복</span>':'<span>주의 <b style="color:#f0b44c">'+k.warn+'</b>명</span><span>위험 <b style="color:#ef6461">'+k.risk+'</b>명</span><span>휴식 중 <b>'+k.rest+'</b>명</span>')+'</div></div><button class="primary" onclick="bmFatigueBoard()">열기</button></div>';
+    var first=c.querySelector('.card');if(first&&first.parentNode)first.parentNode.insertBefore(d,first.nextSibling);else c.appendChild(d);
+  }
+
+  /* ---------------- 2) 게임 화면 컬러: 운영 구단 / 응원 구단 ---------------- */
+  var PK='bm_ingame_color';
+  function pref(){try{return localStorage.getItem(PK)==='fav'?'fav':'team';}catch(e){return 'team';}}
+  function favId(){try{var f=typeof window.bmFavTeam==='function'?window.bmFavTeam():null;return f===null||f===undefined||f===''?null:Number(f);}catch(e){return null;}}
+  var DARK={1:1,4:1,6:1,9:1};
+  function applyFav(){
+    try{
+      var inGame=(typeof S!=='undefined'&&S&&S.user!==undefined&&S.user!==null);
+      if(!inGame||pref()!=='fav')return;
+      var id=favId(),O=window.BM_CLUB_OFFICIAL||{},I=window.BM_CLUB_INK||{};
+      if(id===null||!O[id])return;
+      var root=document.documentElement.style;
+      root.setProperty('--club-accent',O[id]);root.setProperty('--club-ink',I[id]);root.setProperty('--club-on','#ffffff');root.setProperty('--club-point',id===1?'#ED2024':I[id]);
+      document.body.classList.toggle('bm-club-dark',!!DARK[id]);document.body.classList.toggle('bm-club-mono',id===1);
+    }catch(e){}
+  }
+  window.bmApplyIngameColor=applyFav;
+  window.bmSetIngameColor=function(v){
+    try{localStorage.setItem(PK,v==='fav'?'fav':'team');}catch(e){}
+    if(v==='fav'&&favId()===null){if(typeof toast==='function')toast('먼저 응원 구단을 골라 주세요.','t-warn');}
+    if(typeof window.bmApplyClubOfficial==='function')window.bmApplyClubOfficial();
+    applyFav();
+    if(typeof toast==='function'&&!(v==='fav'&&favId()===null))toast(v==='fav'?'게임 화면에 응원 구단 컬러를 씁니다.':'게임 화면에 운영 구단 컬러를 씁니다.','t-ok');
+  };
+  function settingRow(pg){
+    if(pg!=='save')return;var c=$('content');if(!c)return;var card=c.querySelector('.bm-fav-card');if(!card||card.querySelector('.bm-ig-color'))return;
+    var v=pref();
+    var d=document.createElement('div');d.className='split bm-ig-color';d.style.cssText='margin-top:10px;padding-top:10px;border-top:1px dashed var(--u-line,rgba(127,127,127,.2))';
+    d.innerHTML='<div><b style="font-size:13.5px">게임 화면 색상</b><div class="sub" style="font-size:12px">버튼·강조색을 어느 구단 컬러로 할지 고릅니다. 이 계정에만 적용돼요.</div></div>'
+      +'<select onchange="bmSetIngameColor(this.value)" style="min-width:150px"><option value="team"'+(v==='team'?' selected':'')+'>운영 구단 컬러</option><option value="fav"'+(v==='fav'?' selected':'')+'>응원 구단 컬러</option></select>';
+    card.appendChild(d);
+  }
+  /* 응원 구단을 바꾸면 곧바로 반영 */
+  if(typeof window.bmSetFavTeam==='function'){
+    var _sf=window.bmSetFavTeam;
+    window.bmSetFavTeam=function(){var r=_sf.apply(this,arguments);try{applyFav();}catch(e){}return r;};
+    try{(0,eval)('bmSetFavTeam=window.bmSetFavTeam');}catch(e){}
+  }
+  if(typeof window.bmApplyClubOfficial==='function'){
+    var _ao=window.bmApplyClubOfficial;
+    window.bmApplyClubOfficial=function(){var r=_ao.apply(this,arguments);applyFav();return r;};
+  }
+  if(typeof window.bmApplyClubTheme==='function'){
+    var _at=window.bmApplyClubTheme;
+    window.bmApplyClubTheme=function(){var r=_at.apply(this,arguments);applyFav();return r;};
+  }
+
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC119/fatigue+color',function(prev){return function(pg){var r=prev.apply(this,arguments);try{applyFav();rosterCard(pg);settingRow(pg);}catch(e){console.error('SEC119',e);}return r;};});
+    window.bmHook('loadGame','SEC119/color',function(prev){return function(){var r=prev.apply(this,arguments);setTimeout(applyFav,90);return r;};});
+    try{(0,eval)('render=window.render;loadGame=window.loadGame');}catch(e){}
+  }
+  applyFav();
 })();
 
 </script>
