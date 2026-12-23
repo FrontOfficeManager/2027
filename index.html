@@ -842,7 +842,7 @@ for(let t of S.teams.filter(x=>x.id!==S.user)){
       let candidates=S.fa.filter(p=>p.overall>= (t.style==="우승 도전형"?76: t.style==="공격적 투자형"?72: t.style==="육성형"?66:68)).sort((a,b)=>b.overall-a.overall);
       let p=candidates.find(p=>{let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04)))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10;return t.budget>=bonus+salary;});
       let signingChance=t.style==="공격적 투자형"?.65:t.style==="우승 도전형"?.48:t.style==="육성형"?.18:.12;
-      if(p&&capPayroll(t)+p.salary<= (t.salaryCap||BASE_SALARY_CAP_2027)&&Math.random()<signingChance){let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04)))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10, cost=bonus+salary*years;
+      if(p&&capPayroll(t)+p.salary<= (t.salaryCap||BASE_SALARY_CAP_2027)&&Math.random()<signingChance*(typeof window.bmAISignMult==='function'?window.bmAISignMult(t):1)){let years=(typeof window.bmAIFAYears==='function'?window.bmAIFAYears(p,t):Math.min(maxContractYears(p.age),t.style==="우승 도전형"?4:3)),salary=bmAIFACap(p,Math.min(40,(faSalary(p.age,p.overall,p)*(t.style==="공격적 투자형"?1.15:1.04)))),bonus=Math.round((p.marquee?rand(1,5):rand(0,2))*10)/10, cost=bonus+salary*years;
         if(typeof window.bmPreserveFAServiceOnMove==='function')window.bmPreserveFAServiceOnMove(p);
         p.faSigned=true;if(years>=2)p.multiYearLocked=true;bmFaDeal(p,salary,years,bonus);S.fa=S.fa.filter(x=>x.id!==p.id);p.team=t.id;p.squad=(Number(p.overall||0)>=70?'1군':'2군');p.teamServiceSeasons=0;p.registrationTeam=t.id;if(typeof bmRecordTeamMove==='function')bmRecordTeamMove(p,t.name,S.month>=11?S.year+1:S.year);p.bmContractStartYear=S.month>=11?S.year+1:S.year;p.salary=salary;p.years=years;p.signingBonus=bonus;p.contractOption="none";p.squad="2군";t.players.push(p);t.budget-=bonus+salary;p.bmSalaryPaidForYear=S.month>=11?S.year+1:S.year;if(typeof window.bmProcessFACompensation==='function'&&Number(p.originTeam)!==Number(t.id)){try{window.bmProcessFACompensation(p,t);}catch(e){if(window.bmDebug)console.error(e);}}notes.push(`${t.name}, FA ${p.name} 영입`);addlog(`타 구단 FA 계약: ${t.name} · ${p.name} · ${years}년 · 연봉 ${money(salary)}`);if(Number(p.originTeam)===Number(S.user)&&(p.marquee||Number(p.overall)>=75)&&typeof bmAddFanReaction==='function')bmAddFanReaction(-12,`[충격] 주축 FA ${p.name}, ${t.name} 이적… 팬들 '전력 유출' 우려`,'FA 이탈');
       }
@@ -5554,7 +5554,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       /* 정규시즌 최종 순위 연동: 1위 38.5억 ~ 10위 25억 (기존 전 구단 40억 일괄) */
       const ranked=(typeof window.bmStandingsSort==='function')?window.bmStandingsSort(S.teams):S.teams.slice();
       const grantOf=team=>{const r=Math.max(0,ranked.findIndex(x=>Number(x.id)===Number(team.id)));return Math.round((25+(9-r)*1.5)*10)/10;};
-      S.teams.forEach(team=>{team.budget=(Number(team.budget)||0)+grantOf(team);});
+      S.teams.forEach(team=>{const _g=grantOf(team);team.budget=(Number(team.budget)||0)+(typeof window.bmAIGrant==='function'?window.bmAIGrant(team,_g):_g);});
       const grant=grantOf(T());
       S.annualSupportLog=S.annualSupportLog||[];
       S.annualSupportLog.push({year:S.year,amount:grant});
@@ -5985,7 +5985,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       const lgAvg=(S.teams||[]).reduce((a,x)=>a+(Number(capPayroll(x))||0),0)/Math.max(1,(S.teams||[]).length);
       const relAvg=(Number(capPayroll(t))||0)/Math.max(1,lgAvg);
       const mod=Math.max(-0.03,Math.min(0.03,(relAvg-1)*0.06))-(rel<1?Math.min(0.05,(1-rel)*0.0625):0);
-      const ceil=rel>=1?0.665:Math.max(0.47,0.47+(rel-0.25)*0.22);
+      const ceil=rel>=1?0.665:Math.max(Number(t.id)===Number(S.user)?0.47:0.54,0.47+(rel-0.25)*0.22);
       return {mod:mod,ceil:ceil,rel:rel};
     }catch(e){return {mod:0,ceil:0.665,rel:1};}
   }
@@ -6012,7 +6012,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       t.bmSeasonTierYear=S.year;
       /* 구단 성향 보정은 분위기 정도만(±0.012). 성적은 선수단 핵심 전력이 결정한다. */
       const stBoost=t.style==='우승 도전형'?0.012:t.style==='공격적 투자형'?0.006:t.style==='리빌딩형'?-0.012:t.style==='재정 안정형'?-0.008:-0.006;
-      t.bmSeasonTierMod=stBoost+(Math.random()-0.5)*0.04;
+      t.bmSeasonTierMod=typeof window.bmTierMod==='function'?window.bmTierMod(t,stBoost):stBoost+(Math.random()-0.5)*0.04;
     }
     const power=window.bmCoreStrength(t);
     const tMorale=window.bmTeamMorale?window.bmTeamMorale(t):70;
@@ -14063,7 +14063,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
         return;
       }
       if(Number(t.id)===Number(S.user))return; /* 유저 구단 성향은 취임 당시로 고정 */
-      const nextStyle=rank<=3?'우승 도전형':rank<=5?'공격적 투자형':rank<=7?'육성형':'리빌딩형';
+      const defStyle=rank<=3?'우승 도전형':rank<=5?'공격적 투자형':rank<=7?'육성형':'리빌딩형',nextStyle=typeof window.bmAINextStyle==='function'?window.bmAINextStyle(t,rank,defStyle):defStyle;
       if(t.style!==nextStyle){
         const prev=t.style;
         t.style=nextStyle;
@@ -16627,7 +16627,7 @@ select#bmTradeReceive,select#bmTradeGive{display:none!important}
         const raw=teams.map(()=>Math.random()+Math.random()+Math.random()-1.5);
         const mean=raw.reduce((a,b)=>a+b,0)/teams.length;
         const sd=Math.sqrt(raw.reduce((a,b)=>a+(b-mean)*(b-mean),0)/teams.length)||1;
-        teams.forEach((t,i)=>{t.bmSeasonForm={year:S.year,mod:clampv(((raw[i]-mean)/sd)*0.012*(v.spread||1),-0.035,0.035)};});
+        teams.forEach((t,i)=>{t.bmSeasonForm={year:S.year,mod:clampv(((raw[i]-mean)/sd)*0.018*(v.spread||1),-0.048,0.048)};});
       }
       try{if(typeof addlog==='function')addlog(`${S.year} 시즌 리그 환경: [${v.label}]${v.hrMult>1.08?' · 장타 증가':v.hrMult<0.92?' · 장타 감소':''}${v.spread>1.6?' · 팀 간 전력 격차 확대':''}`);}catch(e){}
       return v;
@@ -32130,6 +32130,55 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmGeniusExtra=function(p){
     if(p&&isPit(p)){var h=(num(p.id)*2654435761)%4294967296/4294967296,x=Math.round(h*C.genP);return num(p.bmPotUpTotal)>0?Math.round(x/2):x;}
     return typeof g0==='function'?g0(p):0;
+  };
+})();
+
+</script>
+<script>
+/* ===== SECTION 130: 전력 순환 (비공개) — AI 구단의 왕조 피로 · 하위 팀 투자 전환 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec130)return;window.__bmSec130=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  var C={fat:0.009,fatMax:0.027,reb:0.007,rebMax:0.021,rnd:0.07,sign:0.45,signUp:1.5};window.bmCycleCfg=C;
+  function isUser(t){return num(t&&t.id)===num(S&&S.user);}
+  function rankIn(y,id){
+    var h=S.seasonHistory&&S.seasonHistory[y];if(!h)return 0;
+    var a=Array.isArray(h)?h:(h.teams||h.standings);if(!Array.isArray(a)||!a.length)return 0;
+    var s=a.slice().sort(function(p,q){return num(q.w)/Math.max(1,num(q.w)+num(q.l))-num(p.w)/Math.max(1,num(p.w)+num(p.l));});
+    for(var i=0;i<s.length;i++)if(num(s[i].id)===num(id))return i+1;
+    return 0;
+  }
+  /* 지난 시즌부터 거꾸로: 연속 상위(3위 이내)·하위(7위 이하) 시즌 수. cur 를 주면 올해 순위부터 센다 */
+  window.bmCycleStreak=function(t,cur){
+    var y=num(S.year)-1,top=0,bot=0,r;
+    if(cur){if(cur<=3)top=1;else if(cur>=7)bot=1;else return {top:0,bot:0};}
+    for(var k=0;k<8;k++,y--){
+      r=rankIn(y,t.id);if(!r)break;
+      if(r<=3&&!bot)top++;else if(r>=7&&!top)bot++;else break;
+    }
+    return {top:top,bot:bot};
+  };
+  /* 구단·시즌마다 고정된 0~1 값 (매달 다시 계산해도 성향이 흔들리지 않게) */
+  function h01(a,b){var x=Math.sin(num(a)*127.1+num(b)*311.7)*43758.5453;return x-Math.floor(x);}
+  window.bmTierMod=function(t,base){
+    if(isUser(t))return base+(Math.random()-0.5)*0.04;
+    var k=window.bmCycleStreak(t);
+    return -Math.min(C.fatMax,Math.max(0,k.top-1)*C.fat)+Math.min(C.rebMax,Math.max(0,k.bot-1)*C.reb)+(Math.random()-0.5)*C.rnd;
+  };
+  window.bmAINextStyle=function(t,rank,def){
+    var k=window.bmCycleStreak(t,rank),u=h01(num(t.id)+1,S.year);
+    if(k.bot>=2&&u<Math.min(0.9,0.35+0.2*(k.bot-1)))return '공격적 투자형';
+    if(k.top>=3&&u<Math.min(0.75,0.25+0.2*(k.top-2)))return '육성형';
+    return def;
+  };
+  window.bmAIGrant=function(t,v){
+    if(isUser(t))return v;var k=window.bmCycleStreak(t);
+    return Math.round((31.5+Math.min(12,k.bot*3)-Math.min(8,k.top*2))*10)/10;
+  };
+  window.bmAISignMult=function(t){
+    if(isUser(t))return 1;var k=window.bmCycleStreak(t);
+    return k.top>=2?C.sign:k.bot>=2?C.signUp:1;
   };
 })();
 
