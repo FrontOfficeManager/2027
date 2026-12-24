@@ -8469,7 +8469,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     </div>` : '';
 
     return `<div class="card" style="margin-bottom:14px">
-      <div class="split"><h3>주전 라인업 & 1군 투수진</h3><span class="tag good">타자: 감독 배치(포지션 적성 표와 동일) · 후보: 출전 경기 비율 · 클릭 시 상세</span></div>
+      <div class="split"><h3>주전 라인업 & 1군 투수진</h3><span class="tag good">타자: 감독 배치 · 후보: 출전 경기 비율 · 클릭 시 상세</span></div>
       <div class="bm-lineup-wrap" style="margin-top:10px">
         <div>
           <div class="bm-diamond-box" role="img" aria-label="주전 라인업 포지션 다이어그램">
@@ -25155,9 +25155,8 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
         '<div class="bm-conv-bar"><i style="width:'+pct+'%"></i></div><div class="bm-conv-num">'+tagP(p,c.to)+' → 목표 '+grade(goal)+(est.ok?' · 약 '+est.months+'개월':' · 목표 미달 예상')+'</div>'+
         '<button class="bm-btn-sm" onclick="bmConvCancel('+p.id+')">중단</button></div>';
     }).join(''):'<div class="muted" style="padding:8px 0;font-size:13px">진행 중인 전환 훈련이 없습니다. 전환 훈련 지정 버튼이나 선수 상세에서 대상과 목표 포지션을 고를 수 있습니다.</div>';
-    return '<div class="card bm-apt-card"><div class="split"><h3>포지션 적성 · 전환 훈련</h3><span class="muted">진행 '+act.length+'/'+sl+'명</span></div>'+
-      '<div class="sub">감독은 1군 타자를 포지션 적성과 원래 자리, 실제 출전을 따져 배치합니다. 아래 주전 라인업도 이 배치를 그대로 씁니다. 적성이 낮은 자리에 주전이 서면 팀 전력이 깎입니다'+(al.loss>0.05?' (현재 타선 전력 −'+al.loss.toFixed(1)+')':'')+'. '+LEGEND+'</div>'+
-      '<div style="overflow-x:auto"><table class="bm-apt-table"><thead><tr><th>수비 위치</th><th>감독 배치</th><th>적성</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    return '<div class="card bm-apt-card"><div class="split"><h3>포지션 전환 훈련</h3><span class="muted">진행 '+act.length+'/'+sl+'명</span></div>'+
+      '<div class="sub">타자가 다른 수비 자리를 볼 수 있게 훈련합니다. 포지션별 적성(상·중·하)은 선수 상세 화면에서 볼 수 있고, 적성이 낮은 자리에 주전이 서면 팀 전력이 깎입니다.</div>'+
       '<div class="bm-conv-head"><b>전환 훈련</b><button class="primary bm-btn-sm" onclick="bmConvPick()"'+(act.length>=sl?' disabled':'')+'>전환 훈련 지정</button></div>'+progs+
       '<div class="sub" style="margin-top:6px">훈련 효율: 마무리캠프(11월) ×1.4 · 비활동 기간(12~1월) ×0.35 · 스프링캠프(2월) ×1.6 · 시즌 중 1군 ×0.7 / 2군 ×1.1 · 교육리그(10월, 2군) ×1.0</div></div>';
   }
@@ -26854,7 +26853,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     var t=T();if(!t)return;
     var h=card.querySelector('.bm-apt-table');var wrap=h?h.parentNode:null;
     var box=document.createElement('div');box.innerHTML='<div class="sub" style="margin-top:8px;font-size:12.5px"><b>로스터 구성 점검</b> · 1군 기준</div>'+pressHTML(t);
-    if(wrap&&wrap.parentNode)wrap.parentNode.insertBefore(box,wrap.nextSibling);else card.appendChild(box);
+    if(wrap&&wrap.parentNode)wrap.parentNode.insertBefore(box,wrap.nextSibling);else{var ch=card.querySelector('.bm-conv-head');if(ch)card.insertBefore(box,ch);else card.appendChild(box);}
   }
   /* 선수 상세: 우리 팀 맞춤 한 줄 */
   function decorateProfile(){
@@ -27185,7 +27184,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       {id:'todo',who:'ops',page:'home',target:function(){return boxByText(/^이번 달 할 일$/,140);},text:'매달 해야 할 일이 여기에 모여요. <b>필수</b> 업무를 끝내야 다음 달로 넘어갈 수 있어요.'},
       {id:'kpi',who:'fin',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'<b>사용 가능 예산</b>은 실제로 쓸 수 있는 돈, <b>샐러리캡 잔여</b>는 선수 연봉에 더 쓸 수 있는 한도예요. 두 지갑을 함께 봐야 해요. 캡을 넘기면 제재금이 나와요!'},
       {id:'goRoster',who:'ana',tap:true,target:function(){return navBtn('roster');},text:'선수 얘기는 제가 할게요. <b>선수단</b>을 눌러 보세요!'},
-      {id:'apt',who:'ana',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 다른 자리로 옮기려면 그 포지션의 <b>최소 요구치</b>(포구·송구·범위·센스, 포수는 블로킹)를 채워야 해요. 🔒가 붙은 자리는 아직 못 가요.'},
+      {id:'apt',who:'ana',page:'roster',target:function(){return first(['#content .bm-apt-card']);},text:'타자마다 포지션별 <b>적성(상·중·하)</b>이 있어요. 선수 이름을 누르면 볼 수 있어요. 적성이 낮은 자리에 세우면 팀 전력이 깎여요. 다른 자리로 옮기려면 그 포지션의 <b>최소 요구치</b>(포구·송구·범위·센스, 포수는 블로킹)를 채워야 해요. 🔒가 붙은 자리는 아직 못 가요.'},
       {id:'fatigue',who:'ana',page:'roster',target:function(){return first(['#content .bm-fb-card']);},text:'하나 더! 포수·유격수처럼 <b>수비 부담</b>이 큰 자리, 많이 던진 투수는 <b>피로</b>가 쌓여요. 피로가 높으면 수비·타격·구위가 잠깐 떨어지고 다치기도 쉬워요. <b>피로 현황판</b>에서 1군 전체를 보고 휴식을 바로 정할 수 있어요.'},
       {id:'scout',who:'sc',page:'roster',target:function(){var e=first(['#content .bm-scout-team']);if(!e)return null;var c=e.closest('.card')||e.parentElement;return c&&c.offsetHeight<420?c:e;},text:'적성이 <b>?</b>로 가려진 선수는 <b>정밀 수비 평가</b>를 의뢰하면 바로 확인할 수 있어요. 1명에 2억, 시즌당 10명까지예요. 참고로 선수마다 <b>꽃피는 시기</b>가 달라요. 일찍 크는 선수, 늦게 크는 선수, 오래 버티는 선수… 써 보면서 알아가 보세요.'},
       {id:'draft',who:'sc',page:'draft',target:function(){return boxByText(/^직접 지명$/,70)||boxByText(/^드래프트 방식$/,100);},text:'<b>신인 · 육성</b> 화면도 제 담당이에요. 9월 드래프트 1~3라운드는 <b>단장님이 직접 지명</b>하고, 겨울(11~1월)엔 유망주 2~4명을 <b>해외 연수</b>에 보내 잠재력을 키울 수 있어요.'},
