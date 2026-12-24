@@ -703,7 +703,7 @@ function bmOrgTrimPool(team,ok){
     if(age>=34&&ovr>=70)s-=4;
     if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
-    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=24&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(k<=3&&pot>=84)s-=12;}}
+    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=25&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(pot>=83)s-=14;else if(k<=3)s-=7;}if(dy>0&&age<=25&&Number(p.bmFin)>=75)s-=28;   /* 구단이 가능성을 보고 있는 선수 */}
     if(p.squad==='잔류군')s+=3;
     return s;
   };
@@ -932,7 +932,7 @@ function randomMonthlyEvent(t){const events=[
        if(source==="대학 4년 졸업")p.pos=pick(["투수","포수","1루수","2루수","3루수","유격수","좌익수","중견수","우익수"]);
        if(source==="얼리 드래프트")p.pos=pick(["투수","2루수","유격수","중견수"]);
        if(p.pos==="투수"){p.secondaryPos=[];p.dhEligible=false;p.velo=rand(68,90);p.control=rand(50,75);p.stuff=rand(50,78);p.stamina=rand(50,78);p.overall=Math.round((p.velo+p.control+p.stuff+p.stamina)/4)}else if(p.pos==="포수")p.secondaryPos=[];
-       bmFitRookie(p);t.players.push(p);
+       bmFitRookie(p);if(typeof window.bmAssignFate==='function')window.bmAssignFate(p,r+1);t.players.push(p);
      }
    }
    S.teams.forEach(t=>{try{window.bmEnforceOrgLimit(t);}catch(e){if(window.bmDebug)console.error(e)}});
@@ -12388,7 +12388,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         /* 베테랑 가치에 맞는 유망주만 제안: 잠재력 상한 = 베테랑 OVR+6 (33세 이상 -3), S급(91+)은 OVR 86 이상 베테랑일 때만 */
         const __cap=Math.min(Number(userGive.overall)>=86?99:90,Number(userGive.overall)+6-(Number(userGive.age)>=33?3:0));
         aiGive=aiPros.filter(p=>Number(p.pot)<=__cap)[0]||null;
-        reason=`우승권 도약을 노리는 ${aiTeam.name}이(가) 즉시전력 베테랑 ${userGive.name}(OVR ${userGive.overall})을(를) 원하며 유망주 ${aiGive.name}(잠재력 ${window.bmPotHTML(aiGive.pot,aiGive)})을(를) 역제안했습니다.`;
+        if(aiGive)reason=`우승권 도약을 노리는 ${aiTeam.name}이(가) 즉시전력 베테랑 ${userGive.name}(OVR ${userGive.overall})을(를) 원하며 유망주 ${aiGive.name}(잠재력 ${window.bmPotHTML(aiGive.pot,aiGive)})을(를) 역제안했습니다.`;
       }
     }
     if(!aiGive&&rebuilders.length&&userPros.length){
@@ -21037,10 +21037,18 @@ function makeCandidate(arch,tier,i){
   p.bmDraftPosLocked=true;p.bmR1=true;
   let ovr,pot;
   if(arch==='star'){ovr=randInt(77,82);pot=randInt(85,88);p.bmStar=true;}
-  else if(arch==='ready'){ovr=randInt(57,66);pot=randInt(73,84)+tier.off;}
-  else if(arch==='balanced'){ovr=randInt(50,59);pot=randInt(79,90)+tier.off;}
-  else if(arch==='overseas'){ovr=randInt(60,69);pot=randInt(74,86)+tier.off;p.bmOverseas=true;}
-  else{ovr=randInt(43,51);pot=randInt(84,97);}
+  else if(arch==='ready'){ovr=randInt(65,71);pot=randInt(76,85)+tier.off;}
+  else if(arch==='balanced'){ovr=randInt(60,67);pot=randInt(80,90)+tier.off;}
+  else if(arch==='overseas'){ovr=randInt(66,73);pot=randInt(76,86)+tier.off;p.bmOverseas=true;}
+  else{ovr=randInt(54,62);pot=randInt(85,97);}
+  if(arch!=='star'){
+    if(src==='대학 4년 졸업'||src==='독립 리그'||arch==='overseas'){
+      ovr=65+Math.round(12*Math.pow(Math.random(),1.35));   /* 65~77, 평균 70 안팎 */
+      pot=Math.max(Math.min(pot,91),ovr+randInt(4,11));if(ovr>=75)p.bmStar=true;
+    }else if(src==='고교'&&Math.random()<0.05){
+      ovr=randInt(75,79);pot=Math.max(pot,randInt(88,95));p.bmStar=true;   /* 고교 즉시전력감 */
+    }else if(src==='얼리 드래프트')ovr=Math.max(ovr,randInt(61,70));
+  }
   pot=Math.min(tier.top,Math.max(ovr+3,Math.round(pot)));
   p.age=arch==='overseas'?randInt(23,27):src==='고교'?18:src==='대학 4년 졸업'?22:randInt(19,21);
   p.overall=ovr;p.pot=pot;
@@ -21054,7 +21062,8 @@ function makeFiller(tier){
   const p=mkRookie(randInt(0,9999));
   p.bmDraftSource=p.rookieSource;
   const pot=Math.max(50,Math.min(94,Math.round(randInt(60,88)+tier.off)));
-  p.pot=Math.max(Number(p.overall)||45,pot);
+  p.overall=Math.min(pot,randInt(49,61)+(p.collegeGrad?3:0)+(pot>=83?4:pot>=78?2:0));p.pot=Math.max(p.overall+2,pot);
+  try{if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,p.overall,p.pot);}catch(e){}
   return p;
 }
 function buildState(clsYear){
@@ -21133,6 +21142,7 @@ function commitPick(st,team,p,round){
     if(src==='대학 4년 졸업')p.pos=pickOne(['투수','포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수']);
     if(src==='얼리 드래프트')p.pos=pickOne(['투수','2루수','유격수','중견수']);
   }
+  if(typeof window.bmAssignFate==='function')window.bmAssignFate(p,round);
   (team.players||[]).push(p);
   st.picks.push({teamId:Number(team.id),teamName:team.name,round,pickNo:st.picks.length+1,id:p.id,name:p.name,pos:p.pos,ovr:p.overall,pot:p.pot,source:src,squad:p.squad,star:!!p.bmStar});
   return true;
@@ -32035,11 +32045,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function skip(p){
     if(!p||p.foreign||p.asianQuota||typeof p.pos!=='string'||num(p.age)>28)return false;
     var o=num(p.overall),y=typeof window.bmYoungCut==='function'?window.bmYoungCut(p):0,h=isPit(p)?(o>=85?0.4:0):o<78?0:o>=85?CUT.high:CUT.mid;
-    if(!(y||h))return false;
+    var f=typeof window.bmProspectCap==='function'?window.bmProspectCap(p):0;
+    if(!(y||h||f))return false;
     var ym=num(S&&S.year)*100+num(S&&S.month);if(memo.ym!==ym)memo={ym:ym,m:{}};
     /* 같은 달 안에서는 한 번만 판정 (한 번의 성장이 여러 번 시도되므로) */
     var r=memo.m[p.id];if(r==null)r=memo.m[p.id]=Math.random();
-    var c=Math.max(y,h);if(num(p.bmPotUpTotal)>0)c*=0.5;
+    var c=Math.max(y,h);if(num(p.bmPotUpTotal)>0)c*=0.5;c=Math.max(c,f);
     return r<c;
   }
   /* 천재형 타자의 도달 수준: 선수 번호로 정해지는 고정값(0~GEN). 개입으로 잠재력이 오른 선수는 절반 */
@@ -32118,9 +32129,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   if(window.__bmSec129)return;window.__bmSec129=1;
   function num(v){v=Number(v);return isFinite(v)?v:0;}
   function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
-  var C={drag:0.9,dragAge:29,pitSoft:0.55,genP:8};window.bmTopCfg=C;
+  var C={drag:1.2,dragAge:29,pitSoft:0.55,genP:8};window.bmTopCfg=C;
   /* OVR 86 이상은 29세부터 정상 유지가 어렵다: 연간 추가 하락 기대치 */
-  window.bmStarDrag=function(p){var o=num(p&&p.overall),a=num(p&&p.age);if(!p||a<C.dragAge||o<86)return 0;return C.drag*(o>=90?1.3:1)*(isPit(p)?0.7:1);};
+  window.bmStarDrag=function(p){var o=num(p&&p.overall),a=num(p&&p.age);if(!p||p.foreign||p.asianQuota||a<C.dragAge||o<84)return 0;return C.drag*(o>=90?1.4:o>=86?1:0.75)*(isPit(p)?0.8:1);};
   /* 노쇠 완화: 타자는 OVR 74~84, 투수(특히 선발)는 OVR 72~84 */
   var v0=window.bmVetSoft;
   window.bmVetSoft=function(p){
@@ -32661,6 +32672,64 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
   }
   window.bmPSHText=function(e,g,k){return [lead(e,k,g),contact(e,k),result(e,k,g),tag(e)];};
+})();
+
+</script>
+<script>
+/* ===== SECTION 134: 유망주 성장 곡선 (비공개) — 선수마다 다른 도달 수준, 25세까지 단계적으로 접근 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec134)return;window.__bmSec134=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  var C={step:2.3,rate:0.10,max:0.5,top:0.45,stop:0.8,stopHi:0.94};window.bmProspectCfg=C;
+  function h01(n){return (num(n)*2654435761%4294967296)/4294967296;}
+  /* 잠재력에 못 미치는 정도: 잘 크는 선수 0~4, 준수 5~10, 아쉬움 11~17, 실패 18~28 */
+  window.bmProspectShort=function(p){
+    var h=h01(num(p&&p.id)*7+13),v;
+    if(h<0.16)v=h/0.16*4;else if(h<0.42)v=5+(h-0.16)/0.26*5;else if(h<0.72)v=11+(h-0.42)/0.30*6;else v=18+(h-0.72)/0.28*10;
+    return num(p&&p.bmPotUpTotal)>0?v*0.55:v;   /* 단장이 키운 선수는 실패 확률이 낮다 */
+  };
+  /* 드래프트 라운드별 주전급(OVR 75 이상) 도약 확률 — 상위(1~3) · 중위(4~5) · 하위(6~) */
+  C.p={r1:0.52,top:0.34,mid:0.18,low:0.07};
+  window.bmAssignFate=function(p,round){
+    if(!p||p.bmFin!=null)return;
+    round=num(round)||11;p.bmDraftRound=round;
+    var pr=round===1?C.p.r1:round<=3?C.p.top:round<=5?C.p.mid:C.p.low,o=num(p.overall),pot=num(p.pot),R=Math.random;
+    if(o>=75)p.bmFin=Math.round(o+1+R()*Math.max(2,Math.min(9,pot-o-1)));          /* 이미 즉시전력감 */
+    else if(R()<pr)p.bmFin=Math.round(76+Math.pow(R(),1.7)*Math.max(3,Math.min(94,pot)-76));  /* 도약: 대부분 76~82, 드물게 특급 */
+    else p.bmFin=Math.round(Math.max(o+1,61+R()*12));                                 /* 백업·2군에 머묾 */
+  };
+  /* 선수별 도달 수준: 81을 넘는 부분은 크게 줄여 특급은 드물게 */
+  window.bmProspectFinal=function(p){
+    if(p.bmFin!=null)return num(p.bmFin)+Math.min(9,num(p.bmPotUpTotal)*1.5);   /* 단장의 개입으로 운명이 바뀔 수 있다 */
+    var f=num(p.pot)-window.bmProspectShort(p),up=num(p.bmPotUpTotal)>0;
+    return f>81?81+(f-81)*(up?0.75:C.top):f;
+  };
+  /* 도달 수준에 이른 뒤의 자연 성장은 대부분 멈춘다 (천재형과 단장이 오래 공들인 선수는 조금 덜 막는다) */
+  window.bmProspectCap=function(p){
+    if(!p||num(p.age)>29)return 0;
+    var o=num(p.overall);if(o<Math.max(66,window.bmProspectFinal(p)))return 0;
+    var c=o>=82?C.stopHi:C.stop;
+    if(p.bmGrowType==='천재형')c*=0.75;
+    return num(p.bmPotUpTotal)>=4?c*0.8:c;
+  };
+  window.bmProspectStep=function(p){
+    if(!p||p.foreign||p.asianQuota||num(p.age)>26||num(p.pot)<50)return;
+    var a=num(p.age),o=num(p.overall),t=window.bmProspectFinal(p)-Math.max(0,25-a)*C.step,g=t-o;
+    if(g<=0.5)return;
+    /* 하위 라운드의 숨은 원석: 기량이 평가를 따라잡으면 잠재력 평가도 오른다 */
+    if(o>=num(p.pot)-1&&p.bmFin!=null&&num(p.bmFin)>num(p.pot))p.pot=Math.min(num(p.bmFin)+2,num(p.pot)+1);
+    if(o>=num(p.pot))return;
+    if(Math.random()<Math.min(C.max,g*C.rate)){window.__bmNatGrow=1;try{window.bmGrowOVR(p,1);}catch(e){}window.__bmNatGrow=0;}
+  };
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC134/prospect',function(prev){return function(){
+      var y=S&&S.year,m=S&&S.month,r=prev.apply(this,arguments);
+      try{if((num(S.month)!==num(m)||num(S.year)!==num(y))&&m>=3&&m<=10){(S.teams||[]).forEach(function(t){(t.players||[]).forEach(window.bmProspectStep);});(S.sangmuPool||[]).forEach(window.bmProspectStep);}}catch(e){if(window.bmDebug)console.error('SEC134',e);}
+      return r;
+    };});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
 })();
 
 </script>
