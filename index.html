@@ -703,7 +703,7 @@ function bmOrgTrimPool(team,ok){
     if(age>=34&&ovr>=70)s-=4;
     if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
-    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=25&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(pot>=83)s-=14;else if(k<=3)s-=7;}if((dy>0||p.bmDevOrigin)&&age<=(p.bmDevOrigin?27:25)&&Number(p.bmFin)>=75)s-=28;if(Number(p.bmDevConv)>=yr)s-=12;   /* 구단이 가능성을 보고 있는 선수 */}
+    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=25&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(pot>=83)s-=14;else if(k<=3)s-=7;}if((dy>0||p.bmDevOrigin)&&age<=(p.bmDevOrigin?27:25)&&Number(p.bmFin)>=75)s-=28;if(Number(p.bmDevConv)>=yr)s-=26;else if(p.bmDevOrigin&&age<=26)s-=7;   /* 구단이 가능성을 보고 있는 선수 */}
     if(p.squad==='잔류군')s+=3;
     return s;
   };
@@ -21050,7 +21050,7 @@ function makeCandidate(arch,tier,i){
   p.age=arch==='overseas'?randInt(23,27):src==='고교'?18:src==='대학 4년 졸업'?22:randInt(19,21);
   p.overall=ovr;p.pot=pot;
   try{if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,ovr,pot);}catch(e){}
-  p.overall=ovr;p.pot=pot;
+  p.overall=ovr;p.pot=pot;if(window.bmShapeRookie)window.bmShapeRookie(p);
   if(p.pos==='포수')p.secondaryPos=[];
   p.bmAmStats=makeAmStats(p);
   return p;
@@ -21060,7 +21060,7 @@ function makeFiller(tier){
   p.bmDraftSource=p.rookieSource;
   const pot=Math.max(50,Math.min(94,Math.round(randInt(60,88)+tier.off)));
   p.overall=Math.min(pot,randInt(49,61)+(p.collegeGrad?3:0)+(pot>=83?4:pot>=78?2:0));p.pot=Math.max(p.overall+2,pot);
-  try{if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,p.overall,p.pot);}catch(e){}
+  try{if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,p.overall,p.pot);if(window.bmShapeRookie)window.bmShapeRookie(p);}catch(e){}
   return p;
 }
 function buildState(clsYear){
@@ -32772,6 +32772,19 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     st().pool.push(p);return p;
   }
   function drop(p){var n=st();n.pool=n.pool.filter(function(x){return x!==p;});}
+  /* 신인 능력치에 개성을 준다: 평균(OVR)은 그대로 두고 포지션에 맞는 강점·약점을 나눈다 */
+  window.bmShapeRookie=function(p){
+    try{
+      var o=num(p.overall),q=num(p.pot),v=function(b,w){return Math.max(30,Math.min(97,Math.round(o+b+(Math.random()+Math.random()-1)*w)));};
+      if(/선발|불펜|마무리|투수|계투/.test(p.pos)){var h=(Math.random()-0.5)*8,rp=/선발|투수/.test(p.pos)?0:-5;p.velo=v(5+h,8);p.control=v(-3-h,8);p.stuff=v(1+h/2,8);p.stamina=v(1+rp,8);}
+      else{
+        var d=/포수|유격|중견/.test(p.pos)?6:/2루|3루/.test(p.pos)?2:-4,pw=/1루|좌익|우익|지명|3루/.test(p.pos)?4:-4,sp=/중견|유격|2루/.test(p.pos)?5:/포수|1루/.test(p.pos)?-7:0;
+        p.contact=v(0,12);p.power=v(pw,12);p.eye=v(0,12);p.defense=p.pos==='지명타자'?p.defense:v(d,10);p.speed=v(sp,13);
+      }
+      window.bmAlignOverall(p,o);p.overall=o;p.pot=q;
+    }catch(e){if(window.bmDebug)console.error(e);}
+    return p;
+  };
   /* 숨은 도달 수준: 대부분은 2군 수준에서 멈추고, 드물게 주전급으로 큰다 */
   function fate(p){if(p.bmFin!=null)return;p.bmFin=Math.random()<C.p?Math.round(76+Math.pow(Math.random(),1.7)*10):Math.round(Math.max(num(p.overall)+1,55+Math.random()*13));}
   function make(used){
@@ -32779,7 +32792,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     do{p=mkPlayer(me(),Math.random()<0.45?ri(0,9):ri(12,35));}while((p.pos==='지명타자'||used[p.name])&&g++<40);
     used[p.name]=1;p.id=newId();p.age=src==='고교'?18:src==='독립 리그'?ri(20,24):22;p.bmDebutAge=p.age;p.collegeGrad=src==='대학 4년 졸업';p.rookieSource=src;p.rookie=false;
     var o=src==='고교'?ri(45,52):ri(48,56),q=Math.min(82,o+ri(4,src==='고교'?28:20));
-    if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,o,q);p.overall=o;p.pot=q;
+    if(window.bmFitAttrsToOVR)window.bmFitAttrsToOVR(p,o,q);p.overall=o;p.pot=q;window.bmShapeRookie(p);p.team=-1;p.squad='미계약';delete p.teamHistory;
     p.careerStats=p.stamina>0&&!num(p.contact)||/선발|불펜|마무리/.test(p.pos)?{seasons:0,g:0,w:0,l:0,sv:0,hold:0,outs:0,er:0,k:0}:{seasons:0,g:0,ab:0,pa:0,h:0,hr:0,rbi:0,bb:0,hbp:0,sf:0,sb:0};   /* 1군 기록 없음 */
     fate(p);return p;
   }
