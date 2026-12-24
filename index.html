@@ -2323,7 +2323,7 @@ function openGuide(){
     ["프랜차이즈 예외 선수","7시즌 이상 소속선수 등록 이력이 있는 자격 선수 중 현재 연봉이 가장 높은 선수가 자동 지정됩니다. 단장은 연봉 계약 창 맨 위에서 지정 결과만 확인합니다. 예외 선수 보수의 50%가 상위 40명 산정에서 제외됩니다."],
     ["중요 결정 2단계 확인","스프링캠프, FA 계약, 외국인 계약·재계약, 연봉 계약 등 중요한 결정은 조건을 먼저 입력한 뒤 최종 확인을 한 번 더 거쳐 적용됩니다."],
     ["해외 진출 · 신인 드래프트 · 재정","해외 진출은 선수의 의사에 따라 자동으로 결정됩니다(진출 의사 80% 이상 · OVR NPB 80+ · MLB 90+). 진출이 확정된 선수는 FA 시장에 나오지 않습니다. 신인 드래프트는 매년 9월 시즌 종료 시 열리며 1라운드는 직접 지명, 2~11라운드는 자동 진행됩니다(2027년 9월·2028년 클래스부터 적용). 비시즌(11월)에는 초기 구단 자본의 33%가 운영예산으로 지급되고 월별 수입을 합산해 연간 총 초기 자본의 약 70~74%가 공급되며, 신규·재계약 연봉은 계약 시 즉시 차감됩니다. 샐러리캡 하한액 대비 구단 연봉이 낮을수록 승률 상한이 낮아져 저연봉 구단은 상위권 성적을 내기 어렵습니다."],
-    ["겨울 육성 (11~1월 신청 · 2월 결과)","해외 연수(유망주 잠재력), 수비 특훈(포구·송구·범위·센스·블로킹 중 하나), 투구 특훈(가진 구종 하나의 등급 올리기), 커리어 전환(투타 전향 · 포지션/보직 변경 · 구종 추가 · 포심→투심 주력 전환)을 신청할 수 있습니다. 투타 전향은 OVR 70 이하, 잠재력 B 이하, 프로 3시즌 이상, 28세 이하인 선수만 가능합니다. 결과는 대성공~대실패 확률로 정해지며, 실패하면 잠재력이나 능력치가 떨어질 수 있습니다."],
+    ["겨울 육성 (11~1월 신청 · 2월 결과)","해외 연수(유망주 잠재력), 수비 특훈(포구·송구·범위·센스·블로킹 중 하나), 투구 특훈(가진 구종 하나의 등급 올리기), 커리어 전환(투타 전향 · 포지션/보직 변경 · 구종 추가 · 포심→투심 주력 전환)을 신청할 수 있습니다. 투타 전향은 OVR 70 이하, 잠재력 B 이하, 프로 3시즌 이상, 24~28세인 선수만 가능합니다. 결과는 대성공~대실패 확률로 정해지며, 실패하면 잠재력이나 능력치가 떨어질 수 있습니다."],
     ["수비 세부 능력 · 포지션 요구치","수비는 포구·송구·범위·센스(포수는 블로킹)로 나뉩니다. 포지션마다 최소 요구치가 있어 채우지 못하면 그 자리로 옮길 수 없습니다(🔒). 같은 수비 능력치라도 그 자리에 필요한 세부 능력이 좋으면 실책이 줄고 OAA가 오릅니다. 나이가 들면 범위부터 떨어집니다."],
     ["피로 · 휴식","포수·유격수처럼 수비 부담이 큰 자리와 많이 던진 투수는 피로가 쌓입니다. 피로가 높으면 수비·타격·구속·제구·구위가 일시적으로 떨어지고 부상 위험이 커집니다. 선수 상세에서 감독 판단 · 휴식 · 강행을 고를 수 있으며, 비시즌에 모두 회복됩니다."],
     ["구종 · 포수 리드","투수의 구종 수·등급·조합(예: 투심+커터, 포심+커브)이 탈삼진과 피안타에 영향을 줍니다. 선발인데 구종이 2개 이하면 불리합니다. 주전 포수의 블로킹·포구·송구는 팀 투수 실점에 영향을 주고, 송구가 강한 포수일수록 도루 저지율이 높습니다(선수 상세 수비 세부·수비상에 반영). 너클볼은 포구 좋은 포수가 있어야 제 위력이 납니다. 나이가 들면 포심처럼 힘으로 던지는 구종이 먼저 약해지고, 체인지업·투심 같은 감각형 구종은 오래갑니다. 포심이 무뎌진 제구형 투수는 투심 주력 전환을 검토해 볼 만합니다."],
@@ -28420,7 +28420,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     role:{name:'보직 변경',cost:0.5,age:36,odds:{big:0,ok:0.30,meh:0.40,fail:0.20,ruin:0.10}},
     pitch:{name:'구종 추가',cost:0.5,age:36,odds:{big:0.10,ok:0.30,meh:0.30,fail:0.20,ruin:0.10}}
   };
-  var CFG={TW_MAX:2,ETC_MAX:3,TW_OVR:70,TW_POT:78,TW_YEARS:3};window.BM_CAREER=KINDS;
+  var CFG={TW_MAX:2,ETC_MAX:3,TW_OVR:70,TW_POT:78,TW_YEARS:3,TW_AGE:24};window.BM_CAREER=KINDS;
   function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
   function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -28448,6 +28448,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(num(p.overall)>CFG.TW_OVR)w.push('OVR '+CFG.TW_OVR+' 초과');
     if(num(p.pot)>CFG.TW_POT)w.push('잠재력 B 초과');
     if(proYears(p)<CFG.TW_YEARS)w.push('프로 '+CFG.TW_YEARS+'시즌 미만');
+    if(num(p.age)<CFG.TW_AGE)w.push(CFG.TW_AGE+'세 미만');
     if(num(p.age)>KINDS.tw.age)w.push(KINDS.tw.age+'세 초과');
     if(done(p,'tw'))w.push('이미 시도함');
     return w;
@@ -28639,7 +28640,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var head='<div class="split"><h3>'+D.h+' <span class="tag">'+D.tag+'</span></h3><span class="muted" style="font-size:12px">11~1월 신청 · 2월 결과</span></div>';
     var move='24세 이하 저잠재 유망주면 잠재력이, 그 외 선수는 OVR이 조금 오르거나 내려가요. 선수당 한 번이에요.';
     var info='<div class="sub" style="margin:6px 0 10px">'+(g==='tw'
-      ?'지금 자리에서 오래 해 봤지만 벽에 막힌 선수의 마지막 선택지예요. 성공하면 잠재력이 새로 정해지고, 실패하면 오히려 떨어져요. 시즌당 '+CFG.TW_MAX+'명 · 1인 '+money(KINDS.tw.cost)+'.<div style="margin-top:6px"><b>조건</b> · OVR '+CFG.TW_OVR+' 이하 · 잠재력 B 이하 · 프로 '+CFG.TW_YEARS+'시즌 이상 · '+KINDS.tw.age+'세 이하 (모두 충족)</div>'
+      ?'지금 자리에서 오래 해 봤지만 벽에 막힌 선수의 마지막 선택지예요. 성공하면 잠재력이 새로 정해지고, 실패하면 오히려 떨어져요. 시즌당 '+CFG.TW_MAX+'명 · 1인 '+money(KINDS.tw.cost)+'.<div style="margin-top:6px"><b>조건</b> · OVR '+CFG.TW_OVR+' 이하 · 잠재력 B 이하 · 프로 '+CFG.TW_YEARS+'시즌 이상 · '+CFG.TW_AGE+'~'+KINDS.tw.age+'세 (모두 충족)</div>'
       :g==='pitch'?'새 구종을 배우거나 포심 대신 투심을 주무기로 바꿔요. 1인 '+money(KINDS.pitch.cost)+'. '+move
       :'타자는 수비 위치를, 투수는 선발과 불펜을 바꿔요. 1인 '+money(KINDS.pos.cost)+'. '+move)+'</div>';
     var prev=(S.bmTwoWay||{})[num(S.year)],body='',res=prev&&!win?(prev.results||[]).filter(function(r){return mine(r.kind);}):[];
