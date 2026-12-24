@@ -27643,23 +27643,23 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(typeof window.bmApplyClubOfficial==='function')window.bmApplyClubOfficial();
     syncSetup(true);
     document.querySelectorAll('.bm-fav-select').forEach(function(s){s.value=f===null?'':String(f);});
-    if(typeof toast==='function')toast(f===null?'응원 구단 설정을 지웠어요.':'응원 구단: '+name(f)+' ♥','t-ok');
+    if(typeof toast==='function')toast(f===null?'응원 구단 설정을 지웠어요.':'응원 구단: '+name(f)+' ★','t-ok');
     try{if(typeof render==='function'&&typeof S!=='undefined'&&S&&S.user!==undefined&&window.__bmFavPage)render(window.__bmFavPage);}catch(e){}
   };
-  /* 구단 선택 화면: 응원 구단 고르기 + 카드에 ♥ + 처음 열 때 자동 선택 */
+  /* 구단 선택 화면: 응원 구단 고르기 + 카드에 ★ + 처음 열 때 자동 선택 */
   function syncSetup(force){
     var setup=document.getElementById('setup'),list=document.getElementById('clubchoices');if(!setup||!list)return;
     if(!setup.querySelector('.bm-fav-row')){
       var row=document.createElement('div');row.className='bm-fav-row';
       row.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px';
-      row.innerHTML='<span style="font-weight:700">♥ 내 응원 구단</span><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:160px">'+opts(get())+'</select><span class="muted" style="font-size:12.5px">설정하면 시작 화면이 응원 구단 컬러로 바뀌고, 새 게임에서 먼저 선택돼요.</span>';
+      row.innerHTML='<span style="font-weight:700">★ 내 응원 구단</span><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:160px">'+opts(get())+'</select><span class="muted" style="font-size:12.5px">설정하면 시작 화면이 응원 구단 컬러로 바뀌고, 새 게임에서 먼저 선택돼요.</span>';
       list.parentNode.insertBefore(row,list);
     }
     var f=get();
     [].forEach.call(list.querySelectorAll('.club'),function(card){
       var m=(card.getAttribute('onclick')||'').match(/choose\((\d+)/);var id=m?Number(m[1]):-1;
       var b=card.querySelector('.bm-fav-badge');
-      if(id===f&&!b){card.insertAdjacentHTML('beforeend','<span class="bm-fav-badge tag" style="position:absolute;top:10px;right:10px">♥ 응원 구단</span>');if(getComputedStyle(card).position==='static')card.style.position='relative';}
+      if(id===f&&!b){card.insertAdjacentHTML('beforeend','<span class="bm-fav-badge tag" style="position:absolute;top:10px;right:10px">★ 응원 구단</span>');if(getComputedStyle(card).position==='static')card.style.position='relative';}
       else if(id!==f&&b)b.remove();
       if(id===f&&(force||!setup.dataset.favApplied)&&!setup.classList.contains('hidden')&&typeof choose==='function'){setup.dataset.favApplied='1';try{choose(id,card);}catch(e){}}
     });
@@ -27670,18 +27670,18 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     setup.__bmFavObs.observe(setup,{attributes:true,attributeFilter:['class']});
     syncSetup(false);
   }
-  /* 게임 안: 저장·설정 화면에서 변경, 순위표에 ♥ */
+  /* 게임 안: 저장·설정 화면에서 변경, 순위표에 ★ */
   function decorate(pg){
     var c=document.getElementById('content');if(!c)return;
     if(pg==='save'&&!c.querySelector('.bm-fav-card')){
       var d=document.createElement('div');d.className='card bm-fav-card';
-      d.innerHTML='<div class="split"><div><h3 style="margin:0">♥ 내 응원 구단</h3><div class="sub" style="font-size:12.5px">시작 화면 컬러와 새 게임 기본 선택에 쓰여요. 순위표에도 ♥가 붙어요.</div></div><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:150px">'+opts(get())+'</select></div>';
+      d.innerHTML='<div class="split"><div><h3 style="margin:0">★ 내 응원 구단</h3><div class="sub" style="font-size:12.5px">시작 화면 컬러와 새 게임 기본 선택에 쓰여요. 순위표에도 ★이 붙어요.</div></div><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:150px">'+opts(get())+'</select></div>';
       var first=c.querySelector('.card');if(first&&first.parentNode)first.parentNode.insertBefore(d,first);else c.appendChild(d);
     }
     var f=get();if(f===null)return;var nm=name(f);if(!nm)return;
     [].forEach.call(c.querySelectorAll('td,b,span'),function(e){
       if(e.children.length===0&&(e.textContent||'').trim()===nm&&!(e.nextSibling&&e.nextSibling.className==='bm-fav-heart'))
-        e.insertAdjacentHTML('afterend','<span class="bm-fav-heart" title="내 응원 구단" style="color:#f43f5e;margin-left:3px;font-size:.9em">♥</span>');
+        e.insertAdjacentHTML('afterend','<span class="bm-fav-heart" title="내 응원 구단" style="color:#f5b301;margin-left:3px;font-size:.95em">★</span>');
     });
   }
   if(typeof window.bmHook==='function'){
@@ -33847,7 +33847,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* r 위험 · o 주의 높음 · a 확인 · g 좋음 · b 정보 · p 외국인·특별 · t 육성·아시아 · y 우승·영예 · s 숫자 */
   var RULES=[
     [/^(높음|긴급|공석|부상|A등급)/,'r'],[/^(보통|B등급)/,'a'],[/^(낮음|C등급)/,'g'],
-    [/^(KS 우승|우승|한국시리즈 우승|KS MVP|명예|프랜차이즈 스타)|\d회$|우승 \d|^🏆/,'y'],[/준우승/,'b'],[/^\d강$|^공동 \d/,'b'],
+    [/^★|^(KS 우승|우승|한국시리즈 우승|KS MVP|명예|프랜차이즈 스타)|\d회$|우승 \d|^🏆/,'y'],[/준우승/,'b'],[/^\d강$|^공동 \d/,'b'],
     [/^(관심)/,'a'],[/^(경합)/,'o'],[/^(과열)/,'r'],
     [/아시아쿼터|^대만|^호주/,'t'],[/외국인|^미국|출신$|^대체 용병/,'p'],[/^일본/,'r'],[/^대한민국|^국내/,'b'],
     [/^2군|육성|유망주|구종 다듬기|잠재력/,'t'],[/^잔류군|꺼짐|미계약|현실$/,'s'],[/^1군/,'g'],
