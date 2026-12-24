@@ -28225,12 +28225,10 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return tok().then(function(t){return req('/rest/v1/rpc/set_recovery_code',{method:'POST',token:t,body:{p_code:norm(code)}});}).then(function(){return code;});
   }
   function showCode(code,first){
-    var m=document.getElementById('modal'),bg=document.getElementById('modalback');if(!m||!bg)return;
-    m.innerHTML='<h2>비밀번호 복구 코드</h2>'+
+    window.bmAccDialog('<h2>비밀번호 복구 코드</h2>'+
       '<div class="notice" style="border-left:3px solid #f59e0b">'+(first?'계정을 만들었어요! ':'')+'비밀번호를 잊었을 때 <b>이 코드로만</b> 새 비밀번호를 정할 수 있어요. <b>지금 캡처하거나 적어 두세요.</b> 이 창을 닫으면 다시 볼 수 없어요. (계정 관리에서 새로 발급하면 이전 코드는 무효)</div>'+
       '<div style="font:800 26px/1.4 ui-monospace,Menlo,monospace;letter-spacing:3px;text-align:center;padding:18px 10px;margin:12px 0;border:2px dashed var(--club-accent,#39ca8b);border-radius:12px;user-select:all">'+esc(code)+'</div>'+
-      '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="bmCopyRecovery(\''+esc(code)+'\')">복사</button><button type="button" class="primary" onclick="closeModal()">적어 뒀어요</button></div>';
-    bg.style.display='flex';bg.classList&&bg.classList.remove('hidden');
+      '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="bmCopyRecovery(\''+esc(code)+'\')">복사</button><button type="button" class="primary" onclick="bmAccDialogClose()">적어 뒀어요</button></div>');
   }
   window.bmCopyRecovery=function(c){try{navigator.clipboard.writeText(c).then(function(){toast('복구 코드를 복사했어요.','t-ok');});}catch(e){}};
   window.bmIssueRecoveryCode=function(){
@@ -32967,6 +32965,95 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var d0=P.draft;P.draft=function(){var h=d0.apply(this,arguments);page='draft';try{if(S&&S.teams)h+=devCards();}catch(e){console.error('SEC135 page',e);}return h;};
     var h0=P.home;P.home=function(){var h=h0.apply(this,arguments);page='home';try{if(S&&S.bmDev)h=recCard()+h;}catch(e){}return h;};try{window.home=P.home;}catch(e){}
   }catch(e){console.error('SEC135 ui',e);}
+})();
+
+</script>
+<script>
+/* ===== SECTION 136: 계정 안내 창 · 로그아웃 표시 · 새 비밀번호 직접 입력 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec136)return;window.__bmSec136=1;
+  function $(i){return document.getElementById(i);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  var css=document.createElement('style');
+  css.textContent='#bmAccDlg{position:fixed;inset:0;z-index:9700;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.66)}'
+    +'#bmAccDlg .modal{width:min(440px,100%);max-height:88vh;overflow:auto}#bmAccDlg h2{margin-top:0}#bmAccDlg .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
+    +'#bmAccountModal .bm-acct-row3{display:flex!important;flex-direction:column;gap:8px}#bmAccountModal .bm-acct-row3 input{width:100%}.bm-out-chip{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid currentColor;font-size:12.5px;font-weight:700;opacity:.85}'
+    +'.bm-pw-mask{-webkit-text-security:disc;text-security:disc}.bm-pw-line{position:relative;display:flex;align-items:center;min-width:0}.bm-pw-line input{flex:1;min-width:0;width:100%;padding-right:58px}';
+  document.head.appendChild(css);
+  /* 계정 창·신문보다 앞에 뜨는 전용 창 */
+  window.bmAccDialog=function(html){
+    var d=$('bmAccDlg');if(!d){d=document.createElement('div');d.id='bmAccDlg';d.innerHTML='<div class="modal" role="dialog" aria-modal="true"></div>';document.body.appendChild(d);}
+    d.firstChild.innerHTML=html;d.style.display='flex';
+  };
+  window.bmAccDialogClose=function(){var d=$('bmAccDlg');if(d){d.style.display='none';d.firstChild.innerHTML='';}};
+  window.bmAccRelogin=function(){window.bmAccDialogClose();try{window.bmOpenAuthScreen();}catch(e){}paint();};
+
+  /* ---------- 로그아웃 표시 ---------- */
+  function loggedIn(){var b=$('bmAuthHeaderBadge');return !!b&&b.style.display!=='none';}
+  function paint(){
+    var b=$('bmTitleLoginBtn');if(!b||!b.parentNode)return;var c=$('bmOutChip');
+    if(!c){c=document.createElement('div');c.innerHTML='<span class="bm-out-chip" id="bmOutChip">로그아웃 상태</span>';var k=document.querySelector('#bm-title-screen .card')||b.parentNode;c.style.cssText='text-align:center;margin-bottom:10px';k.insertBefore(c,k.firstChild);c=$('bmOutChip');}
+    c.style.display=loggedIn()?'none':'inline-block';
+  }
+  var switching=false;
+  if(typeof window.bmLogoutAccount==='function'){
+    var out=window.bmLogoutAccount;
+    window.bmLogoutAccount=function(){
+      var id=(($('bmAuthHeaderUser')||{}).textContent||'').replace(/^@/,''),was=loggedIn(),r=out.apply(this,arguments);
+      try{window.bmCloseAccountPanel();}catch(e){}paint();
+      if(was&&!switching)window.bmAccDialog('<h2>로그아웃되었습니다</h2><div class="notice">'+(id?'<b>@'+esc(id)+'</b> 계정에서 로그아웃했어요. ':'')+'지금은 <b>로그아웃 상태</b>입니다. 다시 로그인하기 전에 진행한 내용은 계정에 저장되지 않아요.</div><div class="actions"><button type="button" class="primary" onclick="bmAccDialogClose()">확인</button><button type="button" onclick="bmAccRelogin()">다시 로그인</button></div>');
+      return r;
+    };
+  }
+  if(typeof window.bmSwitchAccount==='function'){
+    var sw=window.bmSwitchAccount;
+    window.bmSwitchAccount=function(){switching=true;try{return sw.apply(this,arguments);}finally{switching=false;var e=$('bmAuthErr');if(e)e.textContent='로그아웃되었습니다. 다른 계정으로 로그인하세요.';}};
+  }
+  var expired=false;
+  setInterval(function(){
+    try{
+      var s=window.bmCloudStatus&&window.bmCloudStatus();if(!s||s.state!=='expired'){expired=false;return;}
+      if(expired)return;expired=true;
+      window.bmAccDialog('<h2>로그인이 만료됐어요</h2><div class="notice">서버에서 로그아웃된 상태입니다. 다시 로그인해야 서버에 저장됩니다.</div><div class="actions"><button type="button" class="primary" onclick="bmAccRelogin()">다시 로그인</button><button type="button" onclick="bmAccDialogClose()">나중에</button></div>');
+    }catch(e){}
+  },3000);
+
+  /* ---------- 새 비밀번호: 브라우저가 암호를 대신 넣지 않게 일반 칸을 가려서 쓴다 ---------- */
+  var can=!!(window.CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc'));
+  function mask(el){
+    if(!el)return;
+    el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','none');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false');el.setAttribute('data-1p-ignore','');el.setAttribute('data-lpignore','true');
+    if(!can){el.type='password';return;}
+    if(el.dataset.bmMask)return;el.dataset.bmMask='1';el.type='text';el.classList.add('bm-pw-mask');
+  }
+  function unmask(el,ac){if(!el)return;delete el.dataset.bmMask;el.classList.remove('bm-pw-mask');el.type='password';if(ac)el.setAttribute('autocomplete',ac);}
+  function flip(el,b){
+    if(!el)return;var show;
+    if(el.dataset.bmMask){show=el.classList.contains('bm-pw-mask');el.classList.toggle('bm-pw-mask',!show);}else{show=el.type==='password';el.type=show?'text':'password';}
+    if(b)b.textContent=show?'숨김':'표시';
+  }
+  window.bmPwFlip=function(b){flip(b.parentNode.querySelector('input'),b);};
+  window.bmToggleAuthPw=function(){flip($('bmAuthPw'),document.querySelector('.bm-auth-eye'));};
+  window.bmToggleAuthPw2=function(){flip($('bmAuthPw2'),document.querySelector('#bmAuthPw2Wrap .bm-auth-eye'));};
+  function eye(el){
+    if(!el||!el.parentNode||el.parentNode.classList.contains('bm-pw-line')||el.parentNode.classList.contains('bm-auth-pw-wrap'))return;
+    var w=document.createElement('div');w.className='bm-pw-line';el.parentNode.insertBefore(w,el);w.appendChild(el);
+    var b=document.createElement('button');b.type='button';b.className='bm-auth-eye';b.textContent='표시';b.setAttribute('onclick','bmPwFlip(this)');w.appendChild(b);
+  }
+  function authMode(){
+    var w=$('bmAuthPw2Wrap'),p=$('bmAuthPw'),q=$('bmAuthPw2');if(!w||!p)return;
+    if(!w.classList.contains('hidden')){mask(p);mask(q);}else if(p.dataset.bmMask)unmask(p,'current-password');
+    [].forEach.call(document.querySelectorAll('#bm-auth-screen .bm-auth-eye'),function(b){var i=b.parentNode.querySelector('input');b.textContent=i&&(i.type==='password'||i.classList.contains('bm-pw-mask'))?'표시':'숨김';});
+  }
+  function after(name,fn){var f=window[name];if(typeof f!=='function')return;window[name]=function(){var r=f.apply(this,arguments);try{fn();}catch(e){}return r;};}
+  after('bmSwitchAuthMode',authMode);after('bmOpenAuthScreen',function(){authMode();paint();});
+  after('bmOpenPwReset',function(){
+    ['bmRstPw','bmRstPw2'].forEach(function(i){mask($(i));eye($(i));});['bmRstId','bmRstCode'].forEach(function(i){var e=$(i);if(e)e.setAttribute('autocomplete','off');});
+    var f=$('bmRstPw2');if(f&&f.parentNode&&f.parentNode.parentNode){var n=document.createElement('div');n.className='sub';n.style.cssText='font-size:12px;margin-top:4px';n.textContent='원하는 비밀번호를 직접 입력하세요. 8자 이상, 영어 대문자·소문자·특수문자를 넣어야 합니다.';f.parentNode.parentNode.appendChild(n);}
+  });
+  after('bmOpenAccountPanel',function(){['bmAcctPwNew','bmAcctPwNew2','bmCloudUpPw'].forEach(function(i){mask($(i));eye($(i));});});
+  setTimeout(function(){authMode();paint();},60);
 })();
 
 </script>
