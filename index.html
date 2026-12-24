@@ -255,7 +255,7 @@ body.bm-light .bm-acct-del input{background:#fff;color:#0f172a}
 </div>
 <div id="setup" class="hidden" style="max-width:1100px;margin:34px auto;padding:20px"><div class="section" style="margin-top:0">운영 구단 선택</div><div id="clubchoices" class="grid clubgrid"></div><div class="notice">실제 KBO 10개 구단을 기반으로 운영하며, 선수 이름과 능력치·기록은 게임용 가상 데이터입니다.</div><button class="primary" onclick="startGame()">이 구단으로 시작 →</button></div>
 <div id="game" class="app hidden"><aside aria-label="주 메뉴">
-<div class="navlabel">FRONT OFFICE</div><button class="nav active" data-page="home"><span>▦</span>단장실</button><button class="nav" data-page="roster"><span>♟</span>선수단</button><button class="nav" data-page="league"><span>▤</span>리그·시즌</button><button class="nav" data-page="records"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M3 21h18"/><path d="M5 21V9"/><path d="M10 21V9"/><path d="M14 21V9"/><path d="M19 21V9"/><path d="M2 9l10-6 10 6H2z"/></svg></span>기록실</button><button class="nav" data-page="operations"><span>◈</span>월간 운영</button>
+<div class="navlabel">FRONT OFFICE</div><button class="nav active" data-page="home"><span>▦</span>단장실</button><button class="nav" data-page="roster"><span>♟</span>선수단</button><button class="nav" data-page="favorites"><span>★</span>즐겨찾기</button><button class="nav" data-page="league"><span>▤</span>리그·시즌</button><button class="nav" data-page="records"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M3 21h18"/><path d="M5 21V9"/><path d="M10 21V9"/><path d="M14 21V9"/><path d="M19 21V9"/><path d="M2 9l10-6 10 6H2z"/></svg></span>기록실</button><button class="nav" data-page="operations"><span>◈</span>월간 운영</button>
 <div class="navlabel">TRANSACTIONS</div><button class="nav" data-page="trade"><span>⇄</span>트레이드</button><button class="nav" data-page="fa"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>FA 시장</button><button class="nav" data-page="faComp"><span>↔</span>FA 보상</button><button class="nav" data-page="overseas"><span>◎</span>외국인 선수</button><button class="nav" data-page="postingMarket"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>해외 진출</button><button class="nav" data-page="draft"><span>☆</span>신인·육성</button>
 <div class="navlabel">CLUB MANAGEMENT</div><button class="nav" data-page="finance"><span>₩</span>재정</button><button class="nav" data-page="contracts"><span>✎</span>연봉 계약</button><button class="nav" data-page="camp"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="9"/><path d="M6.3 5.7a10 10 0 0 1 0 12.6"/><path d="M17.7 5.7a10 10 0 0 0 0 12.6"/></svg></span>스프링캠프</button><button class="nav" data-page="coaching"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M4 15v-2a7 7 0 0 1 14 0v2"/><path d="M3 15h14l4 1.5a1.5 1.5 0 0 1-.5 2.5H4a1 1 0 0 1-1-1v-3z"/><circle cx="11" cy="5.5" r="1"/></svg></span>코칭스태프</button><button class="nav" data-page="facilities"><span>⚙</span>구단 시설</button><button class="nav" data-page="save"><span>▣</span>저장·설정</button>
 </aside><main id="content"></main></div>
@@ -3590,6 +3590,7 @@ trade:['각 타 구단은 매월 선수 5~7명만 트레이드 블록에 올립�
 fa:['FA 시장은 비시즌이 시작되는 11월에 한 번 열립니다. 계약이 끝난 선수 중 고졸 8시즌·대졸 7시즌 이상 등록한 선수만 FA 자격을 얻고, 나머지는 구단이 자동 재계약합니다. 시즌 시작(3월) 이후에도 3월 말까지는 계약이 체결된 선수만 빠지고 명단이 유지되며, 3월 말 시장이 폐쇄되면 미계약 선수는 정리됩니다. 다음 비시즌(11월)에 새 명단으로 다시 열립니다.','원소속 재계약 대상이 가장 먼저 표시됩니다. FA는 입찰이 아니라 선수별 개별 협상입니다. 선수마다 계약금·연봉·기간·옵션을 제시하면 수락 또는 역제안이 오고, 합의되면 바로 계약됩니다.','선수를 더블클릭하면 선수 정보가 열립니다.'],
 overseas:['외국인 선수 영입과 기존 외국인·아시아쿼터 재계약을 관리합니다.','외국인 선수 연봉은 일반 외국인 최소 $500,000, 신규 영입 최대 $1,000,000입니다. 아시아쿼터는 별도 한도($200,000 시작, 재계약당 +$100,000)로 운영됩니다.','외국인 선수 신규 계약은 1년, 재계약은 1~2년이며 시즌 종료 후 11월(포스트시즌 종료 후)부터 재계약 협상이 가능하고 12월까지 결정해야 합니다. 일반 외국인 중간 계투 영입은 제한됩니다(게임 밸런스 규칙 · 실제 KBO는 포지션 제한 없음).'],
 postingMarket:['해외 진출은 단장이 승인·거절하지 않고 선수의 의사에 따라 자동으로 결정됩니다. 매년 11월(FA 시장 개설 시)에 의사가 강한 선수가 MLB·NPB로 진출합니다.','포스팅 자격은 등록 '+POST_S+'시즌 이상, 해외 FA 자격은 국내 FA와 동일(고졸 8·대졸 7시즌)이며, 선수별 남은 FA·포스팅 기간을 함께 확인할 수 있습니다.'],
+favorites:['선수 상세 화면에서 이름 옆의 ☆를 누르면 즐겨찾기에 들어갑니다. 최대 50명이고, 다른 구단·FA 시장·외국인 후보도 넣을 수 있습니다.','이적, 방출, FA, 부상, 복귀, 은퇴와 트레이드 시장에 나온 소식을 달마다 알려 드립니다.','다른 화면에서도 즐겨찾기한 선수는 이름 앞에 ★가 붙습니다. 목록은 저장 슬롯마다 따로 보관됩니다.'],
 releasedMarket:['방출 선수는 11월(시즌 종료 후 정리)·3월(개막 직전 엔트리 정리)·7월(전반기 종료 후 부진 선수 정리)에 새로 등록됩니다.','타 구단은 리그 하위권 OVR이면서 노쇠·성장 정체·부진한 선수만 방출합니다. 즉시 전력감은 거의 없고 백업·베테랑 위주입니다.','우리 구단이 방출한 선수는 즉시 등록되며, 타 구단도 매달 필요한 선수를 영입합니다. 시장에 5개월 넘게 남은 타 구단 방출 선수는 사라집니다.'],
 draft:['신인 드래프트는 매년 9월 시즌 종료 시 진행됩니다. 1라운드는 후보 15명 중 직접 지명하고(이전 순번 지명자 제외), 2~11라운드는 자동으로 지명됩니다. 1라운드 후보는 고교·얼리 드래프트 중심이며 대학 4년 졸업자는 소수이고, 해외(마이너·독립 리그)에서 데뷔한 뒤 귀국해 신청한 선수도 간간이 포함됩니다. 지명권 트레이드도 반영되며, 지명 선수는 잔류군에 배정되고 소속 정원(68명) 초과분은 자동 정리됩니다. 2027년 9월(2028년 클래스)부터 적용됩니다.','드래프트가 끝나면 미지명 신인 명단이 열립니다. 육성선수로 한 해 5명까지 계약할 수 있고, 10월이 지나면 다른 구단이 데려갑니다.','육성선수는 소속 정원에 들어가지 않는 대신 1군에 등록할 수 없습니다. 5월부터 정식선수로 전환할 수 있습니다.'],
 finance:['경쟁균형세(샐러리캡)는 외국인·아시아쿼터·신인을 제외한 국내 선수 상위 40명의 연봉·계약금·옵션 합계로 산정하며, 외국인은 별도 한도로 관리합니다. 사용 가능 비용(예산)과 함께 관리하세요. 상한을 3년 연속 초과하면 다음 신인 드래프트 1라운드 지명권이 9단계 하락하고, 하한 미달 2연속부터는 구단주 운영지원 회수·운영 예비비 상한 삭감·다음 FA 시장 외부 영입 금지가 적용됩니다.'],
@@ -22986,7 +22987,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
   function team(){try{return typeof T==='function'?T():null;}catch(e){return null;}}
   function inSeason(){return S&&S.month>=3&&S.month<=10;}
   var GROUPS=[
-    {k:'core',label:'',pages:['home','roster','league','records']},
+    {k:'core',label:'',pages:['home','roster','favorites','league','records']},
     {k:'market',label:'선수 시장',pages:['fa','trade','overseas','releasedMarket']},
     {k:'club',label:'구단 운영',pages:['finance','draft','coaching','contracts','camp']}
   ];
@@ -23214,10 +23215,22 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
       var tc=parseRGB(cs.color);if(isBlueGrayText(tc)){var v=Math.round(0.299*tc.r+0.587*tc.g+0.114*tc.b);put(el,'color','rgb('+(v-4)+','+(v)+','+(v+6)+')');}
       if(el.dataset)D.push(el);
     }
-    for(i=0;i<W.length;i++)W[i][0].style.setProperty(W[i][1],W[i][2],'important');
+    for(i=0;i<W.length;i++){var we=W[i][0],wk=W[i][1];(we.__bmUO=we.__bmUO||[]).push([wk,we.style.getPropertyValue(wk),we.style.getPropertyPriority(wk)]);we.style.setProperty(wk,W[i][2],'important');}
     for(i=0;i<D.length;i++)D[i].dataset.bmUN='1';
   }
   window.bmUINeutralize=neutralize;
+  (function(){
+    var f=window.bmSetLightMode;if(typeof f!=='function')return;
+    window.bmSetLightMode=function(){
+      var r=f.apply(this,arguments);
+      try{
+        if(document.body.classList.contains('bm-light'))[].forEach.call(document.querySelectorAll('[data-bm-u-n]'),function(el){
+          (el.__bmUO||[]).reverse().forEach(function(o){if(o[1])el.style.setProperty(o[0],o[1],o[2]);else el.style.removeProperty(o[0]);});el.__bmUO=null;delete el.dataset.bmUN;});
+        else['content','modal'].forEach(function(i){neutralize($(i));});
+      }catch(e){}
+      return r;
+    };
+  })();
   var modalObs=null;
   function watchModal(){
     if(modalObs)return;var m=$('modal');if(!m||typeof MutationObserver==='undefined')return;
@@ -33136,6 +33149,193 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(a&&b&&window.bmValidatePassword(a.value).ok&&a.value!==b.value){if(m){m.textContent='비밀번호 확인이 일치하지 않습니다.';m.className='bm-acct-msg bad';}return;}
     return up.apply(this,arguments);
   };
+})();
+
+</script>
+<script>
+/* ===== SECTION 138: 선수 즐겨찾기 — 별표 · 전용 화면 · 달라진 점 알림 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec138)return;window.__bmSec138=1;
+  var MAX=50;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function st(){if(!S.bmFavP||!Array.isArray(S.bmFavP.list))S.bmFavP={list:[],log:[]};return S.bmFavP;}
+  function isPit(p){return /투수|선발|불펜|계투|셋업|마무리/.test(String(p&&p.pos||''));}
+  function pos(p){return p.pos==='불펜'||p.pos==='중간계투'?'중간 계투':p.pos==='마무리'?'마무리 투수':(p.pos||'');}
+  function team(id){return (S.teams||[]).find(function(t){return Number(t.id)===Number(id);});}
+  function find(id){return st().list.find(function(e){return String(e.id)===String(id);});}
+  function toastMsg(m){try{if(window.bmToast)window.bmToast(m,'t-ok');}catch(e){}}
+  function months(){return num(S.year)*12+num(S.month);}
+
+  /* 지금 어디에 있는 선수인지 찾는다. 방출 뒤 다른 구단과 계약하면 번호가 바뀌므로 이름·나이·투타로 이어 준다 */
+  function locate(e){
+    var i,t,p,id=String(e.id),r=null;
+    var scan=function(a){return (a||[]).find(function(x){return x&&String(x.id)===id&&x.name===e.name;});};
+    for(i=0;i<S.teams.length;i++){t=S.teams[i];p=scan(t.players);if(p)return {k:'team',t:t,p:p};}
+    if((p=scan(S.sangmuPool)))return {k:'army',t:team(p.originTeamId),p:p};
+    if((p=scan(S.fa)))return {k:'fa',p:p};
+    if((p=scan(S.bmDev&&S.bmDev.pool)))return {k:'dev',t:team(p.team),p:p};
+    if((p=scan(S.bmDev&&S.bmDev.cand&&S.bmDev.cand.list)))return {k:'cand',p:p};
+    if((p=scan(S.foreignPool)))return {k:'foreign',p:p};
+    var el=Math.max(0,num(S.year)-num(e.y))+1,like=function(x){return x&&x.name===e.name&&isPit(x)===!!e.pit&&num(x.age)>=num(e.age)&&num(x.age)<=num(e.age)+el;};
+    for(i=0;i<S.teams.length;i++){t=S.teams[i];p=(t.players||[]).find(like);if(p){r={k:'team',t:t,p:p};break;}}
+    if(!r&&S.bmDev&&(p=S.bmDev.pool.find(like)))r={k:'dev',t:team(p.team),p:p};
+    if(r){e.id=r.p.id;return r;}
+    if((p=(S.releasedMarket||[]).find(function(x){return x&&x.marketStatus==='available'&&x.name===e.name&&(String(x.id)===id||like(x));})))return {k:'rel',p:p};
+    if((p=scan(S.foreignDeparted)))return {k:'gone',p:p,txt:'해외로 떠남'};
+    if((S.postedPlayers||[]).some(function(x){return x&&String(x.playerId)===id;}))return {k:'gone',txt:'해외 진출'};
+    if((S.retiredLegends||[]).some(function(x){return x&&String(x.playerId)===id;})||(S.news||[]).some(function(n){var s=String(n&&n.text||'');return s.indexOf('[은퇴]')===0&&s.indexOf(' '+e.name+'(')>0;}))return {k:'gone',txt:'은퇴'};
+    return {k:'gone',txt:'리그를 떠남'};
+  }
+  function where(L){return L.k==='team'?L.t.name:L.k==='army'?'상무'+(L.t?' ('+L.t.name+')':''):L.k==='fa'?'FA 시장':L.k==='rel'?'방출 시장':L.k==='dev'?(L.t?L.t.name:'')+' 육성선수':L.k==='cand'?'미지명 신인':L.k==='foreign'?'외국인 영입 후보':L.txt;}
+  function onBlock(L){
+    if(L.k!=='team'||Number(L.t.id)===Number(S.user))return false;
+    try{if(typeof bmEnsureTradeBlock==='function')bmEnsureTradeBlock();return ((S.tradeBlock&&S.tradeBlock[L.t.id]||{}).ids||[]).some(function(i){return String(i)===String(L.p.id);});}catch(e){return false;}
+  }
+  function key(L){return L.k+':'+(L.t?L.t.id:'');}
+  function snap(e,L){
+    e.k=key(L);e.w=where(L);if(L.p){e.age=num(L.p.age);e.y=num(S.year);e.pos=L.p.pos;e.pit=isPit(L.p);e.ovr=num(L.p.overall);e.inj=num(L.p.injury);}
+    e.blk=onBlock(L);
+  }
+
+  /* ---------- 추가 · 해제 ---------- */
+  window.bmIsFav=function(id){try{return !!(S&&S.bmFavP&&find(id));}catch(e){return false;}};
+  window.bmFavToggle=function(id){
+    if(typeof S==='undefined'||!S)return;var n=st(),e=find(id);
+    if(e){n.list=n.list.filter(function(x){return x!==e;});toastMsg(e.name+' 즐겨찾기 해제');}
+    else{
+      if(n.list.length>=MAX){alert('즐겨찾기는 '+MAX+'명까지 할 수 있어요.');return;}
+      var p=typeof getP==='function'?getP(id):null;if(!p)return;
+      e={id:p.id,name:p.name,at:months(),ovr0:num(p.overall),age:num(p.age),y:num(S.year),pit:isPit(p)};snap(e,locate(e));if(e.blk)e.bAt=months();n.list.push(e);toastMsg(p.name+' 즐겨찾기 추가');
+    }
+    try{if(window.bmSaveMain)window.bmSaveMain();}catch(x){}
+    var b=document.querySelector('#modal .bm-fav-btn');if(b)paintBtn(b);
+    try{if(cur==='favorites')window.render('favorites');else mark();}catch(x){}
+  };
+  function paintBtn(b){var on=window.bmIsFav(b.dataset.id);b.innerHTML='<span class="bm-fav-i">'+(on?'★':'☆')+'</span>';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',on?'즐겨찾기 해제':'즐겨찾기 추가');b.title=on?'즐겨찾기 해제':'즐겨찾기 추가';}
+
+  /* ---------- 월마다 달라진 점 ---------- */
+  function check(){
+    var n=S.bmFavP;if(!n||!Array.isArray(n.list)||!n.list.length)return;
+    n.log=n.log||[];
+    n.list.forEach(function(e){
+      var L=locate(e),k0=e.k,w0=e.w,i0=num(e.inj),b0=e.blk,m=[];
+      if(key(L)!==k0){
+        if(L.k==='team')m.push(/^army/.test(k0)?'전역해 '+L.t.name+'에 복귀했습니다':/^dev/.test(k0)&&w0.indexOf(L.t.name)===0?'정식선수로 전환됐습니다 ('+L.t.name+')':w0+' → '+L.t.name+' 이적');
+        else if(L.k==='army')m.push('상무에 입대했습니다');
+        else if(L.k==='fa')m.push('FA 시장에 나왔습니다');
+        else if(L.k==='rel')m.push('방출돼 방출 시장에 나왔습니다');
+        else if(L.k==='dev')m.push(L.t.name+' 육성선수가 됐습니다');
+        else m.push(L.txt==='은퇴'?'은퇴했습니다':L.txt==='리그를 떠남'?'리그를 떠났습니다':L.txt?'해외로 떠났습니다':where(L));
+      }else if(L.p){
+        var j=num(L.p.injury);if(j>=15&&j>i0+1)m.push('부상'+(L.p.bmInj&&L.p.bmInj.name?' ('+L.p.bmInj.name+')':'')+' · 약 '+(j>=60?Math.round(j/30)+'개월':j+'일')+' 이탈');
+        else if(i0>=15&&j<=0)m.push('부상에서 돌아왔습니다');
+      }
+      snap(e,L);
+      if(e.blk&&!b0&&months()-num(e.bAt)>=6&&(e.bAt=months()))m.push('트레이드 시장에 나왔습니다 ('+L.t.name+')');
+      m.forEach(function(x){
+        n.log.unshift({y:num(S.year),m:num(S.month),n:e.name,t:x});
+        S.news=S.news||[];S.news.push({text:'[즐겨찾기] '+e.name+' — '+x,level:'medium',year:S.year,month:S.month});
+      });
+    });
+    n.log=n.log.slice(0,30);
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC138/fav',function(prev){return function(){
+      var y=S&&S.year,m=S&&S.month,r=prev.apply(this,arguments);
+      try{if(S&&(S.month!==m||S.year!==y))check();}catch(e){console.error('SEC138',e);}
+      return r;
+    };});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+
+  /* ---------- 화면 ---------- */
+  var filter='all',sort='add',cur='';
+  window.bmFavFilter=function(f){filter=f;window.render('favorites');};
+  window.bmFavSort=function(v){sort=v;window.render('favorites');};
+  window.bmFavTrade=function(id){
+    var L=locate(find(id)||{id:id});if(L.k!=='team')return;window.render('trade');
+    var g=function(i){return document.getElementById(i);};
+    try{
+      if(g('bmTradeLevel'))g('bmTradeLevel').value='전체';if(g('bmTradePosGroup'))g('bmTradePosGroup').value='전체';if(g('bmTradeTeam'))g('bmTradeTeam').value=String(L.t.id);
+      bmRunTradeSearch();var s=g('bmTradeReceive');[].forEach.call(s?s.options:[],function(o){o.selected=String(o.value)===String(L.p.id);});
+      bmTradeSelectionChanged('receive');if(s)(s.closest('.card')||s).scrollIntoView({block:'start'});
+    }catch(e){if(window.bmDebug)console.error(e);}
+  };
+  function line(p){
+    var s=p.stats&&p.stats.season||{},old='';if(!(num(s.g)>0)){s=p.stats&&p.stats.priorSeason||{};old='지난 시즌 ';}
+    if(!(num(s.g)>0))return '';
+    if(isPit(p)){var o=num(s.outs)||Math.round(num(s.ip)*3);return old+num(s.g)+'경기 '+num(s.w)+'승 '+num(s.l)+'패'+(num(s.sv)?' '+num(s.sv)+'세이브':'')+(num(s.hold)?' '+num(s.hold)+'홀드':'')+' · ERA '+(o?(num(s.er)*27/o).toFixed(2):'-');}
+    var ab=num(s.ab);return old+num(s.g)+'경기 · 타율 '+(ab?(num(s.h)/ab).toFixed(3).replace(/^0/,''):'-')+' · '+num(s.hr)+'홈런 '+num(s.rbi)+'타점';
+  }
+  function groupOf(L){return L.k==='gone'?'gone':(L.k==='team'||L.k==='dev'||L.k==='army')&&L.t&&Number(L.t.id)===Number(S.user)?'mine':L.k==='team'||L.k==='dev'||L.k==='army'?'other':'market';}
+  function page(){
+    var n=st(),rows=n.list.map(function(e){return {e:e,L:locate(e)};}),c={all:rows.length,mine:0,other:0,market:0,gone:0};
+    rows.forEach(function(r){r.g=groupOf(r.L);c[r.g]++;});
+    var h=(typeof head==='function'?head('WATCHLIST','즐겨찾기','눈여겨보는 선수를 모아 보고, 이적·부상·트레이드 시장 소식을 달마다 알려 드립니다.'):'<h1>즐겨찾기</h1>');
+    if(!rows.length)return h+'<div class="card"><h3>아직 즐겨찾기한 선수가 없습니다</h3><div class="sub">선수 이름을 눌러 상세 화면을 연 다음, 이름 옆의 ☆를 누르면 여기에 모입니다. 다른 구단, FA 시장, 외국인 후보도 넣을 수 있습니다.</div><div class="actions" style="margin-top:12px"><button class="primary" onclick="render(\'roster\')">선수단 보기</button></div></div>';
+    if(filter!=='all'&&!c[filter])filter='all';
+    var list=rows.filter(function(r){return filter==='all'||r.g===filter;});
+    if(sort==='ovr')list.sort(function(a,b){return num(b.L.p&&b.L.p.overall)-num(a.L.p&&a.L.p.overall);});
+    else if(sort==='up')list.sort(function(a,b){return (num(b.L.p&&b.L.p.overall)-b.e.ovr0)-(num(a.L.p&&a.L.p.overall)-a.e.ovr0);});
+    else list.reverse();
+    var tabs=[['all','전체'],['mine','우리 팀'],['other','다른 구단'],['market','시장'],['gone','떠난 선수']].filter(function(t){return t[0]==='all'||c[t[0]];}).map(function(t){return '<button type="button" class="'+(filter===t[0]?'primary':'')+'" aria-pressed="'+(filter===t[0])+'" onclick="bmFavFilter(\''+t[0]+'\')">'+t[1]+' '+c[t[0]]+'</button>';}).join('');
+    var body=list.map(function(r){
+      var e=r.e,L=r.L,p=L.p,id=num(e.id),d=p?num(p.overall)-num(e.ovr0):0,view=p&&L.k!=='rel'&&L.k!=='gone',tag='',btn='';
+      if(p&&num(p.injury)>0&&L.k!=='gone')tag+=' <span class="tag bad">부상</span>';
+      if(r.g==='other'&&onBlock(L)){tag+=' <span class="tag good">트레이드 시장</span>';btn='<button class="bm-btn-sm" onclick="bmFavTrade('+id+')">트레이드</button>';}
+      if(L.k==='fa')btn='<button class="bm-btn-sm" onclick="render(\'fa\')">FA 시장</button>';else if(L.k==='rel')btn='<button class="bm-btn-sm" onclick="render(\'releasedMarket\')">방출 시장</button>';
+      else if(L.k==='foreign')btn='<button class="bm-btn-sm" onclick="render(\'overseas\')">외국인 선수</button>';else if(L.k==='cand')btn='<button class="bm-btn-sm" onclick="render(\'draft\')">신인·육성</button>';
+      var ln=p?line(p):'';
+      return '<div class="bm-fav-row"><button type="button" class="bm-fav-star" aria-label="'+esc(e.name)+' 즐겨찾기 해제" onclick="bmFavToggle('+id+')"><span class="bm-fav-i">★</span></button><div class="bm-fav-main"><div>'+(view?'<b class="bm-fav-name" onclick="profile('+id+')">'+esc(e.name)+'</b>':'<b>'+esc(e.name)+'</b>')+' <span class="sub">'+esc(p?pos(p):pos(e))+(p&&L.k!=='gone'?' · '+num(p.age)+'세':'')+'</span>'+tag+'</div><div class="sub">'+esc(where(L))+(ln?' · '+ln:'')+'</div></div>'
+        +(p&&L.k!=='gone'?'<div class="bm-fav-ovr"><b>'+num(p.overall)+'</b>'+(d?'<span class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'</span>':'')+'<small>잠재 '+(window.bmPotHTML?window.bmPotHTML(p.pot,p):num(p.pot))+'</small></div>':'')+(btn?'<div class="bm-fav-act">'+btn+'</div>':'')+'</div>';
+    }).join('');
+    var log=(n.log||[]).slice(0,8).map(function(x){return '<div class="bm-fav-log"><span class="muted">'+x.y+'년 '+x.m+'월</span> <b>'+esc(x.n)+'</b> '+esc(x.t)+'</div>';}).join('');
+    return h+(log?'<div class="card"><h3>최근 소식</h3>'+log+'</div>':'')
+      +'<div class="card" style="margin-top:12px"><div class="split"><h3>선수 '+rows.length+'/'+MAX+'명</h3><select aria-label="정렬" onchange="bmFavSort(this.value)" style="max-width:150px">'+[['add','최근 추가순'],['ovr','OVR 높은 순'],['up','많이 오른 순']].map(function(o){return '<option value="'+o[0]+'"'+(sort===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'
+      +'<div class="bm-fav-tabs">'+tabs+'</div>'+body+'<div class="sub" style="margin-top:8px">▲▼는 즐겨찾기에 넣은 뒤 달라진 OVR입니다.</div></div>';
+  }
+  try{var P=(typeof pages!=='undefined'&&pages)?pages:window.pages;P.favorites=page;}catch(e){console.error('SEC138 page',e);}
+
+  /* 다른 화면의 선수 이름 앞에도 별표 */
+  function mark(){
+    var c=document.getElementById('content');if(!c||cur==='favorites'||!S||!S.bmFavP)return;
+    [].forEach.call(c.querySelectorAll('.bm-fav-n'),function(x){x.classList.remove('bm-fav-n');});if(!S.bmFavP.list.length)return;
+    var by={};S.bmFavP.list.forEach(function(e){(by[e.name]=by[e.name]||[]).push(String(e.id));});
+    var w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),n,hit=[];
+    while((n=w.nextNode())){
+      var t=n.nodeValue.trim();if(!t||t.length>24||!by.hasOwnProperty(t))continue;
+      var el=n.parentNode;if(!el||/^(OPTION|SCRIPT|STYLE|TEXTAREA)$/.test(el.tagName)||el.textContent.trim().indexOf(t)!==0)continue;
+      /* 같은 이름의 다른 선수는 제외 */
+      var a=el.closest('[data-pid],[onclick*="profile("],[ondblclick*="profile("]')||(el.closest('tr')&&el.closest('tr').querySelector('[onclick*="profile("]'));
+      if(a){var m=a.dataset.pid||(/profile\(['"]?(-?\d+)/.exec((a.getAttribute('onclick')||'')+(a.getAttribute('ondblclick')||''))||[])[1];if(m&&by[t].indexOf(String(m))<0)continue;}
+      hit.push(el);
+    }
+    hit.forEach(function(x){x.classList.add('bm-fav-n');});
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC138/mark',function(prev){return function(pg){if(typeof pg==='string')cur=pg;var r=prev.apply(this,arguments);try{mark();}catch(e){if(window.bmDebug)console.error(e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  if(typeof window.profile==='function'){
+    var pp=window.profile;
+    window.profile=function(){
+      var r=pp.apply(this,arguments);
+      try{
+        var p=window.bmProfilePlayer,m=document.getElementById('modal'),h=m&&m.querySelector('h2');
+        if(p&&h&&h.textContent.indexOf(p.name)>=0&&!m.querySelector('.bm-fav-btn')){var b=document.createElement('button');b.type='button';b.className='bm-fav-btn';b.dataset.id=p.id;b.setAttribute('onclick','bmFavToggle('+num(p.id)+')');paintBtn(b);h.insertBefore(b,h.firstChild);}
+      }catch(e){}
+      return r;
+    };
+    window.openProfile=window.profile;try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  var css=document.createElement('style');
+  css.textContent='#modal button.bm-fav-btn,#content button.bm-fav-star{background:transparent!important;border-color:transparent!important;box-shadow:none!important;cursor:pointer;line-height:1;min-width:40px;min-height:40px;padding:0!important;flex:none}#modal button.bm-fav-btn{vertical-align:middle;margin:-6px 2px -6px -8px}'
+    +'.bm-fav-i{font-size:25px;line-height:1;color:#8a919b!important}.bm-fav-btn.on .bm-fav-i,.bm-fav-star .bm-fav-i{color:#f5b301!important}.bm-fav-n::before{content:"★ ";color:#f5b301}'
+    +'.bm-fav-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.22)}.bm-fav-main{flex:1 1 150px;min-width:0}.bm-fav-name{cursor:pointer;text-decoration:underline dotted}.bm-fav-ovr{text-align:right;min-width:62px}.bm-fav-ovr b{font-size:18px}.bm-fav-ovr small{display:block;font-size:11.5px}.bm-fav-ovr .up{color:#16a34a;font-size:12px;font-weight:700;margin-left:3px}.bm-fav-ovr .dn{color:#dc2626;font-size:12px;font-weight:700;margin-left:3px}'
+    +'.bm-fav-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.bm-fav-log{padding:6px 0;border-bottom:1px solid rgba(127,127,127,.16);font-size:13.5px}';
+  document.head.appendChild(css);
 })();
 
 </script>
