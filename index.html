@@ -33837,4 +33837,59 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 144: 배지 색 — 뜻에 따라 색을 나눈다 (라이트·다크 공통) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec144)return;window.__bmSec144=1;
+  /* r 위험 · o 주의 높음 · a 확인 · g 좋음 · b 정보 · p 외국인·특별 · t 육성·아시아 · y 우승·영예 · s 숫자 */
+  var RULES=[
+    [/^(높음|긴급|공석|부상|A등급)/,'r'],[/^(보통|B등급)/,'a'],[/^(낮음|C등급)/,'g'],
+    [/^(KS 우승|우승|한국시리즈 우승|KS MVP|명예|프랜차이즈 스타)|\d회$|우승 \d|^🏆/,'y'],[/준우승/,'b'],[/^\d강$|^공동 \d/,'b'],
+    [/^(관심)/,'a'],[/^(경합)/,'o'],[/^(과열)/,'r'],
+    [/아시아쿼터|^대만|^호주/,'t'],[/외국인|^미국|출신$|^대체 용병/,'p'],[/^일본/,'r'],[/^대한민국|^국내/,'b'],
+    [/^2군|육성|유망주|구종 다듬기|잠재력/,'t'],[/^잔류군|꺼짐|미계약|현실$/,'s'],[/^1군/,'g'],
+    [/콜업 추천/,'o'],[/결정 필요/,'a'],[/은퇴 선수/,'b'],[/커스텀|가을야구/,'p'],[/^제작권 0/,'s'],[/^제작권/,'y'],
+    [/^우투좌타|^우투양타|^좌투양타|^우투우타|^좌투좌타|^좌투우타/,'H'],[/^#?\d+$|^#\d+/,'s']
+  ];
+  function hue(c){var m=String(c||'').match(/[\d.]+/g);if(!m)return '';var r=+m[0]/255,g=+m[1]/255,b=+m[2]/255,x=Math.max(r,g,b),n=Math.min(r,g,b),d=x-n;if(d<.12)return '';
+    var h=(x===r?((g-b)/d+6)%6:x===g?(b-r)/d+2:(r-g)/d+4)*60;return h<14||h>335?'r':h<34?'o':h<62?'a':h<165?'g':h<195?'t':h<250?'b':'p';}
+  function tone(e){
+    var c=e.classList,t=String(e.textContent||'').replace(/\s+/g,' ').trim(),i,k;
+    if(c.contains('severity-high'))return 'r';if(c.contains('severity-medium'))return 'a';if(c.contains('severity-low'))return 'g';
+    if(c.contains('bm-staff-intl'))return 'p';
+    var st=c.contains('bad')?'r':c.contains('warn')?'a':c.contains('good')?'g':'';
+    if(st){if(/^(일반 )?외국인$/.test(t))return 'p';if(t==='아시아쿼터')return 't';if(/^(KS )?우승|^KS MVP|^프랜차이즈 스타/.test(t))return 'y';if(/^경합/.test(t))return 'o';if(t==='FA')return 'o';return st;}
+    for(i=0;i<RULES.length;i++)if(RULES[i][0].test(t)){k=RULES[i][1];return k==='H'?(/^좌투/.test(t)?'t':/양타/.test(t)?'p':'b'):k;}
+    return hue(e.style.color)||hue(e.style.backgroundColor)||'b';
+  }
+  function paint(root){
+    [].forEach.call((root||document).querySelectorAll('.tag:not([data-bt])'),function(e){
+      var k=tone(e);['color','background','background-color','border','border-color'].forEach(function(p){e.style.removeProperty(p);});e.dataset.bt=k;
+    });
+    [].forEach.call((root||document).querySelectorAll('.bm-slot-tag.bm-tag-sub[style]'),function(e){e.style.removeProperty('background-color');e.style.removeProperty('color');});
+  }
+  window.bmPaintBadges=paint;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC144/badge',function(prev){return function(){var r=prev.apply(this,arguments);try{paint();}catch(e){console.error('SEC144',e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  var wait=0;function later(){if(wait)return;wait=1;requestAnimationFrame(function(){wait=0;try{paint();}catch(e){console.error('SEC144',e);}});}
+  try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  var D={r:['255,92,92','#ffb0b0'],o:['255,140,60','#ffbf8f'],a:['242,190,70','#ffdd8a'],g:['50,205,135','#86ebbd'],b:['85,150,255','#a9cbff'],p:['165,125,255','#cfb8ff'],t:['30,195,200','#86e6e6'],y:['255,200,40','#ffe07a'],s:['150,165,190','#ccd5e2']},
+      L={r:['#fee2e2','#991b1b','#fca5a5'],o:['#ffedd5','#9a3412','#fdba74'],a:['#fef3c7','#854d0e','#fcd34d'],g:['#dcfce7','#166534','#86efac'],b:['#dbeafe','#1e40af','#93c5fd'],p:['#ede9fe','#5b21b6','#c4b5fd'],t:['#ccfbf1','#115e59','#5eead4'],y:['#fde68a','#713f12','#f59e0b'],s:['#e8edf3','#334155','#cbd5e1']},s='';
+  function both(sel,k){var d=D[k],l=L[k],f=function(p){return sel.split(',').map(function(x){return p+' '+x;}).join(',');},sh=k==='s'?.16:.24;
+    s+=f('html body:not(.bm-light)')+'{background:rgba('+d[0]+','+sh+')!important;color:'+d[1]+'!important;box-shadow:inset 0 0 0 1px rgba('+d[0]+',.34)!important;border-color:transparent!important}'
+      +f('html body.bm-light')+'{background:'+l[0]+'!important;color:'+l[1]+'!important;box-shadow:inset 0 0 0 1px '+l[2]+'!important;border-color:transparent!important}';}
+  Object.keys(D).forEach(function(k){both('.tag.tag[data-bt="'+k+'"]',k);});
+  both('.bm-fit.start.start','g');both('.bm-fit.backup.backup','b');both('.bm-fit.comp.comp','a');both('.bm-u-pill.bm-u-pg','g');both('.bm-u-pill.bm-u-py','a');both('.bm-u-pill.bm-u-pr','r');both('.bm-slot-tag.bm-tag-sub','t');
+  var css=document.createElement('style');css.textContent=s+'.tag[data-bt] a,.tag[data-bt] b,.tag[data-bt] span{color:inherit!important}';/* 라이트 모드: 어두운 화면용 연한 글씨·짙은 구분선 바로잡기 */
+  var P={'#c7d8f0':'#334155','#77aaff':'#1d4ed8','#93c5fd':'#1d4ed8','#f0c66b':'#a16207','#39ca8b':'#15803d','#ef7777':'#b91c1c'},x='';
+  Object.keys(P).forEach(function(k){x+='html body.bm-light #content [style*="color:'+k+'"]:not(.tag):not([style*="border-color:'+k+'"]){color:'+P[k]+'!important}';});
+  ['293952','283851','24354f','22344f','23334b','223551'].forEach(function(k){x+='html body.bm-light #content [style*="solid #'+k+'"],html body.bm-light #modal [style*="solid #'+k+'"]{border-color:#e2e8f0!important}';});
+  x+='html body.bm-light #content .demand-row,html body.bm-light #content .fa-player-row,html body.bm-light #content .list-item,html body.bm-light #content .split,html body.bm-light #content .bm-tlist,html body.bm-light #content .bm-trow{border-color:#e2e8f0!important}';
+  css.textContent+=x;document.head.appendChild(css);
+})();
+
+</script>
 </body></html>
