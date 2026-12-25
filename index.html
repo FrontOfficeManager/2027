@@ -2371,6 +2371,7 @@ function openGuide(){
     ["월간 결산","한 달을 진행하면 성적, 순위와 경기 차, 팬심과 사기, 이달의 선수, 부진했던 선수, 2군에서 눈에 띈 선수, 부상과 복귀, 1군 변동을 한 창에 보여 줍니다. 비시즌에는 들어온 선수와 나간 선수, 예산과 샐러리캡 여유가 나옵니다. 덜 중요한 소식은 접혀 있습니다."],
     ["시즌 명장면","끝내기, 큰 점수 차를 뒤집은 역전승, 만루 홈런, 에이스의 무실점 호투처럼 극적으로 이긴 경기를 시즌마다 다섯 경기까지 남깁니다. 월간 결산과 기록실에서 [다시 보기]를 누르면 주요 장면을 해설과 함께 볼 수 있습니다. 가을야구 명승부와 노히트노런 같은 대기록도 들어가고, 경기 장면은 최근 여섯 시즌까지 다시 볼 수 있습니다."],
     ["우천 취소 · 잔여 경기","4~8월에는 비로 경기가 취소되고, 밀린 경기는 9월에 몰아서 치릅니다. 장마철인 7월에 가장 많이 취소되고, 돔구장인 고척 홈 경기는 취소되지 않습니다. 9월 일정이 빡빡할수록 다섯 번째 이후 선발과 중간 계투가 두꺼운 팀이 유리하고, 얇은 팀은 승률이 떨어집니다. 8월부터 단장실에 우리 팀의 남은 경기와 선발층 상태가 나옵니다. 팀당 144경기는 그대로입니다."],
+    ["역대 베스트 라인업","구단 역사관에서 포지션마다 가장 뛰어난 단일 시즌을 보낸 선수를 한 명씩 보여 줍니다. 시즌이 끝날 때마다 승리 기여도(WAR)로 다시 뽑고, 중간 계투와 마무리 투수는 홀드와 세이브도 함께 봅니다. 팀을 떠나거나 은퇴한 선수의 기록도 그대로 남으며, 다른 구단의 라인업도 볼 수 있습니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -33562,7 +33563,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     }
     Object.keys(P).forEach(function(y){if(num(y)<FIRST||R.y[y]||!done[y])return;R.y[y]=1;(P[y]||[]).forEach(function(r){add(num(r.teamId),r.id,r.name,num(y),r.stat);});});
   }
-  window.bmClubHistCollect=collect;
+  window.bmClubHistCollect=collect;window.bmTidAt=tidAt;
   if(typeof window.bmHook==='function'){
     window.bmHook('nextMonth','SEC139/collect',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&(num(S.month)===12||num(S.month)===1))collect();}catch(e){console.error('SEC139',e);}return r;};});
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
@@ -37582,6 +37583,92 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('render=window.render');}catch(e){}
   }
   window.__bm179={plan:plan,pend:pend,depth:depth,edge:edge,grade:grade};
+})();
+
+</script>
+<script>
+/* ===== SECTION 180: 구단 역대 베스트 라인업 — 단일 시즌 기록으로 포지션마다 한 명 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec180)return;window.__bmSec180=1;
+  var FIRST=2027,DEEP=3;
+  var F=[['중견수',50,13],['좌익수',17,28],['우익수',83,28],['유격수',34,46],['2루수',66,46],['3루수',17,65],['1루수',83,65],['포수',50,89],['지명타자',83,89]];
+  var P=[['선발','선발 투수'],['계투','중간 계투'],['마무리','마무리 투수']];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function outs(s){return num(s.outs)||Math.round(num(s.ip)*3);}
+  function st(){if(!S.bmBest||!S.bmBest.t)S.bmBest={t:{},y:{},n:{}};return S.bmBest;}
+  function slot(pos){pos=String(pos||'');if(/마무리/.test(pos))return '마무리';if(/선발/.test(pos))return '선발';if(/불펜|계투|셋업/.test(pos))return '계투';return F.some(function(f){return f[0]===pos;})?pos:/수|타자/.test(pos)?'지명타자':'';}
+  /* 그 시즌이 얼마나 뛰어났는지. 충분히 뛰지 않은 시즌은 넣지 않는다 */
+  function score(k,s){
+    if(k==='선발')return outs(s)>=300?num(s.war):0;
+    if(k==='계투')return outs(s)>=90?num(s.war)+num(s.hold)*.06+num(s.sv)*.04:0;
+    if(k==='마무리')return outs(s)>=90?num(s.war)+num(s.sv)*.06:0;
+    return num(s.pa)>=250?num(s.war):0;
+  }
+  function text(k,s){
+    if(k==='선발')return num(s.w)+'승 · ERA '+(num(s.er)*27/Math.max(1,outs(s))).toFixed(2)+' · '+num(s.k)+'탈삼진';
+    if(k==='계투')return (num(s.hold)?num(s.hold)+'홀드':num(s.sv)+'세이브')+' · ERA '+(num(s.er)*27/Math.max(1,outs(s))).toFixed(2);
+    if(k==='마무리')return num(s.sv)+'세이브 · ERA '+(num(s.er)*27/Math.max(1,outs(s))).toFixed(2);
+    return '타율 '+(num(s.h)/Math.max(1,num(s.ab))).toFixed(3).replace(/^0/,'')+' · '+num(s.hr)+'홈런 · '+num(s.rbi)+'타점';
+  }
+  function add(tid,id,name,pos,y,s){
+    var k=slot(pos);if(!s||!k||!(tid>=0))return;
+    if(k==='계투'&&num(s.sv)>=10&&num(s.sv)>num(s.hold))k='마무리';
+    put(tid,id,name,k,y,s,1);
+    /* 다른 자리에서도 오래 뛴 야수는 그 자리의 후보로도 넣는다 (본래 포지션보다 낮게 친다) */
+    var D=s.posDinn;if(D&&num(s.pa)>0)Object.keys(D).forEach(function(q){if(q!==k&&num(D[q])>=250&&F.some(function(f){return f[0]===q;}))put(tid,id,name,q,y,s,.7);});
+  }
+  function put(tid,id,name,k,y,s,f){
+    var v=score(k,s)*f;if(!(v>0))return;
+    var R=st().t,A=(R[tid]=R[tid]||{})[k]=R[tid][k]||[],o=A.find(function(x){return String(x.i)===String(id);}),e={i:id,n:name,y:y,v:Math.round(v*100)/100,w:Math.round(num(s.war)*10)/10,t:text(k,s)};
+    if(o){if(e.v<=o.v)return;A[A.indexOf(o)]=e;}else A.push(e);
+    A.sort(function(a,b){return b.v-a.v;});if(A.length>DEEP)A.length=DEEP;
+  }
+  /* 포지션별 1위. 같은 선수는 한 자리에만, 지명타자 자리가 비면 남은 타자 중 최고 */
+  function pick(tid){
+    var R=st().t[tid]||{},o={},used={};
+    var all=[];Object.keys(R).forEach(function(k){R[k].forEach(function(e){all.push([k,e]);});});all.sort(function(a,b){return b[1].v-a[1].v;});
+    all.forEach(function(x){if(!o[x[0]]&&!used[x[1].i]){o[x[0]]=x[1];used[x[1].i]=1;}});
+    var dh=o['지명타자'];all.forEach(function(x){if(x[0]==='선발'||x[0]==='계투'||x[0]==='마무리'||used[x[1].i])return;if(!dh||x[1].v>dh.v){if(dh)delete used[dh.i];dh=x[1];used[dh.i]=1;o['지명타자']=dh;}});
+    return o;
+  }
+  function collect(quiet){
+    var B=st(),P0=S.bmSeasonPool||{},H=S.seasonHistory||{};
+    if(!B.b){   /* 기존 저장: 남아 있는 선수의 지난 시즌도 채운다 */
+      B.b=1;(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){var q=p.stats&&p.stats.seasonByYear||{};Object.keys(q).forEach(function(y){y=num(y);if(y>=FIRST&&!P0[y])add(window.bmTidAt?window.bmTidAt(p,y,Number(t.id)):Number(t.id),p.id,p.name,p.pos,y,q[y]);});});});
+    }
+    Object.keys(P0).map(Number).sort().forEach(function(y){
+      if(y<FIRST||B.y[y]||!H[y])return;B.y[y]=1;var was=pick(S.user),had=Object.keys(was).length;
+      (P0[y]||[]).forEach(function(r){add(num(r.teamId),r.id,r.name,r.pos,y,r.stat);});
+      var now=pick(S.user),ch=[];Object.keys(now).forEach(function(k){if(had&&now[k].y===y&&(!was[k]||was[k].i!==now[k].i||was[k].y!==y))ch.push([k,now[k].n,was[k]?was[k].n:'']);});
+      B.n={y:y,L:ch};
+      if(ch.length&&!quiet){var T0=(S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);}),tx='[역대 베스트] '+(T0?T0.name:'')+' 역대 라인업에 '+ch.slice(0,3).map(function(c){return c[1]+'('+label(c[0])+')';}).join(', ')+(ch.length>3?' 외 '+(ch.length-3)+'명':'')+' 시즌이 새로 올랐습니다';S.news=S.news||[];S.news.push({text:tx,level:'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(tx);}
+    });
+  }
+  function label(k){var p=P.find(function(x){return x[0]===k;});return p?p[1]:k;}
+  function html(t){
+    try{collect(1);}catch(e){console.error('SEC180',e);}
+    var o=pick(t.id),B=st(),mine=Number(t.id)===Number(S.user),L=F.map(function(f){return f[0];}).concat(P.map(function(p){return p[0];})),n=L.filter(function(k){return o[k];}).length;
+    var nw=function(k){return mine&&B.n&&B.n.y===o[k].y&&(B.n.L||[]).some(function(c){return c[0]===k;});};
+    if(!n)return '<div class="card" style="margin-top:12px"><h3>역대 베스트 라인업</h3><div class="sub">첫 시즌이 끝나면 포지션마다 가장 뛰어난 시즌을 보낸 선수가 올라갑니다.</div></div>';
+    var war=L.reduce(function(a,k){return a+(o[k]?o[k].w:0);},0);
+    return '<div class="card bm-bl" style="margin-top:12px"><div class="split"><h3>역대 베스트 라인업</h3><span class="sub">WAR 합계 '+war.toFixed(1)+'</span></div><div class="bm-diamond-box bm-bl-box" role="img" aria-label="역대 베스트 라인업"><svg class="bm-diamond-svg" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="none"><path d="M 24 122 Q 200 8 376 122 L 200 284 Z" fill="#2d8446" stroke="#ffffff66" stroke-width="2"/><path d="M 88 182 Q 200 68 312 182 L 200 284 Z" fill="#c79153" stroke="#b07b3e" stroke-width="1.5"/><polygon points="200,132 268,200 200,268 132,200" fill="#349650" stroke="#e4be8b" stroke-width="2"/></svg>'
+      +F.concat([['선발',50,65]]).map(function(f){var e=o[f[0]];return '<div class="bm-bl-s'+(e?'':' no')+'" style="left:'+f[1]+'%;top:'+f[2]+'%"><small>'+(f[0]==='선발'?'선발 투수':f[0])+'</small><b>'+(e?esc(e.n):'공석')+'</b>'+(e?'<i>'+e.y+'</i>':'')+'</div>';}).join('')+'</div>'
+      +'<details class="bm-bl-d"><summary>시즌 기록 보기 <i aria-hidden="true">›</i></summary>'+L.map(function(k){var e=o[k];return '<div class="bm-bl-r"><span>'+label(k)+'</span><div>'+(e?'<b>'+esc(e.n)+'</b> <small>'+e.y+'년</small>'+(nw(k)?' <span class="tag" data-bt="y">새 기록</span>':'')+'<div class="sub">'+esc(e.t)+'</div>':'<span class="sub">아직 없음</span>')+'</div><em>'+(e?'WAR '+e.w.toFixed(1):'')+'</em></div>';}).join('')
+      +'<div class="sub" style="margin-top:8px">타자는 250타석, 선발은 100이닝, 중간 계투와 마무리 투수는 30이닝 이상 뛴 시즌만 셉니다.</div></details></div>';
+  }
+  var ex=window.bmHistExtra;
+  window.bmHistExtra=function(t){var h='';try{h=html(t);}catch(e){console.error('SEC180',e);}return h+(ex?ex(t):'');};
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC180/best',function(prev){return function(){var m=S?num(S.month):0,r=prev.apply(this,arguments);try{if(S&&m===10&&num(S.month)===11||S&&num(S.month)===12)collect();}catch(e){console.error('SEC180',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  window.__bm180={pick:pick,collect:collect,st:st};
+  var css=document.createElement('style');
+  css.textContent='.bm-bl-box{margin-top:10px!important;aspect-ratio:1/1!important;max-width:520px!important}.bm-bl-s{position:absolute;transform:translate(-50%,-50%);width:31%;max-width:128px;box-sizing:border-box;text-align:center;background:rgba(10,18,12,.82);border-radius:8px;padding:5px 4px;line-height:1.3}.bm-bl-s small,.bm-bl-s i{display:block;font-size:11.5px;font-style:normal;color:#cfd9cc!important}.bm-bl-s b{display:block;font-size:13.5px;color:#fff!important;overflow-wrap:anywhere}.bm-bl-s.no{opacity:.6}'
+    +'.bm-bl-d>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px}.bm-bl-d>summary::-webkit-details-marker{display:none}.bm-bl-d>summary i{font-style:normal}.bm-bl-d[open]>summary i{transform:rotate(90deg)}.bm-bl-r{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(127,127,127,.18)}.bm-bl-r>span{flex:none;width:76px;font-size:13px;opacity:.8}.bm-bl-r>div{flex:1;min-width:0}.bm-bl-r em{flex:none;font-style:normal;font-size:13px}.bm-bl-r small{opacity:.75}';
+  document.head.appendChild(css);
 })();
 
 </script>
