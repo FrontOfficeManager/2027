@@ -34674,4 +34674,88 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 152: 단장실 정리 — 답할 일은 맨 위 한 카드로, 추천 업무 · 핵심 선수 · 구단주 목표는 한 줄로 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec152)return;window.__bmSec152=1;
+  var open={},cur='';
+  function coaching(){try{return localStorage.getItem('bm2027_coach_done_v1')!=='1';}catch(e){return false;}}
+  function C(){return document.getElementById('content');}
+  function tx(e){return e?String(e.textContent||'').replace(/\s+/g,' ').trim():'';}
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function phone(){try{return window.matchMedia('(max-width:700px)').matches;}catch(e){return false;}}
+  function row(g,k,name,sum,el,first){
+    var d=g.querySelector(':scope > .bm-ro-fold[data-k="'+k+'"]');
+    if(!d){
+      d=document.createElement('details');d.className='bm-ro-fold';d.dataset.k=k;d.open=open[k]===undefined?coaching():open[k];
+      d.innerHTML='<summary><b>'+name+'</b><span>'+sum+'</span><i aria-hidden="true">›</i></summary>';
+      d.addEventListener('toggle',function(){if(!coaching())open[k]=d.open;});
+      if(first)g.insertBefore(d,first===true?g.firstChild:first);else g.appendChild(d);
+    }
+    if(el)d.appendChild(el);return d;
+  }
+  function hideTitle(el){var h=el.querySelector('h3');if(h&&!h.querySelector('button')&&el.firstElementChild===h)h.style.display='none';}
+  function tidy(){
+    var c=C();if(!c||cur!=='home')return;var hero=c.querySelector(':scope > .bm-u-hero-row');if(!hero)return;
+    var cards=[].slice.call(c.children).filter(function(e){return e.classList.contains('card')&&!e.classList.contains('bm-ro-group');});
+    /* 1) 답을 기다리는 일 */
+    var g=c.querySelector(':scope > .bm-hm-ask');
+    var ask=function(k,name,sum,el){
+      if(!g){g=document.createElement('div');g.className='card bm-ro-group bm-hm-ask';g.innerHTML='<h3>답을 기다리는 일</h3>';c.insertBefore(g,hero);}
+      row(g,k+num(S.year)*12+num(S.month),name,sum,el);
+    };
+    cards.forEach(function(e){
+      var h=tx(e.querySelector('h3')),n;
+      if(e.id==='bmTRCard'){n=[].map.call(e.querySelectorAll('.bm-tr-n'),tx);hideTitle(e);ask('tr','트레이드 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
+      else if(/역제안/.test(h)){n=e.querySelectorAll('button[onclick*=",true)"]').length||(/(\d+)건/.exec(h)||[])[1]||1;hideTitle(e);ask('dl','트레이드 역제안','<em class="w">'+n+'건</em>',e);}
+      else if(/콜업 건의/.test(h)){var b=tx(e.querySelector('.demand-row b')).replace(/^2군 추천:\s*/,'');hideTitle(e);ask('up','감독의 콜업 건의','<em class="w">'+esc(b||'확인')+'</em>',e);}
+      else if(/드래프트.*진행 대기/.test(tx(e))){var hd=c.querySelector(':scope > .head');if(hd&&(hd.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_PRECEDING))c.insertBefore(e,g||hero);}
+      else if(e.querySelector('button[onclick]:not([disabled])')&&(hero.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))c.insertBefore(e,g||hero);   /* 그 밖의 결정 카드도 위로 */
+    });
+    if(g&&!g.querySelector('.bm-ro-fold'))g.remove();
+    /* 2) 추천 업무는 한 줄로. 필수는 항상 보인다 */
+    var H=hero.querySelector('.bm-u-hero');
+    if(H&&!H.querySelector('.bm-hm-rec')){
+      var T=[].slice.call(H.querySelectorAll('.bm-u-todo')),rec=T.filter(function(t){return !t.classList.contains('req')&&!t.classList.contains('bm-u-moretodo');}),left=rec.filter(function(t){return !t.classList.contains('done');}).length;
+      T.forEach(function(t){if(t.classList.contains('bm-u-moretodo'))t.remove();else if(t.classList.contains('bm-u-extra'))t.style.removeProperty('display');});
+      if(rec.length){
+        var w=document.createElement('div');w.className='bm-hm-rec';rec[0].parentNode.insertBefore(w,rec[0]);
+        var d=row(w,'rec','추천 업무',left?'<em>'+left+'</em>건 남음':'모두 끝남');rec.forEach(function(t){d.appendChild(t);});
+      }
+    }
+    /* 3) 휴대폰: 순위는 우리 팀 앞뒤만, 핵심 선수와 구단주 목표는 아래 한 줄로 */
+    var bot=c.querySelector(':scope > .bm-u-bot'),low=c.querySelector(':scope > .bm-ro-group[data-g="home"]');
+    if(!bot||!phone()||coaching())return;
+    var tb=bot.querySelector('table.bm-u-tbl tbody'),me=(S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);});
+    if(tb&&me&&!tb.dataset.hm){
+      tb.dataset.hm='1';var R=[].slice.call(tb.children),i=R.findIndex(function(r){return r.children[1]&&tx(r.children[1]).indexOf(me.name)===0;});
+      if(i>=0&&R.length>5){var a=Math.max(0,Math.min(i-2,R.length-5));R.forEach(function(r,j){if(j<a||j>=a+5)r.style.display='none';});}
+    }
+    if(!low)return;var top=low.firstChild;
+    var ms=bot.querySelector('.bm-mission-card'),pl=[].slice.call(bot.children).find(function(e){return e.querySelector('.bm-u-pl');});
+    if(ms){
+      var box=ms;while(box.parentNode!==bot)box=box.parentNode;var tg=[].map.call(ms.querySelectorAll('.tag'),tx),ok=tg.filter(function(t){return /충족|달성/.test(t)&&!/미달|실패/.test(t);}).length,wait=tg.length&&tg.every(function(t){return /집계/.test(t);});
+      row(low,'ms','구단주 목표',wait?'개막 후 집계':tg.length?'<em>'+ok+'</em>/'+tg.length+' 충족':'',box,top);
+    }
+    if(pl){var p1=pl.querySelector('.bm-u-pl');row(low,'pl','핵심 선수',esc(tx(p1.querySelector('.bm-u-pn2')))+' <em>'+tx(p1.querySelector('.bm-u-ovr'))+'</em>',pl,top);}
+  }
+  window.bmTidyHome=tidy;
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC152/home',function(prev){return function(pg){
+      if(typeof pg==='string')cur=pg;var r=prev.apply(this,arguments),run=function(){try{tidy();}catch(e){console.error('SEC152',e);}};
+      if(cur==='home'){run();[110,480].forEach(function(t){setTimeout(function(){if(cur==='home')run();},t);});}
+      return r;
+    };});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  var css=document.createElement('style');
+  css.textContent='#content .bm-hm-ask>h3{margin:0;padding:14px 14px 4px}#content .bm-hm-ask .bm-ro-fold:first-of-type{border-top:0}#content .bm-hm-ask .bm-ro-fold>.card{margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;padding:2px 14px 12px!important}#content .bm-hm-ask .demand-row:last-child{border-bottom:0!important}'
+    +'.bm-hm-rec{margin-top:4px}.bm-hm-rec .bm-ro-fold{border:0}#content .bm-hm-rec .bm-ro-fold>summary{padding-left:2px;padding-right:2px}#content .bm-hm-rec .bm-ro-fold>.bm-u-todo{margin-left:0;margin-right:0}'
+    +'#content .bm-ro-group[data-g="home"] .bm-ro-fold>.bm-u-card,#content .bm-ro-group[data-g="home"] .bm-mission-card{border:0!important;box-shadow:none!important;background:transparent!important;margin:0!important;padding:0 14px 12px!important;height:auto!important}#content .bm-ro-group[data-g="home"] .bm-ro-fold>.bm-u-card>.bm-u-ch .bm-u-ct{display:none}#content .bm-ro-group[data-g="home"] .bm-ro-fold>.bm-u-card>.bm-u-ch{justify-content:flex-end}#content .bm-ro-group[data-g="home"] .bm-ro-fold>div:not(.bm-u-card):not(.card):not(.bm-mission-card){margin:0!important}html body.bm-light #content .bm-ro-group[data-g="home"] .bm-ro-fold .bm-mission-card,html body.bm-light #content .bm-ro-group[data-g="home"] .bm-ro-fold>.bm-u-card{border:0!important;box-shadow:none!important;background:transparent!important}';
+  document.head.appendChild(css);
+})();
+
+</script>
 </body></html>
