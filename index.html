@@ -2368,6 +2368,7 @@ function openGuide(){
     ["트레이드 요청 · 사인 앤 트레이드","출전이 적거나 약속한 기용이 지켜지지 않은 선수, 우승을 원하는 베테랑이 트레이드를 요청할 수 있습니다. 단장실에서 다른 구단의 제안을 보고 보내거나, 한 번 설득하거나, 거절합니다. 두 달 동안 답하지 않거나 거절하면 사기가 크게 떨어집니다. 사인 앤 트레이드는 11~2월에 FA 계약과 트레이드를 함께 하는 방식입니다. 우리 FA를 보내고 선수를 받거나, 다른 구단 FA를 데려오면서 FA 보상 대신 우리 선수 한 명을 보냅니다. 한 겨울에 각각 한 번씩 할 수 있습니다. 다른 구단끼리도 가끔 합니다."],
     ["3년 예산 예상","재정 창과 계약 창에서 앞으로 3시즌의 연봉 총액, 샐러리캡, 개막 뒤 남는 돈을 미리 봅니다. 지금 선수단이 같은 연봉으로 이어진다고 본 값이라, 여러 명과 크게 계약할수록 여유를 두는 편이 안전합니다."],
     ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
+    ["감독과의 의견 차이","뛸 만한 유망주를 감독이 쓰지 않을 때 단장실에 뜹니다. 기용을 부탁하면 감독이 받아들이거나 거절합니다. 받아들이면 약 세 달 동안 1군에서 꾸준히 뛰고, 결과에 따라 감독과의 사이가 달라집니다. 4~8월에는 선수 상세 화면에서도 부탁할 수 있습니다. 한 해에 여러 번 부탁하면 거절이 늘고 사이가 나빠집니다. 사이가 서먹하면 재계약 연봉이 오르고, 나쁘면 계약이 끝날 때 떠납니다. 1군 콜업과 말소는 감독이 정합니다."],
     ["등번호","1라운드 신인의 번호는 드래프트 뒤부터 1월까지 단장실에서 정합니다. 은퇴한 선배의 번호를 물려주면 팬심과 사기가 오르지만, 3년 안에 부진하면 사기가 더 떨어집니다. 새로 온 선수가 쓰던 번호를 기존 선수가 쓰고 있으면 양보를 부탁하거나 다른 번호를 줍니다. 고참이나 간판선수는 거절할 수 있습니다. 영구결번은 아무도 쓸 수 없습니다."],
     ["계약 옵션 · 옵트아웃","계약 옵션은 계약이 끝날 때 정해 둔 연봉으로 1~3년 더 이어가는 권리입니다. 선수 옵션은 선수가, 구단 옵션은 구단이 정하고 상호 옵션은 둘 다 원해야 합니다. 옵션을 포함한 전체 기간은 12년까지입니다. 옵트아웃은 반대로 계약 도중에 나갈 수 있는 권리입니다. FA나 비FA 다년 계약에 2~3년 뒤 선수가 FA로 나갈 수 있는 권리를 넣을 수 있습니다. 넣으면 선수의 요구 조건이 내려가지만, 그 사이 시장 가치가 계약보다 높아지면 남은 계약을 두고 떠날 수 있습니다. 권리가 생기는 해 10월에 단장실에서 연봉을 올려 붙잡을 수 있습니다. 다른 구단의 큰 계약에도 가끔 들어갑니다."],
     ["올스타 주간","7월 단장실에서 열립니다. 6월까지의 성적과 구단 인기로 팬 투표 12명, 감독 추천 13명씩 뽑습니다. 홈런 더비에 우리 선수를 내보낼지 정하고, 퓨처스 올스타에는 24세 이하 2군·육성선수 3명을 보냅니다. 퓨처스 올스타 MVP는 성장에 탄력을 받습니다. 그냥 진행하면 자동으로 치러집니다."],
@@ -6118,6 +6119,8 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     const spotPool=pitchers.filter(p=>p.pos!=='선발'&&!p.onIL&&p.internalBullpenRole!=='closer'&&p.internalBullpenRole!=='setup')
       .sort((a,b)=>((b.squad==='1군'?1:0)-(a.squad==='1군'?1:0))||((n(b.stamina)*.6+n(b.overall)*.4)-(n(a.stamina)*.6+n(a.overall)*.4)));
     const starters=[...spFirst,...spRest,...spotPool].slice(0,5);
+    const _tr=spFirst.find(p=>p.bmTrust&&!starters.includes(p));
+    if(_tr){for(let i=starters.length-1;i>=0;i--)if(!starters[i].foreign&&!(starters[i].bmGuarantee&&!starters[i].bmGuarantee.broken)){starters.splice(i,1);starters.push(_tr);break;}}
     const starterIds=new Set(starters.map(p=>p.id));
     const firstRelievers=pitchers.filter(p=>p.pos!=='선발'&&p.squad==='1군'&&!p.onIL&&!starterIds.has(p.id));
     const backupRelievers=pitchers.filter(p=>p.pos!=='선발'&&p.squad!=='1군'&&!p.onIL&&!starterIds.has(p.id)).sort((a,b)=>n(b.overall)-n(a.overall));
@@ -6857,7 +6860,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     const st=p.stats?.season||{};
     const pa=n(st.pa),avg=pa>=40?n(st.h)/Math.max(1,n(st.ab)):.245;
     const perf=pa>=40?clampN((avg-.245)*65,-5,5):0;
-    return n(p.overall)+perf+(n(p.condition,80)-80)*.06+(typeof window.bmExpBonus==='function'?window.bmExpBonus(p):0);
+    return n(p.overall)+perf+(n(p.condition,80)-80)*.06+(typeof window.bmExpBonus==='function'?window.bmExpBonus(p):0)+(p.bmTrust?14:0);
   }
   function bmHitterRoleTargets(team){
     const st=team?.style||'';
@@ -8611,8 +8614,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       eligible1st = baseEligible;
     }
     const _xp=p=>(p.overall||0)+(p.pos==='선발'&&typeof window.bmExpBonus==='function'?window.bmExpBonus(p):0);
-    const pits = eligible1st.filter(isPit).sort((a,b) => (b.bmCallupRequested?1:0)-(a.bmCallupRequested?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || _xp(b)-_xp(a));
-    const hits = eligible1st.filter(p => !isPit(p)).sort((a,b) => (b.bmCallupRequested?1:0)-(a.bmCallupRequested?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || (b.overall||0)-(a.overall||0));
+    const pits = eligible1st.filter(isPit).sort((a,b) => (b.bmCallupRequested||b.bmTrust?1:0)-(a.bmCallupRequested||a.bmTrust?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || _xp(b)-_xp(a));
+    const hits = eligible1st.filter(p => !isPit(p)).sort((a,b) => (b.bmCallupRequested||b.bmTrust?1:0)-(a.bmCallupRequested||a.bmTrust?1:0) || (b.foreign?1:0)-(a.foreign?1:0) || (b.overall||0)-(a.overall||0));
 
     // 투수 1군 배정: 선발 최대 6명 + 마무리 1명 + 나머지는 중간 계투로 정확히 targetP명
     const allClosers = pits.filter(p => p.pos === '마무리' || p.pos === '마무리 투수');
@@ -12010,7 +12013,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         <div class="split"><h3>${bmIcon('alert')} ${m.name} 감독 계약 만료 — 차기 감독 선임 결정</h3><span class="tag" style="background:#78350f;color:#fde68a">스토브리그 결정 필요</span></div>
         <div class="sub" style="margin:6px 0 10px">현 감독 재계약, 코칭스태프 내부 승격, 또는 외부 감독 영입 중 하나를 선택하세요.</div>
         <div class="tablewrap" style="margin-bottom:10px"><table><thead><tr><th>현 감독</th><th>능력치</th><th>계약 조건 · 선임</th></tr></thead><tbody>
-          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}</td><td>재계약 시 2년 · ${m.salary}억<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">현 감독 재계약</button></td></tr>
+          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}</td><td>${window.bmMgrStay&&!window.bmMgrStay()?'단장과의 사이가 나빠 재계약을 원하지 않습니다':`재계약 시 2년 · ${window.bmMgrPay?window.bmMgrPay():m.salary}억<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">현 감독 재계약</button>`}</td></tr>
         </tbody></table></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
           ${promoBtns||'<span class="sub">내부 승격 가능한 코치가 없습니다.</span>'}
@@ -12026,7 +12029,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         <div class="card" style="padding:10px"><div class="muted">전술 / 경기 운영</div><div class="metric">${m.tactics}</div></div>
         <div class="card" style="padding:10px"><div class="muted">선수단 관리 / 케미</div><div class="metric">${m.management}</div></div>
         <div class="card" style="padding:10px"><div class="muted">유망주 육성 / 연봉</div><div class="metric">${m.development}</div><div class="sub">연봉 ${m.salary}억</div></div>
-      </div>
+      </div>${window.bmMgrRelHTML?window.bmMgrRelHTML():''}
     </div>`;
 
     const coachCards=ROLES.map(role=>{
@@ -18864,7 +18867,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     const u=T(),pit=p=>/투수|선발|불펜|계투|셋업|마무리/.test(String(p.pos||'')),kind=p=>p.pos==='포수'?'c':p.pos==='선발'?'sp':pit(p)?'rp':/익수|외야수|중견수/.test(p.pos)?'of':'if';
     const ups=(u.players||[]).filter(p=>p.squad==='2군'&&!p.foreign&&!p.asianQuota&&!p.isDevelopment&&!(Number(p.injury)>0)&&!p.onIL&&p.militaryStatus!=='sangmu'&&Number(p.overall)>=67).sort((a,b)=>Number(b.overall)-Number(a.overall));
     for(const up of ups){
-      const down=(u.players||[]).filter(p=>p.squad==='1군'&&kind(p)===kind(up)&&!p.foreign&&!p.asianQuota&&!p.bmPosLock&&!p.onIL&&!(p.bmGuarantee&&!p.bmGuarantee.broken)&&!(window.bmIsCaptain&&window.bmIsCaptain(p))&&Number(p.id)!==Number(u.franchiseExceptionId)).sort((a,b)=>(Number(a.overall)-(a.injury?15:0))-(Number(b.overall)-(b.injury?15:0)))[0];
+      const down=(u.players||[]).filter(p=>p.squad==='1군'&&kind(p)===kind(up)&&!p.foreign&&!p.asianQuota&&!p.bmPosLock&&!p.onIL&&!p.bmTrust&&!(p.bmGuarantee&&!p.bmGuarantee.broken)&&!(window.bmIsCaptain&&window.bmIsCaptain(p))&&Number(p.id)!==Number(u.franchiseExceptionId)).sort((a,b)=>(Number(a.overall)-(a.injury?15:0))-(Number(b.overall)-(b.injury?15:0)))[0];
       if(!down||Number(up.overall)<=Number(down.overall)-(Number(down.injury)>0?15:0))continue;
       down.squad='2군';up.squad='1군';
       if(typeof addlog==='function')addlog(`[1군 엔트리] 감독 결정: ${up.name}(${up.pos}, OVR ${up.overall}) 콜업 ↔ ${down.name}(${down.pos}, OVR ${down.overall}) 말소`);
@@ -18915,6 +18918,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     if(window.bmAllStarCard)html+=window.bmAllStarCard();
     if(window.bmOptCard)html+=window.bmOptCard();
     if(window.bmNoCard)html+=window.bmNoCard();
+    if(window.bmMgrCard)html+=window.bmMgrCard();
     const ib=S.inboundTradeOffer;
     if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR ${ib.aiGiveOvr}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR ${ib.userGiveOvr}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
     return html;
@@ -35984,7 +35988,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var MAP={
     foreignRenew:function(){return h(/현재 외국인 선수/);},foreignSign:function(){return h(/외국인 선수 생성기/);},foreignSlots:function(){return h(/외국인 선수 슬롯/);},
     foreignInjuryReq:function(){return h(/기간 대체 용병 결정|부상 외국인/);},foreignReplaceReq:function(){return h(/교체 요청/);},foreignReturnReq:function(){return h(/복귀 외국인/);},
-    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},allstar:function(){return q('.bm-as-card');},optout:function(){return q('.bm-opt-card');},rookieNo:function(){return q('.bm-no-card');},noEv:function(){return q('.bm-no-ev');},
+    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},allstar:function(){return q('.bm-as-card');},optout:function(){return q('.bm-opt-card');},rookieNo:function(){return q('.bm-no-card');},noEv:function(){return q('.bm-no-ev');},mgrTalk:function(){return q('.bm-mgr-card');},
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
@@ -36693,6 +36697,131 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var css=document.createElement('style');
   css.textContent='.bm-no-s{display:grid;gap:8px}.bm-no-s button{display:flex;align-items:center;gap:14px;text-align:left;min-height:54px;padding:8px 14px}.bm-no-s b{font-size:22px;min-width:34px;text-align:center}.bm-no-s span{display:grid;gap:2px;font-weight:700}.bm-no-s small{font-size:12.5px;font-weight:400;opacity:.8}.bm-no-c[aria-pressed=true]{background:var(--club-btn,var(--club-accent,#39ca8b))!important;outline:2px solid currentColor;outline-offset:-4px}.bm-no-f{display:flex;flex-wrap:wrap;gap:8px}.bm-no-f button{min-width:50px;min-height:44px;font-size:17px;font-weight:700}.bm-no-f input{width:72px;min-height:44px;text-align:center;font-size:16px}#modal .bm-no-s+h3,#modal .sub+h3{margin:18px 0 8px}';
   document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 172: 감독과의 의견 차이 — 유망주 기용 부탁 · 감독과의 사이 · 재계약 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec172)return;window.__bmSec172=1;
+  var LEN=3;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function cl(v,a,b){return Math.max(a,Math.min(b,v));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ga(s){var c=String(s).charCodeAt(String(s).length-1)-0xAC00;return c>=0&&c<11172&&c%28>0;}
+  function j(s,a,b){return s+(ga(s)?a:b);}
+  function me(){return (S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);});}
+  function find(id){return (me().players||[]).find(function(p){return Number(p.id)===Number(id);});}
+  function mg(){return S.coaching&&S.coaching.manager||null;}
+  function isPit(p){return /선발|불펜|계투|마무리|셋업|투수/.test(p.pos);}
+  function pos(p){return p.pos==='불펜'?'중간 계투':p.pos==='마무리'?'마무리 투수':(p.pos||'');}
+  function idx(){return num(S.year)*12+num(S.month);}
+  function say(tx,lv){if(typeof addlog==='function')addlog(tx);S.news=S.news||[];S.news.push({text:tx,level:lv||'medium',year:S.year,month:S.month});}
+  function mor(p,n){p.morale=cl(num(p.morale==null?70:p.morale)+n,5,100);}
+  function rel(){var m=mg();if(!m)return 60;if(m.bmRel==null)m.bmRel=60;return num(m.bmRel);}
+  function mv(n){var m=mg();if(m)m.bmRel=cl(rel()+n,0,100);}
+  function word(v){return v>=75?'좋음':v>=48?'보통':v>=30?'서먹함':'나쁨';}
+  function st(){var o=S.bmMgr;if(!o||Number(o.u)!==Number(S.user))o=S.bmMgr={u:Number(S.user),y:0,n:0,e:0,op:null,cur:null};if(o.y!==num(S.year)){o.y=num(S.year);o.n=0;o.e=0;}return o;}
+  function inS(){var m=num(S.month);return m>=4&&m<=8;}
+  function games(){var t=me();return num(t.w)+num(t.l)+num(t.d);}
+  function ss(p){return p.stats&&p.stats.season||{};}
+  /* 뛸 만한데 못 뛰고 있는 유망주 */
+  function stuck(p,wide){
+    if(!p||p.foreign||p.asianQuota||p.isDevelopment||p.onIL||num(p.injury)>0||p.militaryStatus==='sangmu'||p.bmTrust||num(p.age)>(wide?27:25))return false;
+    if(num(p.reentryBlockedUntilMonth)===num(S.month))return false;var G=games(),o=num(p.overall);if(G<20)return false;
+    if(p.pos==='선발')return o>=(wide?66:69)&&num(ss(p).outs)<G*.7;
+    if(isPit(p))return false;
+    return o>=(wide?64:67)&&(p.squad!=='1군'?p.squad==='2군':num(ss(p).pa)<G*1.75);
+  }
+  function rival(p){return (me().players||[]).filter(function(q){return q!==p&&q.squad==='1군'&&!q.onIL&&(q.pos===p.pos);}).sort(function(a,b){return isPit(p)?num(ss(b).outs)-num(ss(a).outs):num(ss(b).pa)-num(ss(a).pa);})[0];}
+  function why(p){
+    var r=rival(p),a=[];if(r&&num(r.overall)>=num(p.overall)-1)a.push('그 자리에는 '+j(r.name,'이','가')+' 있습니다. 지금 바꿀 이유가 없습니다.');
+    if(!isPit(p)&&num(p.defense)<70)a.push('방망이는 좋지만 수비가 아직 불안합니다.');if(isPit(p)&&num(p.control)<68)a.push('구위는 좋지만 제구가 흔들립니다.');
+    if(num(p.age)<=21)a.push('아직 어립니다. 서두르다 다치거나 자신감을 잃을 수 있습니다.');
+    if(!a.length)a.push('조금 더 준비할 시간이 필요합니다.');return a[num(p.id)%a.length];
+  }
+  function line(p){
+    var s=ss(p),f=p.stats&&p.stats.futures;if(isPit(p)&&num(s.outs))return '1군 '+Math.floor(num(s.outs)/3)+'이닝';if(!isPit(p)&&num(s.pa))return '1군 '+num(s.pa)+'타석';
+    if(f&&num(f.year)===num(S.year)&&num(f.g))return isPit(p)?'2군 ERA '+(num(f.outs)?(num(f.er)*27/f.outs).toFixed(2):'-'):'2군 타율 '+(num(f.ab)?(num(f.h)/f.ab).toFixed(3).replace(/^0/,''):'-')+' · '+num(f.hr)+'홈런';return '올해 출전 없음';
+  }
+  function chance(){var n=st().n,m=mg()||{};return cl(.62+(rel()-50)/110+(n===0?.22:n===1?0:n===2?-.32:-.55)+(num(m.development)>=82?.07:0),.03,.95);}
+
+  /* ---------- 부탁 · 맡기기 ---------- */
+  function up(p){   /* 1군 등록은 감독이 같은 자리 선수와 맞바꾸는 방식으로만 */
+    if(p.squad==='1군')return true;var t=me(),kind=function(q){return q.pos==='선발'?'sp':isPit(q)?'rp':q.pos==='포수'?'c':/익수|중견수|외야수/.test(q.pos)?'of':'if';};
+    var ok=function(q){return q.squad==='1군'&&!q.foreign&&!q.asianQuota&&!q.bmPosLock&&!(q.bmGuarantee&&!q.bmGuarantee.broken)&&!(window.bmIsCaptain&&window.bmIsCaptain(q))&&Number(q.id)!==Number(t.franchiseExceptionId);};
+    var by=function(a,b){return num(a.overall)-num(b.overall);},d=t.players.filter(function(q){return ok(q)&&kind(q)===kind(p);}).sort(by)[0]||t.players.filter(function(q){return ok(q)&&isPit(q)===isPit(p)&&q.pos!=='포수';}).sort(by)[0];
+    if(!d)return false;d.squad='2군';p.squad='1군';if(typeof addlog==='function')addlog('[1군 엔트리] 감독 결정: '+p.name+' 콜업 ↔ '+d.name+' 말소');return true;
+  }
+  function ask(p){
+    var o=st(),c=chance(),n=o.n,m=mg();o.n++;o.op=null;var yes=Math.random()<c&&up(p);mv(-[2,5,9,13][Math.min(3,n)]);
+    if(yes){
+      var s=ss(p);p.bmTrust=Math.min(idx()+LEN,num(S.year)*12+10);o.cur={id:p.id,to:p.bmTrust,w:num(s.war),v:isPit(p)?num(s.outs):num(s.pa)};mor(p,5);
+      say('[기용 부탁] '+m.name+' 감독, 단장의 부탁을 받아들여 '+p.name+'에게 '+(num(p.bmTrust)%12||12)+'월 전까지 꾸준히 기회를 주기로 했습니다','high');return [1,m.name+' 감독이 부탁을 받아들였습니다'];
+    }
+    mor(p,-3);say('[기용 부탁] '+m.name+' 감독이 '+p.name+' 기용 부탁을 거절했습니다'+(o.n>=3?'. 잦은 부탁에 불편한 기색입니다':''),'medium');return [0,m.name+' 감독이 거절했습니다'];
+  }
+  function fin(r){if(window.bmToast)window.bmToast(r[1],r[0]?'t-ok':'t-warn');if(window.bmSaveMain)try{window.bmSaveMain();}catch(e){}if(typeof render==='function')render(typeof curPage!=='undefined'&&curPage||'home');}
+  function busy(){var c=st().cur;return c&&find(c.id)||null;}
+  window.bmMgrAsk=function(id,prof){
+    var p=find(id),o=st();if(!p||!inS()||!mg()||!stuck(p,1))return;var b=busy();if(b){alert('지금은 '+b.name+' 선수에게 기회를 주고 있습니다. 끝난 뒤에 다시 부탁할 수 있습니다.');return;}
+    var go=function(){closeModal();fin(ask(p));};if(!prof){go();return;}
+    var msg=esc(p.name)+' 선수를 써 달라고 '+esc(mg().name)+' 감독에게 부탁합니다.<br><br>올해 부탁한 횟수 '+o.n+'번 · 감독과의 사이 '+word(rel())+'<br>자주 부탁할수록 거절하기 쉽고 사이가 나빠집니다.';
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('감독에게 기용 부탁',msg,go,'부탁하기',false);else go();
+  };
+  window.bmMgrLeave=function(){var o=st(),p=o.op&&find(o.op.id);if(!o.op)return;o.op=null;mv(3);if(p)mor(p,-3);say('[감독과 단장] '+(p?p.name+' 기용은 ':'')+mg().name+' 감독의 판단에 맡겼습니다','low');fin([1,'감독의 판단에 맡겼습니다']);};
+
+  /* ---------- 결과 ---------- */
+  function close(p,how){delete p.bmTrust;st().cur=null;return how;}
+  function check(){
+    var o=st(),c=o.cur;if(!c)return;var p=find(c.id),m=mg();if(!p){(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(q){if(Number(q.id)===Number(c.id))delete q.bmTrust;});});o.cur=null;return;}
+    if(p.onIL||num(p.injury)>=20){close(p);say('[기용 부탁] '+p.name+' 부상으로 약속한 기회가 일찍 끝났습니다','medium');return;}
+    if(p.squad!=='1군')up(p);
+    if(idx()<c.to)return;var s=ss(p),w=num(s.war)-c.w,v=(isPit(p)?num(s.outs):num(s.pa))-c.v,un=isPit(p)?w/Math.max(30,v)*300:w/Math.max(60,v)*300;close(p);
+    var did=(isPit(p)?Math.floor(v/3)+'이닝':v+'타석')+' · WAR '+(w>=0?'+':'')+w.toFixed(1);
+    if(un>=(isPit(p)?1.25:.95)){mv(9);mor(p,4);say('[기용 부탁] '+j(p.name,'이','가')+' 기회를 살렸습니다 ('+did+'). '+m.name+' 감독도 "단장의 눈이 맞았다"고 인정했습니다','high');if(typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(2,'[유망주] '+p.name+', 기회를 자기 것으로','감독과 단장');}
+    else if(un<(isPit(p)?.4:.35)){mv(-9);mor(p,-5);say('[기용 부탁] '+j(p.name,'은','는')+' 기대에 못 미쳤습니다 ('+did+'). '+m.name+' 감독과의 사이가 조금 나빠졌습니다','medium');}
+    else say('[기용 부탁] '+p.name+', 약속한 기간을 무난하게 마쳤습니다 ('+did+')','low');
+  }
+  function month(){
+    var o=st(),m=num(S.month);if(!mg())return;check();
+    if(o.op){o.op=null;}   /* 답하지 않으면 감독 뜻대로 */
+    var c=o.cur&&find(o.cur.id);if(c&&m>=4&&m<=10&&typeof window.bmProspectStep==='function')window.bmProspectStep(c);   /* 1군 경험이 성장을 앞당긴다 */
+    if(m===12)mv(rel()<60?6:rel()>70?-3:0);
+    if(m<5||m>8||o.cur||o.e>=2||Math.random()>.5)return;
+    var L=(me().players||[]).filter(function(p){return stuck(p)&&num(p.pot)>=78&&num(p.bmMgrY)!==num(S.year);}).sort(function(a,b){return num(b.pot)+num(b.overall)-num(a.pot)-num(a.overall);}).slice(0,3);if(!L.length)return;
+    var p=L[Math.floor(Math.random()*L.length)];p.bmMgrY=num(S.year);o.e++;o.op={id:p.id,w:why(p)};
+  }
+
+  /* ---------- 화면 ---------- */
+  function open(){var o=S&&S.teams?st():null;if(!o||!o.op||!mg())return null;var p=find(o.op.id);if(!p||!stuck(p,1)||!inS())return null;return {p:p,w:o.op.w};}
+  window.bmMgrCard=function(){
+    var x=open();if(!x)return '';var p=x.p,m=mg(),n=st().n;
+    return '<div class="card bm-mgr-card" style="margin-bottom:13px"><h3>감독과의 의견 차이</h3><div class="demand-row"><div><b>'+esc(p.name)+'</b> <span class="sub">'+esc(pos(p))+' · '+p.age+'세 · OVR '+p.overall+' · 잠재 '+(window.bmPotHTML?window.bmPotHTML(p.pot,p):'')+'</span><div class="sub">'+(p.squad==='1군'?'1군 벤치':'2군')+' · '+line(p)+'</div><div class="bm-mgr-q">'+esc(m.name)+' 감독: “'+esc(x.w)+'”</div><div class="sub">감독과의 사이 <b>'+word(rel())+'</b> · 올해 부탁 '+n+'번</div></div><div class="actions"><button class="primary" onclick="bmMgrAsk('+p.id+')">기용 부탁하기</button><button onclick="bmMgrLeave()">감독에게 맡기기</button></div></div><div class="sub" style="margin-top:6px">받아들이면 약 세 달 동안 꾸준히 뜁니다. 잘하면 감독과의 사이가 좋아지고, 부진하면 나빠집니다. 자주 부탁할수록 거절하기 쉽습니다.</div></div>';
+  };
+  window.bmMgrRelHTML=function(){if(!mg())return '';var b=busy();return '<div class="sub bm-mgr-rel" style="margin-top:10px">단장과의 사이 <b>'+word(rel())+'</b>'+(b?' · 지금 '+esc(b.name)+' 선수에게 기회를 주는 중':'')+(rel()<30?' · 이대로면 계약이 끝날 때 팀을 떠납니다':'')+'</div>';};
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){try{var x=open();return x?{id:'mgrTalk',level:'rec',label:'감독과의 의견 차이',done:false,go:'home',detail:x.p.name+' 선수 기용을 부탁하거나 감독에게 맡깁니다.'}:null;}catch(e){return null;}});
+  /* 프로필에서 직접 부탁 */
+  function prof(id){
+    var m=document.getElementById('modal'),p=S&&S.teams&&find(id);if(!m||!p||!inS()||!mg()||m.querySelector('.bm-mgr-btn'))return;var h=m.querySelector('h2');if(!h)return;
+    if(p.bmTrust){var d=document.createElement('div');d.className='sub bm-mgr-btn';d.style.margin='4px 0 8px';d.textContent='감독이 '+(num(p.bmTrust)%12||12)+'월 전까지 꾸준히 기회를 주고 있습니다';h.parentNode.insertBefore(d,h.nextSibling);return;}
+    if(!stuck(p,1)||num(p.pot)<74)return;var b=document.createElement('button');b.type='button';b.className='bm-mgr-btn';b.textContent='감독에게 기용 부탁';b.style.margin='6px 0 8px';b.onclick=function(){window.bmMgrAsk(p.id,1);};h.parentNode.insertBefore(b,h.nextSibling);
+  }
+  /* ---------- 재계약 ---------- */
+  window.bmMgrStay=function(){return rel()>=30;};
+  window.bmMgrPay=function(){var m=mg();return m?Math.round(num(m.salary)*(rel()<48?1.2:1)*10)/10:0;};
+  if(typeof window.bmExtendCurrentManager==='function'){
+    var ex=window.bmExtendCurrentManager;window.bmExtendCurrentManager=function(){if(!window.bmMgrStay()){alert(mg().name+' 감독이 재계약을 원하지 않습니다.');return;}var m=mg();if(m)m.salary=window.bmMgrPay();return ex.apply(this,arguments);};
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC172/mgr',function(prev){return function(){var m=S?idx():0,r=prev.apply(this,arguments);try{if(S&&S.teams&&idx()!==m)month();}catch(e){console.error('SEC172',e);}return r;};});
+    window.bmHook('profile','SEC172/mgr',function(prev){return function(id){var r=prev.apply(this,arguments);try{prof(id);}catch(e){}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;profile=window.profile');}catch(e){}
+  }
+  window.__bm172={st:st,rel:rel,mv:mv,chance:chance,stuck:stuck,open:open,ask:ask,month:month,check:check,why:why};
+  var css=document.createElement('style');css.textContent='.bm-mgr-q{margin:6px 0 4px;line-height:1.5}';document.head.appendChild(css);
 })();
 
 </script>
