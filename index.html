@@ -2053,7 +2053,7 @@ function offerFA(id){
     <label class="field">연봉 (억 원)<input id="faSalary" type="number" min="0.1" max="80" step="0.1" value="${initS.toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
     <label class="field">계약 기간<select id="faYears" onchange="bmUpdateFATotalPreview();if(window.bmOptNote)bmOptNote('faOut',${p.id})">${yearsOptions(p.age,defY)}</select></label>
     <label class="field">계약금 (억 원)<input id="faBonus" type="number" min="0" max="200" step="0.1" value="${Number(defBonus).toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
-    <label class="field">옵션<select id="faOption" onchange="bmUpdateFATotalPreview()"><option value="none">옵션 없음</option><option value="player">선수 옵션 (선수 선택·연봉 15%↑)</option><option value="team">구단 옵션 (구단 선택·연봉 5%↑)</option><option value="mutual">상호 옵션 (양측 합의·연봉 10%↑)</option></select></label>
+    <label class="field">계약 옵션<select id="faOption" onchange="bmUpdateFATotalPreview()"><option value="none">없음</option><option value="player">선수 옵션</option><option value="team">구단 옵션</option><option value="mutual">상호 옵션</option></select></label>
     ${bmOptionYearsField('faOptionN','bmUpdateFATotalPreview',o.optionN)}
     ${window.bmOptField?window.bmOptField('faOut',p,o.optout):''}
     <div id="faTotalPreview" class="notice" style="font-weight:700;color:#fde68a">총액 ${money(initTotal)} (계약금 ${money(defBonus)} + 연봉 ${money(initS)} × ${defY}년${initOpt>0?` + 성과옵션 연 ${money(pendAmt)} × ${defY}년`:""}) · 선수 평가 ${money(initEval)} (옵션 일부 반영) · 계약 시 즉시 지출 ${money(defBonus+initS)}</div>
@@ -2068,7 +2068,7 @@ function submitFABid(id){
   if(!Number.isFinite(salary)||salary<=0||salary>80||bonus<0||bonus>200||years<1||years>maxContractYears(p.age)){alert("연봉·계약금·계약 기간을 확인해 주세요.");return;}
   const optionN=option==="none"?1:bmOptionN("faOptionN");
   if(option!=="none"&&years+optionN>12){alert("옵션 기간을 포함한 총 계약 기간은 12년을 넘을 수 없습니다. 계약 기간이나 옵션 기간을 줄여 주세요.");return;}
-  const optout=window.bmOptRead?window.bmOptRead('faOut',years):0;if(optout<0){alert('옵트아웃은 2년 뒤면 4년 이상, 3년 뒤면 5년 이상 계약에만 넣을 수 있습니다.');return;}
+  const optout=window.bmOptRead?window.bmOptRead('faOut',years):0;if(optout<0){alert('옵트아웃은 2년 뒤면 3년 이상, 3년 뒤면 4년 이상 계약에만 넣을 수 있습니다.');return;}
   const payNow=salary+(typeof window.bmMegaBonusNow==='function'?window.bmMegaBonusNow(id,bonus):bonus);
   if(T().budget-payNow<window.bmSpendFloor(T())){alert(`사용 가능 비용이 부족합니다. 계약 시 즉시 지출 ${money(payNow)}`);return;}
   /* 소프트캡: 샐러리캡 초과 영입 허용 (12월 정산 시 초과분의 30/50/100% 제재금 부과) */
@@ -13474,7 +13474,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         <label class="field">연간 연봉 (억 원)<input id="bmNonFASalary" type="number" min="0.5" max="40" step="0.1" value="${defSal}" oninput="bmNonFAOptionPreview()"></label>
         <label class="field">계약금 (억 원 · 즉시 지출)<input id="bmNonFABonus" type="number" min="0" max="150" step="0.1" value="${defBonus}"></label>
         <label class="field">성적 옵션 총액 (억 원)<input id="bmNonFAOption" type="number" min="0" max="40" step="0.1" value="0"></label>
-        <label class="field">계약 옵션<select id="bmNonFAOptionType" onchange="bmNonFAOptionPreview()"><option value="none">옵션 없음</option><option value="player">선수 옵션 (선수 선택·연봉 15%↑)</option><option value="team">구단 옵션 (구단 선택·연봉 5%↑)</option><option value="mutual">상호 옵션 (양측 합의·연봉 10%↑)</option></select></label>
+        <label class="field">계약 옵션<select id="bmNonFAOptionType" onchange="bmNonFAOptionPreview()"><option value="none">없음</option><option value="player">선수 옵션</option><option value="team">구단 옵션</option><option value="mutual">상호 옵션</option></select></label>
         ${bmOptionYearsField('nfOptionN','bmNonFAOptionPreview',1)}
         ${window.bmOptField?window.bmOptField('nfOut',p,0):''}
       </div>
@@ -13524,7 +13524,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     if(!Number.isFinite(salary)||!Number.isFinite(bonus)||!Number.isFinite(option)||salary>40||bonus>150||option>40){reject('입력한 조건을 다시 확인해 주세요.');return;}
     const optionN=contractOpt==='none'?1:bmOptionN('nfOptionN');
     if(contractOpt!=='none'&&years+optionN>12){reject('옵션 기간을 포함한 총 계약 기간은 12년을 넘을 수 없습니다. 계약 기간이나 옵션 기간을 줄여 주세요.');return;}
-    const optout=window.bmOptRead?window.bmOptRead('nfOut',years):0;if(optout<0){reject('옵트아웃은 2년 뒤면 4년 이상, 3년 뒤면 5년 이상 계약에만 넣을 수 있습니다.');return;}
+    const optout=window.bmOptRead?window.bmOptRead('nfOut',years):0;if(optout<0){reject('옵트아웃은 2년 뒤면 3년 이상, 3년 뒤면 4년 이상 계약에만 넣을 수 있습니다.');return;}
     const cur=Math.max(.1,Number(p.salary)||.5);
     if(salary<cur*0.95){reject('기존 연봉보다 낮은 조건은 받아들일 수 없습니다. (최소 '+money(Math.round(cur*0.95*10)/10)+' 이상)');return;}
 
@@ -36461,11 +36461,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function me(){return (S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);});}
   function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
   function say(tx,lv){if(typeof addlog==='function')addlog(tx);S.news=S.news||[];S.news.push({text:tx,level:lv,year:S.year,month:S.month});}
-  function ok(k,years){return k>=2&&num(years)>=k+2;}
+  function ok(k,years){return k>=2&&num(years)>=k+1;}
   /* 권리의 값: 젊을수록, 남는 기간이 길수록 선수가 크게 쳐준다 */
-  function disc(p,years,k){if(!p||!ok(k,years))return 0;var a=num(p.age),d=a<=29?.09:a<=32?.065:.035;return Math.round(d*(years-k>=3?1.1:.9)*(k>=3?.85:1)*1000)/1000;}
+  function disc(p,years,k){if(!p||!ok(k,years))return 0;var a=num(p.age),d=a<=29?.09:a<=32?.065:.035;return Math.round(d*(years-k>=3?1.1:years-k===2?.9:.55)*(k>=3?.85:1)*1000)/1000;}
   window.bmOptDisc=disc;
-  function field(id,p,v){return '<label class="field">옵트아웃<select id="'+id+'" onchange="bmOptNote(\''+id+'\','+p.id+')"><option value="0">없음</option><option value="2"'+(num(v)===2?' selected':'')+'>2년 뒤 선수가 나갈 수 있음</option><option value="3"'+(num(v)===3?' selected':'')+'>3년 뒤 선수가 나갈 수 있음</option></select></label>';}
+  function field(id,p,v){return '<label class="field">옵트아웃<select id="'+id+'" onchange="bmOptNote(\''+id+'\','+p.id+')"><option value="0">없음</option><option value="2"'+(num(v)===2?' selected':'')+'>2년 뒤 가능</option><option value="3"'+(num(v)===3?' selected':'')+'>3년 뒤 가능</option></select></label>';}
   window.bmOptField=field;
   function yearsEl(id){return $(id==='faOut'?'faYears':'bmNonFAYears');}
   function whoIs(id){return (S.fa||[]).find(function(x){return String(x.id)===String(id);})||(me().players||[]).find(function(x){return String(x.id)===String(id);});}
@@ -36473,11 +36473,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var s=$(id),y=yearsEl(id),p=whoIs(pid),n=$(id+'Note');if(!s||!y||!p)return;
     if(!n){n=document.createElement('div');n.id=id+'Note';n.className='sub bm-opt-note';(s.closest('.grid')||s.closest('label')).insertAdjacentElement('afterend',n);}
     var k=num(s.value),yr=num(y.value);n.classList.toggle('w',!!k&&!ok(k,yr));
-    n.textContent=!k?'':!ok(k,yr)?k+'년 뒤 옵트아웃은 '+(k+2)+'년 이상 계약에만 넣을 수 있습니다.':'선수의 요구 조건이 약 '+Math.round(disc(p,yr,k)*100)+'% 내려갑니다. 대신 '+k+'시즌 뒤 시장 가치가 계약보다 높으면 남은 '+(yr-k)+'년을 두고 FA로 나갈 수 있습니다.';
+    n.textContent=!k?'':!ok(k,yr)?k+'년 뒤 옵트아웃은 '+(k+1)+'년 이상 계약에만 넣을 수 있습니다.':'선수의 요구 조건이 약 '+Math.round(disc(p,yr,k)*100)+'% 내려갑니다. 대신 '+k+'시즌 뒤 시장 가치가 계약보다 높으면 남은 '+(yr-k)+'년을 두고 FA로 나갈 수 있습니다.';
   };
   /* 협상에서 고른 값: 조건이 맞지 않으면 -1 */
   window.bmOptRead=function(id,years){var s=$(id),k=s?num(s.value):0;return !k?0:ok(k,years)?k:-1;};
-  window.bmOptSet=function(p,k,years){delete p.bmOpt;if(ok(num(k),years))p.bmOpt={k:num(k),s:num(p.bmContractStartYear),y:num(p.bmContractStartYear)+num(k)-1,r:Math.round(Math.random()*1000)/1000};};
+  window.bmOptSet=function(p,k,years){delete p.bmOpt;if(ok(num(k),years))p.bmOpt={k:num(k),s:num(p.bmContractStartYear),y:num(p.bmContractStartYear)+num(k)-1,r:Math.round(Math.random()*1000)/1000};if(p.bmOpt)try{p.bmOpt.q=Math.round(market(p)/cur(p)*100)/100;}catch(e){}};
   function live(p){var o=p&&p.bmOpt;return o&&!p.foreign&&num(o.s)===num(p.bmContractStartYear)&&num(p.years)>1&&num(o.y)>=num(S.year)?o:null;}
   window.bmOptTag=function(p){var o=live(p);return o?' · '+o.y+' 시즌 뒤 옵트아웃 가능':'';};
 
@@ -36485,7 +36485,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function market(p){var y=cl(num(p.years)-1,2,4),ask=num(window.faSalary(p.age,p.overall,p)),b=typeof window.bmFAExpectedBonus==='function'?num(window.bmFAExpectedBonus(p,ask,y)):typeof bmFAExpectedBonus==='function'?num(bmFAExpectedBonus(p,ask,y)):0;return ((typeof window.bmFAExpectedTotal==='function'?num(window.bmFAExpectedTotal(p,ask,y,b)):ask*y+b)/y);}
   function cur(p){return Math.max(.5,num(p.salary)+num(p.signingBonus)/Math.max(1,num(p.contractYearsTotal)||num(p.years)+num(p.bmOpt&&p.bmOpt.k)-1)+num(p.optionAnnual)*.5);}
   function prob(p,t){
-    var q=market(p)/cur(p),v=cl((q-1.03)/.27,0,.95);if(!v)return 0;
+    var q=market(p)/cur(p)/cl(num(p.bmOpt&&p.bmOpt.q)||1,1,1.25),v=cl((q-.93)/.36,0,.95);if(!v)return 0;
     var l=typeof window.bmHomeLoyalty==='function'?num(window.bmHomeLoyalty(p,t.id)):0;v*=1-Math.min(.5,l*2);
     if(num(p.age)>=34)v*=.5;if(num(p.injury)>30||p.onIL)v*=.4;if(num(p.morale)&&num(p.morale)<45)v=Math.min(.97,v+.12);return v;
   }
@@ -36504,7 +36504,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(S.month!==11)return;var mine=Number(t.id)===Number(S.user);
       due(t).forEach(function(p){
         var o=p.bmOpt,go=o.r<prob(p,t)&&!(typeof window.bmOverseasBound==='function'&&window.bmOverseasBound(p,num(S.year)));
-        if(go&&!mine&&Math.random()<.4){keep(p,raise(p));go=false;}   /* 다른 구단은 연봉을 올려 붙잡기도 한다 */
+        if(go&&!mine&&Math.random()<.3){keep(p,raise(p));go=false;}   /* 다른 구단은 연봉을 올려 붙잡기도 한다 */
         if(!go){delete p.bmOpt;if(mine)say('[옵트아웃] '+p.name+', 권리를 쓰지 않고 남은 '+(num(p.years)-1)+'년 계약을 이어갑니다','medium');return;}
         var n=leave(p,t);out.push(p);say('[옵트아웃] '+t.name+' '+p.name+'(OVR '+p.overall+'), 남은 '+n+'년 계약을 두고 FA 시장으로','high');
         if(mine&&num(p.overall)>=75&&typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(-4,'[옵트아웃] '+p.name+', FA 시장으로… 팬들 아쉬움','옵트아웃');
@@ -36516,9 +36516,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function sweep(){
     var Y=num(S.month)>=11?num(S.year)+1:num(S.year);
     S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
-      if(p.foreign||p.asianQuota||num(p.years)<4||num(p.bmContractStartYear)!==Y||p.bmOptSeen===Y||!(p.faSigned||p.nonFAMultiYear))return;p.bmOptSeen=Y;
-      if(Number(t.id)===Number(S.user)||p.bmOpt&&p.bmOpt.s===Y||num(p.overall)<79||num(p.age)>32||market(p)>cur(p)*1.2)return;   /* 시작 때부터 있던 헐값 계약에는 붙이지 않는다 */
-      if(Math.random()<.2)window.bmOptSet(p,num(p.years)>=5&&Math.random()<.5?3:2,num(p.years));
+      if(p.foreign||p.asianQuota||num(p.years)<3||num(p.bmContractStartYear)!==Y||p.bmOptSeen===Y||!(p.faSigned||p.nonFAMultiYear))return;p.bmOptSeen=Y;
+      if(Number(t.id)===Number(S.user)||p.bmOpt&&p.bmOpt.s===Y||num(p.overall)<75||num(p.age)>34||market(p)>cur(p)*1.6)return;   /* 시작 때부터 있던 헐값 계약에는 붙이지 않는다 */
+      if(Math.random()<.6)window.bmOptSet(p,num(p.years)>=5&&Math.random()<.5?3:2,num(p.years));
     });});
   }
 
@@ -36822,6 +36822,108 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   window.__bm172={st:st,rel:rel,mv:mv,chance:chance,stuck:stuck,open:open,ask:ask,month:month,check:check,why:why};
   var css=document.createElement('style');css.textContent='.bm-mgr-q{margin:6px 0 4px;line-height:1.5}';document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 173: 계약 협상 창 정리 — 핵심 3칸 · 추가 조건 접기 · 총액과 제시 버튼 고정 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec173)return;window.__bmSec173=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function $(i){return document.getElementById(i);}
+  function mon(v){return typeof money==='function'?money(Math.round(v*10)/10):Math.round(v*10)/10+'억';}
+  var open={more:false,fc:false},cur=null,last=null;
+  function el(c,h,t){var d=document.createElement(t||'div');if(c)d.className=c;if(h!=null)d.innerHTML=h;return d;}
+  function lab(id){var e=$(id);return e&&e.closest('label');}
+  function name(l,t){if(!l)return;var n=l.firstChild;if(n&&n.nodeType===3)n.nodeValue=t;}
+  function fold(k,t){var d=el('bm-ng-fold','<summary><b>'+t+'</b><span></span><i aria-hidden="true">›</i></summary>','details');d.dataset.k=k;d.open=!!open[k];d.addEventListener('toggle',function(){open[k]=d.open;});return d;}
+  function info(t){return '<button type="button" class="bm-i" aria-expanded="false" aria-label="설명 보기" onclick="bmInfoToggle(this)">i</button><div class="bm-i-txt" hidden>'+t+'</div>';}
+  function sum(k){var m=$('modal'),d=m&&m.querySelector('.bm-ng-fold[data-k="'+k+'"]>summary>span');return d;}
+
+  function tidy(fa,id){
+    var m=$('modal'),I=fa?{s:'faSalary',y:'faYears',b:'faBonus',o:'faOption',n:'faOptionN',x:'faOut'}:{s:'bmNonFASalary',y:'bmNonFAYears',b:'bmNonFABonus',o:'bmNonFAOptionType',n:'nfOptionN',x:'nfOut'};
+    var S1=lab(I.s),Y1=lab(I.y),B1=lab(I.b);if(!m||!S1||!Y1||!B1||m.querySelector('.bm-ng-core'))return;if(last!==String(id)){last=String(id);open.more=open.fc=false;}cur={fa:fa,id:id,I:I};
+    var go=m.querySelector(fa?'button[onclick^="submitFABid("]':'button[onclick*="bmSubmitNonFAMulti("]'),h2=m.querySelector('h2'),sub=h2&&h2.nextElementSibling;if(!go||!sub)return;
+    var eb=m.querySelector('.eyebrow');if(eb&&!fa)eb.remove();
+    /* 다시 협상할 때 고른 옵션을 이어 간다 */
+    var of=fa&&S.faOffers&&S.faOffers[id];if(of&&of.option&&$(I.o))$(I.o).value=of.option;
+    /* 핵심 3칸 */
+    name(Y1,'계약 기간');name(S1,'연봉 (억)');name(B1,'계약금 (억)');
+    var core=el('bm-ng-core');[Y1,S1,B1].forEach(function(l){core.appendChild(l);});
+    var ev=el('bm-ng-ev');
+    /* 추가 조건 */
+    var more=fold('more','추가 조건'),box=el('bm-ng-more');more.appendChild(box);m.appendChild(more);   /* 먼저 화면에 붙여야 id로 다시 찾을 수 있다 */
+    [I.o,I.n,I.x].forEach(function(k){var l=lab(k);if(l)box.appendChild(l);var nt=$(k+'Note');if(nt)box.appendChild(nt);});
+    var on=el('sub bm-ng-on'),lx=lab(I.x);if(lx)box.insertBefore(on,lx);else box.appendChild(on);
+    if(fa){var ca=$('bmFaOptAmt');ca=ca&&ca.closest('.card');if(ca){ca.classList.add('bm-ng-perf');var t0=ca.firstElementChild;if(t0&&t0.tagName==='DIV')t0.remove();name(lab('bmFaOptAmt'),'성과 옵션 (연간, 억)');box.appendChild(ca);}var g=$('bmGuarFA');if(g){box.appendChild(g.closest('label'));if($('bmGuarFANote'))box.appendChild($('bmGuarFANote'));}}
+    else{var ol=lab('bmNonFAOption'),pc=[].slice.call(m.querySelectorAll('.card')).find(function(c){return /옵션 조건 1/.test(c.textContent);});name(ol,'성과 옵션 (총액, 억)');if(ol)box.appendChild(ol);if(pc){pc.classList.add('bm-ng-perf');var t1=pc.firstElementChild;if(t1&&t1.tagName==='DIV')t1.remove();box.appendChild(pc);}}
+    /* 예산 */
+    var fc=fold('fc','예산에 미치는 영향'),slot=m.querySelector('.bm-fc-slot');if(slot)fc.appendChild(slot);
+    /* 설명은 ⓘ 안으로 */
+    var txt=[],heat=null,keep=[];
+    [].slice.call(m.children).forEach(function(c){
+      if(c.classList.contains('bm-mf-note')){keep.push(c);return;}
+      if(c.id==='faTotalPreview'){txt.push('<div id="bmNgCalc"></div>');c.hidden=true;c.classList.add('bm-ng-hide');return;}
+      if(/시장 경쟁 온도/.test(c.textContent)&&c.classList.contains('notice')){heat=c.querySelector('.tag');var s=c.querySelector('.sub');if(s)txt.unshift(s.textContent);c.remove();return;}
+      if(/^\s*FA 협상 심리/.test(c.textContent)){txt.push(/다년/.test(c.textContent)?'다년(3년 이상) 계약을 선호합니다.':'계약 총액을 중심으로 평가합니다.');c.remove();return;}
+      if(c.classList.contains('sub')&&/성과 옵션 총액의 50%/.test(c.textContent)){txt.push(c.innerHTML);c.remove();return;}
+      if(!fa&&c.classList.contains('notice')&&/묶을 수 있습니다/.test(c.textContent)){txt.push(c.innerHTML);c.remove();return;}
+      if(!fa&&c.classList.contains('sub')&&/예상 기대액/.test(c.textContent)){txt.push('선수마다 중요하게 보는 조건이 달라 협상할 여지가 있습니다.');c.remove();return;}
+      if(c.classList.contains('notice')&&/팀 로열티/.test(c.textContent)){var b=c.querySelector('b');keep.push(el('bm-ng-loy','팀 로열티 <b>'+(b?b.textContent:'')+'</b> · 시장가보다 낮은 조건도 받아들일 수 있습니다.'));c.remove();return;}
+    });
+    var g0=m.querySelector('.grid.two');if(g0&&!g0.children.length)g0.remove();
+    var head=el('bm-ng-head bm-i-host');if(heat)head.appendChild(heat);else{var ly=keep.filter(function(x){return x.classList.contains('bm-ng-loy');})[0];if(ly){keep.splice(keep.indexOf(ly),1);head.appendChild(ly);}else head.appendChild(el('','협상 안내'));}head.insertAdjacentHTML('beforeend',info(txt.map(function(t){return '<div>'+t+'</div>';}).join('')));
+    var at=sub;[head].concat(keep,[core,ev,more,fc]).forEach(function(x){at.insertAdjacentElement('afterend',x);at=x;});
+    /* 아래 고정: 총액 + 제시 버튼 */
+    var ft=el('bm-ng-foot'),fb=$('bmNonFAFeedback'),old=go.parentNode,snt=m.querySelector('.bm-snt-in');if(fb)ft.appendChild(fb);
+    var line=el('bm-ng-line','<div class="bm-ng-tot"></div>');line.appendChild(go);ft.appendChild(line);if(old!==m&&old.classList.contains('split'))old.remove();
+    if(snt)m.appendChild(snt);m.appendChild(ft);if(!fa)go.textContent='제안하기';else go.textContent='조건 제시';
+    sync();
+  }
+  function txtOf(id){var s=$(id);return s&&s.selectedOptions[0]?s.selectedOptions[0].textContent:'';}
+  function sync(){
+    var m=$('modal');if(!cur||!m||!m.querySelector('.bm-ng-core'))return;var I=cur.I,s=num($(I.s).value),y=num($(I.y).value),b=num($(I.b).value),tot,now,ev='';
+    var o=$(I.o)?$(I.o).value:'none',nl=lab(I.n);if(nl)nl.hidden=o==='none';
+    var amt=num(cur.fa?($('bmFaOptAmt')||{}).value:($('bmNonFAOption')||{}).value),pf=m.querySelector('.bm-ng-perf');
+    if(pf)[].forEach.call(pf.querySelectorAll('select'),function(x){x.closest('label').hidden=!(amt>0);});if(pf&&!cur.fa)pf.hidden=!(amt>0);
+    var k=$(I.x)?num($(I.x).value):0,on=m.querySelector('.bm-ng-on');
+    if(on){on.textContent={player:'계약이 끝나면 선수가 연장을 정합니다. 연장 연봉은 15% 오릅니다.',team:'계약이 끝나면 구단이 연장을 정합니다. 연장 연봉은 5% 오릅니다.',mutual:'선수와 구단이 모두 원하면 연장합니다. 연장 연봉은 10% 오릅니다.'}[o]||'';on.hidden=!on.textContent;}
+    if(cur.fa){
+      var pv=$('faTotalPreview'),t=pv?pv.textContent:'',g=function(r){var q=r.exec(t);return q?q[1]:'';};tot=g(/총액 ([\d.,]+억)/);now=g(/즉시 지출 ([\d.,]+억)/);
+      var p=(S.fa||[]).find(function(x){return String(x.id)===String(cur.id);}),want='';
+      if(p){var ask=Math.max(.5,num(p.salary)),w=typeof window.bmFAExpectedTotal==='function'?num(window.bmFAExpectedTotal(p,ask,y,bmFAExpectedBonus(p,ask,y))):0;if(w&&k&&window.bmOptDisc)w*=1-window.bmOptDisc(p,y,k);if(w)want=mon(w);}
+      ev='<span>선수가 보는 가치 <b>'+g(/선수 평가 ([\d.,]+억)/)+'</b></span>'+(want?'<span>'+y+'년 희망 <b>약 '+want+'</b></span>':'');
+      var cc=$('bmNgCalc');if(cc)cc.textContent=(/\((.*?)\) · 선수 평가/.exec(t)||['',''])[1]+' = '+tot;
+    }else{
+      tot=mon(s*y+b+amt);now=mon(b+(num(S.month)<=2?s:0));
+      var f=$('bmNonFAFeedback'),h=f?f.innerHTML:'',c=f?f.style.color:'';if(f){window.bmNonFAPreview(cur.id,y);var q=/연 ([\d.,]+억) · 총 ([\d.,]+억)/.exec(f.textContent);if(/예상 기대액/.test(h)||/계약 옵션|옵션 \+\d년 · 행사/.test(h))h='';f.innerHTML=h;f.style.color=c;if(q){var P=(T().players||[]).find(function(x){return String(x.id)===String(cur.id);}),d=k&&window.bmOptDisc&&P?window.bmOptDisc(P,y,k):0,v=num(q[2].replace(/[억,]/g,''))*(1-d);ev='<span>제안 총액 <b>'+tot+'</b></span><span>'+y+'년 희망 <b>약 '+mon(v)+'</b></span>';}}
+    }
+    m.querySelector('.bm-ng-ev').innerHTML=ev;m.querySelector('.bm-ng-tot').innerHTML='총액 <b>'+tot+'</b><small>지금 나가는 돈 '+now+'</small>';
+    var L=[],bad=window.bmOptRead&&window.bmOptRead(I.x,y)<0;if(o!=='none')L.push(txtOf(I.o).split(' (')[0]+' '+txtOf(I.n));if(k)L.push(bad?'<em class="w">옵트아웃 '+(k+1)+'년 이상 필요</em>':'옵트아웃 '+k+'년 뒤');if(amt>0)L.push('성과 '+mon(amt));var gu=$('bmGuarFA');if(cur.fa&&gu&&gu.value)L.push('기용 보장');
+    var e=sum('more');if(e)e.innerHTML=L.length?L.join(' · '):'없음';
+    clearTimeout(tm);tm=setTimeout(budget,90);budget();
+  }
+  var tm=0;
+  function budget(){
+    var m=$('modal'),e=sum('fc'),d=m&&m.querySelector('.bm-fc-slot');if(!e||!d)return;var f=e.closest('details');if(!f.contains(d))f.appendChild(d);
+    var t=[].map.call(d.querySelectorAll('.bm-fc-w'),function(x){return x.textContent;}).join(' '),q=/(\d{4})시즌 개막 때 약 ([\d.,]+억) 적자/.exec(t),A=[];if(q)A.push(q[1]+'년 '+q[2]+' 적자 예상');if(/샐러리캡 초과/.test(t))A.push('샐러리캡 초과');
+    e.innerHTML=A.length?'<em class="w">'+A.join(' · ')+'</em>':'적자 없음';
+  }
+  ['input','change'].forEach(function(v){document.addEventListener(v,function(e){if(e.target&&e.target.closest&&e.target.closest('#modal')&&document.querySelector('#modal .bm-ng-core'))try{sync();}catch(x){console.error('SEC173',x);}});});
+  [['offerFA',true],['bmOpenNonFAMultiModal',false]].forEach(function(a){
+    var f=window[a[0]];if(typeof f!=='function')return;
+    window[a[0]]=function(id){var r=f.apply(this,arguments);try{tidy(a[1],id);}catch(e){console.error('SEC173',e);}return r;};
+    try{(0,eval)(a[0]+'=window.'+a[0]);}catch(e){}
+  });
+  window.__bm173={sync:sync};
+  var css=document.createElement('style');
+  css.textContent='.bm-ng-core{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}#modal .bm-ng-core label,#modal .bm-ng-more label{margin:0;min-width:0}#modal .bm-ng-core input,#modal .bm-ng-core select,#modal .bm-ng-more input,#modal .bm-ng-more select{width:100%;min-width:0;min-height:44px;font-size:16px}#modal [hidden].bm-ng-hide,#modal .bm-ng-more [hidden]{display:none!important}'
+    +'.bm-ng-ev{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 6px;font-size:14px}.bm-ng-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.bm-ng-head .bm-i-txt{flex-basis:100%}.bm-ng-head .bm-i-txt div+div{margin-top:6px}.bm-ng-loy{margin:10px 0 0;font-size:13.5px;line-height:1.45}.bm-ng-head .bm-ng-loy{margin:0;flex:1;min-width:0}#modal .bm-ng-foot #bmNonFAFeedback{color:#ff9d9d!important;margin:0 0 8px!important}body.bm-light #modal .bm-ng-foot #bmNonFAFeedback{color:#b91c1c!important}'
+    +'.bm-ng-fold{border-top:1px solid rgba(127,127,127,.25)}.bm-ng-fold:last-of-type{border-bottom:1px solid rgba(127,127,127,.25)}.bm-ng-fold>summary{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer;list-style:none}.bm-ng-fold>summary::-webkit-details-marker{display:none}.bm-ng-fold>summary b{flex:none}.bm-ng-fold>summary span{flex:1;text-align:right;font-size:13.5px;min-width:0}.bm-ng-fold>summary em{font-style:normal}.bm-ng-fold>summary em.w{color:#ff9d9d;font-weight:700}body.bm-light .bm-ng-fold>summary em.w{color:#b91c1c}.bm-ng-fold>summary i{font-style:normal;transition:transform .15s}.bm-ng-fold[open]>summary i{transform:rotate(90deg)}'
+    +'.bm-ng-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:4px 0 14px}.bm-ng-more>.sub{grid-column:1/-1;margin:-4px 0 0!important}#modal .bm-ng-more>.bm-ng-perf{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.bm-ng-fold .bm-fc-box{border:0;padding:0;margin:0 0 12px}'
+    +'#modal .bm-ng-foot{position:sticky;bottom:-24px;margin:0 0 -24px;padding:12px 0 24px;z-index:3;background:inherit}#modal .bm-ng-foot #bmNonFAFeedback:empty{display:none}.bm-ng-line{display:flex;align-items:center;justify-content:space-between;gap:12px}.bm-ng-line button{min-height:46px;flex:none}.bm-ng-tot b{font-size:19px}.bm-ng-tot small{display:block;font-size:12.5px;opacity:.8;margin-top:1px}';
+  document.head.appendChild(css);
 })();
 
 </script>
