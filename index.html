@@ -25176,14 +25176,17 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
       var warn=r.pos!=='지명타자'&&p&&shownGrade(p,r.pos)==='하'?'<span class="bm-apt-warn">적성 낮음</span>':'';
       return '<tr><td>'+r.pos+'</td><td>'+(p?'<b>'+esc(p.name)+'</b> <span class="muted">'+esc(p.pos)+' · OVR '+num(p.overall)+'</span>':'<span class="muted">없음</span>')+'</td><td>'+(r.pos==='지명타자'||!p?'<span class="muted">-</span>':tagP(p,r.pos))+'</td><td>'+warn+'</td></tr>';
     }).join('');
-    var progs=act.length?act.map(function(p){
+    var cl=window.bmCareerPosList?window.bmCareerPosList():{wait:[],res:[]};
+    var apply=cl.wait.map(function(e){return '<div class="bm-conv-row"><div><b>'+esc(e.p.name)+'</b> <span class="muted">'+num(e.p.age)+'세 · '+esc(e.p.squad||'')+'</span><div class="sub">'+esc(e.from)+' → <b>'+esc(e.to)+'</b> · '+(e.kind==='role'?'보직 변경':'포지션 변경')+' 신청</div></div><div class="bm-conv-num">2월 스프링캠프에서 결과가 나옵니다</div><button class="bm-btn-sm" onclick="bmTwoWayCancel('+e.p.id+')">취소</button></div>';}).join('')
+      +cl.res.map(function(e){return '<div class="bm-conv-row"><div><b>'+esc(e.name)+'</b><div class="sub">'+(e.kind==='role'?'보직 변경':'포지션 변경')+' <b>'+esc(e.tier||'')+'</b> · '+esc(e.txt)+'</div></div></div>';}).join('');
+    var progs=act.length||apply?apply+act.map(function(p){
       var c=p.bmConv,goal=c.mode==='main'?CFG.GOAL_MAIN:CFG.GOAL_SUB,cur=apt(p,c.to),est=estimate(p,c.to,goal,true);
       var pct=Math.round(clamp((cur-num(c.startApt))/Math.max(1,goal-num(c.startApt)),0,1)*100);
       return '<div class="bm-conv-row"><div><b>'+esc(p.name)+'</b> <span class="muted">'+num(p.age)+'세 · '+esc(p.squad||'')+'</span><div class="sub">'+esc(c.from)+' → <b>'+esc(c.to)+'</b> · '+(c.mode==='main'?'완전 전환':'병행(겸업)')+' · '+num(c.months)+'개월째</div></div>'+
         '<div class="bm-conv-bar"><i style="width:'+pct+'%"></i></div><div class="bm-conv-num">'+tagP(p,c.to)+' → 목표 '+grade(goal)+(est.ok?' · 약 '+est.months+'개월':' · 목표 미달 예상')+'</div>'+
         '<button class="bm-btn-sm" onclick="bmConvCancel('+p.id+')">중단</button></div>';
     }).join(''):'<div class="muted" style="padding:8px 0;font-size:13px">진행 중인 전환 훈련이 없습니다. 전환 훈련 지정 버튼이나 선수 상세에서 대상과 목표 포지션을 고를 수 있습니다.</div>';
-    return '<div class="card bm-apt-card"><div class="split"><h3>포지션 전환 훈련</h3><span class="muted">진행 '+act.length+'/'+sl+'명</span></div>'+
+    return '<div class="card bm-apt-card"><div class="split"><h3>포지션 전환 훈련</h3><span class="muted">진행 '+act.length+'/'+sl+'명'+(cl.wait.length?' · 신청 '+cl.wait.length+'명':'')+'</span></div>'+
       '<div class="sub">타자가 다른 수비 자리를 볼 수 있게 훈련합니다. 포지션별 적성(상·중·하)은 선수 상세 화면에서 볼 수 있고, 적성이 낮은 자리에 주전이 서면 팀 전력이 깎입니다.</div>'+
       '<div class="bm-conv-head"><b>전환 훈련</b><button class="primary bm-btn-sm" onclick="bmConvPick()"'+(act.length>=sl?' disabled':'')+'>전환 훈련 지정</button></div>'+progs+
       '<div class="sub" style="margin-top:6px">훈련 효율: 마무리캠프(11월) ×1.4 · 비활동 기간(12~1월) ×0.35 · 스프링캠프(2월) ×1.6 · 시즌 중 1군 ×0.7 / 2군 ×1.1 · 교육리그(10월, 2군) ×1.0</div></div>';
@@ -25193,7 +25196,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   function openModal(html){var m=document.getElementById('modal'),b=document.getElementById('modalback');if(!m||!b)return;m.innerHTML=html;b.style.display='flex';}
   window.bmConvPick=function(){
     var t=T();ensureAll();
-    var list=(t.players||[]).filter(function(p){return isHitter(p)&&!p.bmConv;}).sort(function(a,b){return num(b.overall)-num(a.overall);});
+    var wait=window.bmCareerPosList?window.bmCareerPosList().wait.map(function(e){return e.p;}):[],list=(t.players||[]).filter(function(p){return isHitter(p)&&!p.bmConv&&wait.indexOf(p)<0;}).sort(function(a,b){return num(b.overall)-num(a.overall);});
     openModal('<button class="close" onclick="closeModal()">닫기</button><h2>전환 훈련 대상 선택</h2><div class="sub">타자 '+list.length+'명 · 이름을 누르면 목표 포지션을 고릅니다.</div>'+
       '<div style="max-height:60vh;overflow:auto"><table class="bm-apt-table"><thead><tr><th>선수</th><th>나이</th><th>포지션</th><th>OVR</th><th>군</th></tr></thead><tbody>'+
       list.map(function(p){return '<tr class="bm-click" onclick="bmConvOpen('+p.id+')"><td><b>'+esc(p.name)+'</b></td><td>'+num(p.age)+'</td><td>'+esc(p.pos)+'</td><td>'+num(p.overall)+'</td><td>'+esc(p.squad||'')+'</td></tr>';}).join('')+
@@ -25202,6 +25205,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   var pickState={};
   window.bmConvOpen=function(pid,to,mode){
     var t=T(),p=(t.players||[]).find(function(x){return Number(x.id)===Number(pid);});if(!p||!isHitter(p))return;
+    if(window.bmCareerPosList&&window.bmCareerPosList().wait.some(function(e){return e.p===p;})){alert('이번 겨울 커리어 전환으로 포지션 변경을 신청한 선수입니다. 훈련을 시키려면 신청을 먼저 취소해 주세요.');return;}
     ensureApt(p);
     var from=fromPos(p);
     var opts=POS.filter(function(x){return x!==p.pos;});
@@ -28519,7 +28523,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var a=num(p.age),out=[];
     if(!twWhy(p).length)out.push('tw');
     if(a<=KINDS.pos.age){
-      if(!isPit(p)&&!done(p,'pos')&&posTargets(p).some(function(x){return x!=='지명타자';}))out.push('pos');
+      if(!isPit(p)&&!p.bmConv&&!done(p,'pos')&&posTargets(p).some(function(x){return x!=='지명타자';}))out.push('pos');
       if(isPit(p)&&!done(p,'role'))out.push('role');
       if(isPit(p)&&!done(p,'pitch'))out.push('pitch');
     }
@@ -28636,6 +28640,11 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     });
   }
   window.bmTwoWayResolve=resolve;window.__bm103={roll:roll,odds:oddsOf};
+  window.bmCareerPosList=function(){
+    var on=function(k){return k==='pos'||k==='role';};
+    if(inWindow())return {wait:st().list.filter(function(e){return on(e.kind)&&findP(e.id);}).map(function(e){var p=findP(e.id);return {p:p,kind:e.kind,from:e.kind==='role'?(isSP(p)?'선발':'불펜'):p.pos,to:e.kind==='role'?(isSP(p)?'불펜':'선발'):e.target};}),res:[]};
+    var y=(S.bmTwoWay||{})[num(S.year)];return {wait:[],res:num(S.month)<=3&&y?(y.results||[]).filter(function(x){return on(x.kind);}):[]};
+  };
 
   /* ---------- 단장 조작 ---------- */
   function counts(s){var tw=0,etc=0;s.list.forEach(function(e){if((e.kind||'tw')==='tw')tw++;else etc++;});return {tw:tw,etc:etc};}
@@ -33743,7 +33752,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var m,x=function(e){return e?e.textContent.replace(/\s+/g,' '):'';},fr=t.players.filter(function(p){return (p.foreign||p.asianQuota)&&['declined','released'].indexOf(p.foreignStatus)<0;}),gen=fr.filter(function(p){return !p.asianQuota;}).length;
     var add=function(k,name,sum,els){els=els.filter(Boolean);if(!els.length)return;var d=document.createElement('details');d.className='bm-ro-fold';d.dataset.k=k;if(open[k]===undefined?coaching():open[k])d.open=true;
       d.innerHTML='<summary><b>'+name+'</b><span>'+sum+'</span><i aria-hidden="true">›</i></summary>';els.forEach(function(e){d.appendChild(e);});d.addEventListener('toggle',function(){if(!coaching())open[k]=d.open;});g.appendChild(d);};
-    m=/진행 (\d+)\/(\d+)/.exec(x(ap));add('conv','포지션 전환 훈련',m?'진행 '+b(m[1])+'/'+m[2]:'',[ap]);
+    m=/진행 (\d+)\/(\d+)/.exec(x(ap));var aw=/신청 (\d+)명/.exec(x(ap&&ap.querySelector('.split')));add('conv','포지션 전환 훈련',m?'진행 '+b(m[1])+'/'+m[2]+(aw?' · 신청 '+b(aw[1])+'명':''):'',[ap]);
     m=/주의 (\d+)명\s*위험 (\d+)명/.exec(x(fb));add('fat','피로 현황',m?'주의 '+b(m[1],num(m[1])?'w':'')+' · 위험 '+b(m[2],num(m[2])?'d':''):'비시즌',[fb]);
     m=/이번 달 출장 제외\s*(\d+)명/.exec(x(en));add('entry','1군 엔트리',m?'출장 제외 '+b(m[1])+'명':'등록 '+b(first)+'명',[en]);
     add('for','외국인 선수','일반 '+b(gen)+'/3 · 아시아 '+b(fr.length-gen)+'/1',[fs,fc]);
