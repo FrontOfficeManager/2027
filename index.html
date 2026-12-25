@@ -2360,6 +2360,7 @@ function openGuide(){
     ["트레이드 요청 · 사인 앤 트레이드","출전이 적거나 약속한 기용이 지켜지지 않은 선수, 우승을 원하는 베테랑이 트레이드를 요청할 수 있습니다. 단장실에서 다른 구단의 제안을 보고 보내거나, 한 번 설득하거나, 거절합니다. 두 달 동안 답하지 않거나 거절하면 사기가 크게 떨어집니다. 사인 앤 트레이드는 11~2월에 FA 계약과 트레이드를 함께 하는 방식입니다. 우리 FA를 보내고 선수를 받거나, 다른 구단 FA를 데려오면서 FA 보상 대신 우리 선수 한 명을 보냅니다. 한 겨울에 각각 한 번씩 할 수 있습니다. 다른 구단끼리도 가끔 합니다."],
     ["3년 예산 예상","재정 창과 계약 창에서 앞으로 3시즌의 연봉 총액, 샐러리캡, 개막 뒤 남는 돈을 미리 봅니다. 지금 선수단이 같은 연봉으로 이어진다고 본 값이라, 여러 명과 크게 계약할수록 여유를 두는 편이 안전합니다."],
     ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
+    ["올스타 주간","7월 단장실에서 열립니다. 6월까지의 성적과 구단 인기로 팬 투표 12명, 감독 추천 13명씩 뽑습니다. 홈런 더비에 우리 선수를 내보낼지 정하고, 퓨처스 올스타에는 24세 이하 2군·육성선수 3명을 보냅니다. 퓨처스 올스타 MVP는 성장에 탄력을 받습니다. 그냥 진행하면 자동으로 치러집니다."],
     ["입단 테스트","신인·육성 창에서 11월부터 1월까지 한 번 열 수 있습니다. 지원자 12명의 측정 기록을 보고 4명을 청백전에 부른 뒤, 2명까지 육성 계약을 맺습니다. 첫 측정은 오차가 크고 청백전에서 능력이 더 정확히 드러납니다. 아주 드물게 원석이 숨어 있습니다."],
     ["스프링캠프 1차 · 2차","1차 캠프에서는 체력, 기술, 수비·조직력 중 하나를 골라 몸을 만들고, 2차 캠프에서는 연습경기를 합니다. 연습경기가 많을수록 3~4월 출발이 좋아지고 캠프 MVP가 나올 확률이 높습니다. 오키나와는 경기가 많지만 비로 취소되기도 합니다. 한곳에 남으면 비용이 적게 듭니다."],
     ["구장 증축","구단 시설 창에서 좌석 증축, 프리미엄석, 가족 팬 파크, 새 구장 건립을 할 수 있습니다. 겨울에 시작하고 공사비는 해마다 12월에 나눠 냅니다. 공사 중에는 관중이 줄고, 끝나면 입장 수입이 계속 늘어납니다. 새 구장은 투수 친화·타자 친화를 고를 수 있습니다."],
@@ -9351,8 +9352,9 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       try{
         const modal=document.getElementById('modal');
         const p=typeof getP==='function'?getP(id):null;
-        if(modal&&p&&Array.isArray(p.awards)&&p.awards.length&&!modal.innerHTML.includes('수상 이력')){
-          const tags=p.awards.slice().reverse().map(a=>`<span class="tag" style="background:#2b2513;color:#fde68a;border:1px solid #f0c66b55;margin:2px 4px 2px 0">${a}</span>`).join('');
+        const _aw=p&&window.bmASProfile?window.bmASProfile(p):(p&&p.awards||[]);
+        if(modal&&p&&_aw.length&&!modal.innerHTML.includes('수상 이력')){
+          const tags=_aw.slice().reverse().map(a=>`<span class="tag" style="background:#2b2513;color:#fde68a;border:1px solid #f0c66b55;margin:2px 4px 2px 0">${a}</span>`).join('');
           const block=`<div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:6px">수상 이력</div><div>${tags}</div></div>`;
           const target=modal.querySelector('.card');
           if(target)target.insertAdjacentHTML('afterend',block);
@@ -11134,7 +11136,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         const allRet=(S?.retiredLegends||[]).slice(0,12);
         let extra='';
         if(asg||mMVPs.length||cerY.length||retY.length||allRet.length){
-          const asgHtml=asg?`<div style="margin-bottom:10px"><b>⭐ ${selYear} KBO 올스타전</b><div class="sub">${asg.score} (${asg.winner} 승) · 미스터 올스타: <b>${asg.mvpName}</b>(${asg.mvpTeam} · ${asg.mvpPos}) ${asg.mvpStat}${asg.userReps?.length?` · 우리 구단 출전: ${asg.userReps.join(', ')}`:''}</div></div>`:'';
+          const asgHtml=asg?`<div style="margin-bottom:10px"><b>⭐ ${selYear} KBO 올스타전</b><div class="sub">${asg.score} (${asg.winner} 승) · 미스터 올스타: <b>${asg.mvpName}</b>(${asg.mvpTeam} · ${asg.mvpPos}) ${asg.mvpStat}${asg.userReps?.length?` · 우리 구단 출전: ${asg.userReps.join(', ')}`:''}${asg.derby?` · 홈런 더비 우승: ${asg.derby}`:''}${asg.fut?` · 퓨처스 올스타 MVP: ${asg.fut}`:''}</div></div>`:'';
           const mvpHtml=mMVPs.length?`<div style="margin-bottom:10px"><b>${selYear} 시즌 월간 MVP</b>${mMVPs.map(m=>`<div class="sub">• ${m.month}월: <b>${m.name}</b>(${m.teamName} · ${m.pos}) — ${m.statText}</div>`).join('')}</div>`:'';
           const cerHtml=cerY.length?`<div style="margin-bottom:10px"><b>${selYear} 은퇴식</b>${cerY.map(r=>`<div class="sub">• <b>${r.teamName} #${r.jerseyNo} ${r.name}</b> (${r.pos} · ${r.yearsWithClub}시즌 · OVR ${r.ovr})</div>`).join('')}</div>`:'';
           const retHtml=retY.length?`<div style="margin-bottom:10px"><b>${selYear} 영구결번 지정</b>${retY.map(r=>`<div class="sub">• <b>${r.teamName} #${r.jerseyNo} ${r.name}</b> (${r.pos} · ${(r.met||[]).join(' · ')||'레전드'})</div>`).join('')}</div>`:'';
@@ -18890,6 +18892,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     }
     if(window.bmTriCard)html+=window.bmTriCard();
     if(window.bmRingCard)html+=window.bmRingCard();
+    if(window.bmAllStarCard)html+=window.bmAllStarCard();
     const ib=S.inboundTradeOffer;
     if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR ${ib.aiGiveOvr}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR ${ib.userGiveOvr}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
     return html;
@@ -35959,7 +35962,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var MAP={
     foreignRenew:function(){return h(/현재 외국인 선수/);},foreignSign:function(){return h(/외국인 선수 생성기/);},foreignSlots:function(){return h(/외국인 선수 슬롯/);},
     foreignInjuryReq:function(){return h(/기간 대체 용병 결정|부상 외국인/);},foreignReplaceReq:function(){return h(/교체 요청/);},foreignReturnReq:function(){return h(/복귀 외국인/);},
-    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},
+    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},allstar:function(){return q('.bm-as-card');},
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
@@ -36264,6 +36267,157 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.__bm168={make:make,st:st};
   var css=document.createElement('style');
   css.textContent='.bm-try-l{margin-top:10px}.bm-try-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 8px;border-bottom:1px solid rgba(127,127,127,.2)}.bm-try-r.on{background:rgba(127,127,127,.1);border-radius:10px}.bm-try-m{min-width:0;flex:1;display:grid;gap:3px}.bm-try-k{display:flex;flex-wrap:wrap;gap:3px 12px}.bm-try-k i{font-style:normal;font-size:12.5px;opacity:.75}.bm-try-r>button,.bm-try-r>.tag{flex:none;min-height:42px}.bm-try-r>.tag{min-height:0}#modal .bm-try-f{position:sticky;bottom:-24px;margin:0 0 -24px;padding:12px 0 24px;z-index:2;background:inherit}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 169: 올스타 주간 — 팬 투표 · 퓨처스 올스타전 · 홈런 더비 · 본경기 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec169)return;window.__bmSec169=1;
+  var DREAM=['베어스','자이언츠','라이온즈','랜더스','위즈'],NORTH=['트윈스','베어스','랜더스','히어로즈','이글스'],POP={'트윈스':1,'타이거즈':1,'이글스':.9,'라이온즈':.9,'자이언츠':.9,'베어스':.7,'랜더스':.4,'위즈':.2};
+  var SLOT=[['선발',1],['중간 계투',1],['마무리',1],['포수',1],['1루수',1],['2루수',1],['3루수',1],['유격수',1],['외야수',3],['지명타자',1]];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function cl(v,a,b){return Math.max(a,Math.min(b,v));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(i){return document.getElementById(i);}
+  function me(){return (S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);});}
+  function mine(t){return Number(t)===Number(S.user);}
+  function nick(id){var t=(S.teams||[]).find(function(x){return Number(x.id)===Number(id);});return t?String(t.name).split(' ').pop():'';}
+  function isPit(p){return /선발|불펜|계투|마무리|셋업|투수/.test(p.pos);}
+  function pos(p){return /불펜|계투|셋업/.test(p.pos)?'중간 계투':/마무리/.test(p.pos)?'마무리':/좌익|중견|우익|외야/.test(p.pos)?'외야수':/선발/.test(p.pos)?'선발':p.pos;}
+  function dream(id){return DREAM.indexOf(nick(id))>=0?0:1;}
+  function dev(){return S.bmDev&&S.bmDev.pool||[];}
+  function find(id){var r=null;(S.teams||[]).some(function(t){r=(t.players||[]).find(function(p){return Number(p.id)===Number(id);});return !!r;});return r||dev().find(function(p){return Number(p.id)===Number(id);})||null;}
+  function hurt(p){return p.onIL||num(p.injury)>0;}
+  function st(){var T=S&&S.bmAS;return T&&T.y===num(S.year)?T:null;}
+
+  /* ---------- 선발: 팬 투표 12명 + 감독 추천 13명 ---------- */
+  function merit(p){var s=p.stats&&p.stats.season||{};return num(s.war)*1.25+(num(p.overall)-72)*.09+Math.min(4,num(p.bmASN))*.18;}
+  function played(p){var s=p.stats&&p.stats.season||{};return isPit(p)?num(s.outs)>=(pos(p)==='선발'?120:45):num(s.pa)>=130;}
+  function build(){
+    var side=[[],[]];
+    S.teams.forEach(function(t){(t.players||[]).forEach(function(p){
+      if(p.squad!=='1군'||hurt(p)||!played(p))return;var m=merit(p),f=(POP[nick(t.id)]||0)*.8+(mine(t.id)?cl((num(S.fanMood==null?60:S.fanMood)-60)/40,-1,1)*.6:0);
+      side[dream(t.id)].push({id:p.id,n:p.name,t:Number(t.id),p:pos(p),m:m,v:m+f+Math.random()*1.4,h:isPit(p)?0:num(p.power)*.7+num((p.stats.season||{}).hr)*.9,o:num(p.overall)});
+    });});
+    var sel=side.map(function(L){
+      var out=[],used={};
+      SLOT.forEach(function(q){L.filter(function(x){return x.p===q[0]&&!used[x.id];}).sort(function(a,b){return b.v-a.v;}).slice(0,q[1]).forEach(function(x){used[x.id]=1;x.k=1;x.v=Math.round(cl(62+x.v*13+Math.random()*12,38,189));out.push(x);});});
+      var cnt={},rest=L.filter(function(x){return !used[x.id];}).sort(function(a,b){return b.m-a.m;}),pit=out.filter(function(x){return !x.h;}).length;
+      var add=function(x){used[x.id]=1;x.k=2;x.v=0;out.push(x);if(!x.h)pit++;};
+      out.forEach(function(x){cnt[x.t]=1;});
+      S.teams.forEach(function(t){if(side.indexOf(L)!==dream(t.id)||cnt[t.id])return;var x=rest.find(function(q){return q.t===Number(t.id);});if(x)add(x);});   /* 모든 구단에서 한 명 이상 */
+      rest.forEach(function(x){if(out.length<25&&!used[x.id]&&(x.h?out.length-pit<14:pit<11))add(x);});
+      return out.map(function(x){return {id:x.id,n:x.n,t:x.t,p:x.p,k:x.k,v:x.v,h:Math.round(x.h),o:x.o};});
+    });
+    S.bmAS={y:num(S.year),s:0,sel:sel,fut:cands(me()).slice(0,3).map(function(p){return p.id;}),rest:0};
+    sel.forEach(function(L){L.forEach(function(x){var p=find(x.id);if(p)p.bmASN=num(p.bmASN)+1;});});
+    var o=ours();if(o.length){var tx='[올스타 선발] '+me().name+' '+o.length+'명 선발 · '+o.map(function(x){return x.n+(x.k===1?'(팬 투표)':'(감독 추천)');}).join(', ');say(tx,'medium');}
+    return S.bmAS;
+  }
+  function say(tx,lv){if(typeof addlog==='function')addlog(tx);S.news=S.news||[];S.news.push({text:tx,level:lv,year:S.year,month:S.month});}
+  function ensure(){if(num(S.month)!==7||S.monthDone)return st();return st()||build();}
+  function ours(){var T=st();return T?T.sel[0].concat(T.sel[1]).filter(function(x){return mine(x.t);}):[];}
+  /* 퓨처스 올스타 후보: 24세 이하 2군 · 육성선수 */
+  function fs(p){var f=p.stats&&p.stats.futures;return f&&num(f.year)===num(S.year)&&num(f.g)?f:null;}
+  function fline(p){var f=fs(p);if(!f)return '';if(isPit(p))return num(f.outs)?'2군 ERA '+(num(f.er)*27/f.outs).toFixed(2)+' · '+num(f.k)+'K':'';return num(f.ab)?'2군 타율 '+(num(f.h)/f.ab).toFixed(3).replace(/^0/,'')+' · '+num(f.hr)+'홈런':'';}
+  function fscore(p){var f=fs(p),b=0;if(f)b=isPit(p)?(num(f.outs)>30?cl(4.4-num(f.er)*27/f.outs,-2,2)*2:0):(num(f.ab)>40?(num(f.h)/f.ab-.27)*50:0);return num(p.overall)+num(p.pot)*.25+b;}
+  function cands(t){return (t.players||[]).filter(function(p){return p.squad==='2군';}).concat(dev().filter(function(p){return Number(p.team)===Number(t.id);})).filter(function(p){return !p.foreign&&!p.asianQuota&&num(p.age)<=24&&!hurt(p);}).sort(function(a,b){return fscore(b)-fscore(a);}).slice(0,6);}
+  /* 콜업·트레이드로 자격이 없어진 선수는 빼고, 직접 고르지 않았으면 코치진 추천을 새로 맞춘다 */
+  function sync(T){var C=cands(me()).map(function(p){return p.id;});T.fut=T.fx?T.fut.filter(function(i){return C.indexOf(i)>=0;}):C.slice(0,3);}
+  function field(rest){   /* 더비 8명: 장타력 순, 구단당 2명까지 */
+    var c={},T=st();return T.sel[0].concat(T.sel[1]).filter(function(x){return x.h&&!(rest&&mine(x.t));}).sort(function(a,b){return b.h-a.h;}).filter(function(x){c[x.t]=(c[x.t]||0)+1;return c[x.t]<=2;}).slice(0,8);
+  }
+  function pick(L,w){var s=0;L.forEach(function(x){s+=x.w=Math.max(.01,w(x));});var r=Math.random()*s;for(var i=0;i<L.length;i++)if((r-=L[i].w)<=0)return L[i];return L[L.length-1];}
+  function score(){var a=ri(2,8),b=ri(2,8);if(a===b){if(Math.random()<.5)a++;else b++;}return [a,b];}
+  function rbi(l){var m=/(\d+)타점/.exec(l);return m?num(m[1]):0;}
+  function bat(max,star){var h=star?ri(2,3):Math.random()<.25?2:Math.random()<.55?1:0,ab=star?ri(3,4):ri(2,3),hr=max<1?0:star?(Math.random()<.75?1:0):h&&Math.random()<.14?1:0,r=star?Math.min(max,ri(2,4)):h?Math.min(max,hr+ri(0,1)):0;h=Math.min(h,ab);return ab+'타수 '+(h?h+'안타':'무안타')+(hr?' '+hr+'홈런':'')+(r?' '+r+'타점':'');}
+  function boost(p,n){if(p)p.morale=cl(num(p.morale==null?70:p.morale)+n,0,100);}
+  function prize(p,s){if(!p)return;p.bmAS=Array.isArray(p.bmAS)?p.bmAS:[];p.bmAS.push(num(S.year)+' '+s);}
+  function fan(n,h){if(typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(n,h,'올스타');}
+
+  function run(){
+    var T=st();if(!T||T.s)return;sync(T);T.s=1;var Y=num(S.year);
+    /* 퓨처스 올스타전 */
+    var F=[[],[]];S.teams.forEach(function(t){var L=cands(t);if(mine(t.id))L=T.fut.map(find).filter(function(p){return p&&!hurt(p);});else L=L.slice(0,3);L.forEach(function(p){F[NORTH.indexOf(nick(t.id))>=0?0:1].push({p:p,t:Number(t.id)});});});
+    var a=score(),W=F[a[0]>a[1]?0:1];if(!W.length)W=F[0].concat(F[1]);
+    if(W.length){var m=pick(W,function(x){return Math.exp((num(x.p.overall)-56)/8)*(isPit(x.p)?.7:1)*(num(x.p.bmFin)>=75?1.5:1);}),p=m.p,o=num(p.overall);
+      F[0].concat(F[1]).forEach(function(x){boost(x.p,x===m?10:3);});
+      if(typeof window.bmProspectFinal==='function'){var q=num(window.bmProspectFinal(p));if(q)p.bmFin=Math.min(Math.max(q,86),q+2);}   /* 큰 무대가 계기가 된다 */
+      if(o<num(p.pot)&&typeof window.bmGrowOVR==='function')try{window.bmGrowOVR(p,1);}catch(e){}
+      prize(p,'퓨처스 올스타 MVP');T.F={s:a,m:{id:p.id,n:p.name,t:m.t,p:pos(p),a:num(p.age),l:isPit(p)?ri(1,2)+'이닝 무실점 '+ri(2,4)+'탈삼진':bat(Math.max.apply(null,a),1),o:o,o2:num(p.overall)},u:[]};var fi=NORTH.indexOf(nick(S.user))>=0?0:1,fr=a[fi]-(m.t!=null&&(NORTH.indexOf(nick(m.t))>=0?0:1)===fi?rbi(T.F.m.l):0),fe=a[1-fi];
+      T.F.u=F[fi].filter(function(x){return mine(x.t)&&x!==m;}).map(function(x){if(isPit(x.p)){var e=fe>0&&Math.random()<.3?1:0;fe-=e;return [x.p.name,'1이닝 '+(e?'1실점':'무실점')];}var l=bat(Math.min(2,fr));fr-=rbi(l);return [x.p.name,l];});
+    }
+    /* 홈런 더비 */
+    var D=field(T.rest).map(function(x){return {id:x.id,n:x.n,t:x.t,a:Math.round(cl(2+(x.h-55)*.17+Math.random()*8,0,17)),d:Math.round(cl(118+(x.h-55)*.35+Math.random()*16,115,152))};});
+    D.sort(function(x,y){return y.a-x.a||y.d-x.d;});
+    if(D.length>1){D.slice(0,2).forEach(function(x){var h=field(0).concat(field(1)).find(function(q){return q.id===x.id;});x.b=Math.round(cl(1+((h?h.h:70)-55)*.12+Math.random()*7,0,13));});
+      if(D[1].b>D[0].b)D.splice(0,2,D[1],D[0]);if(D[0].b===D[1].b)D[0].b++;T.D=D;var dw=find(D[0].id);prize(dw,'홈런 더비 우승');boost(dw,5);
+      D.forEach(function(x){var p=find(x.id);if(p)p.bmFatigue=Math.round((num(p.bmFatigue)+2)*10)/10;});}
+    /* 본경기 */
+    var g=score(),w=g[0]>g[1]?0:1,L=T.sel[w].filter(function(x){var p=find(x.id);return p&&!hurt(p);});if(!L.length)L=T.sel[0].concat(T.sel[1]);
+    var M=pick(L,function(x){return Math.exp((x.o-80)/9)*(x.h?1:.12)*(x.k===1?1.3:1);}),er=[g[1],g[0]],rs=g.slice(),mp=find(M.id),ml=M.h?bat(g[w],1):'2이닝 무실점 '+ri(3,5)+'탈삼진';rs[w]-=rbi(ml);
+    T.G={s:g,m:{id:M.id,n:M.n,t:M.t,p:M.p,l:ml},u:ours().filter(function(x){return x.id!==M.id;}).map(function(x){var i=dream(x.t);if(x.h){var l=bat(Math.min(2,rs[i]));rs[i]-=rbi(l);return [x.n,l];}var e=er[i]>0&&Math.random()<.3?1:0;er[i]-=e;return [x.n,'1이닝 '+(e?'1실점':'무실점')+' '+ri(0,2)+'탈삼진'];})};
+    prize(mp,'올스타전 MVP');boost(mp,6);
+    S.allStarHistory=S.allStarHistory||{};S.allStarHistory[Y]={year:Y,winner:w?'나눔 올스타':'드림 올스타',score:'드림 '+g[0]+' : '+g[1]+' 나눔',mvpName:M.n,mvpTeam:(S.teams.find(function(t){return Number(t.id)===M.t;})||{}).name,mvpPos:M.p,mvpStat:T.G.m.l,userReps:ours().map(function(x){return x.n+'('+x.p+')';}),derby:D[0]?D[0].n+'('+nick(D[0].t)+')':'',fut:T.F?T.F.m.n+'('+nick(T.F.m.t)+')':''};
+    /* 우리 팀 소식 */
+    if(mine(M.t))fan(3,'[올스타전] '+M.n+', 별들의 무대에서 MVP');
+    if(D[0]&&mine(D[0].t)){say('[홈런 더비] '+D[0].n+' 우승 · 최장 '+D[0].d+'m','medium');fan(2,'[홈런 더비] '+D[0].n+' 우승, 밤하늘을 가른 타구');}
+    if(T.F&&mine(T.F.m.t)){say('[퓨처스 올스타] '+me().name+' 유망주 '+T.F.m.n+'('+T.F.m.p+', '+T.F.m.a+'세) MVP · '+T.F.m.l,'high');fan(2,'[퓨처스 올스타] '+T.F.m.n+', 이름을 알리다');}
+    say('[올스타 주간] 홈런 더비 우승 '+(S.allStarHistory[Y].derby||'-')+' · 퓨처스 올스타 MVP '+(S.allStarHistory[Y].fut||'-'),'low');
+  }
+
+  /* ---------- 화면 ---------- */
+  function who(x){return '<b>'+esc(x.n)+'</b> <span class="sub">'+nick(x.t)+(x.p?' · '+x.p:'')+'</span>';}
+  function tg(x){return mine(x.t)?' <span class="tag good">우리 팀</span>':'';}
+  function row(l,r,c){return '<div class="bm-as-r'+(c||'')+'"><div>'+l+'</div>'+(r?'<div class="bm-as-v">'+r+'</div>':'')+'</div>';}
+  function sc(a,s,b){return '<div class="bm-as-s"><span>'+a+'</span><b>'+s[0]+' : '+s[1]+'</b><span>'+b+'</span></div>';}
+  function mvp(t,m,x){return '<div class="bm-as-m"><span class="tag gold">'+t+'</span><div>'+who(m)+tg(m)+'</div><div class="sub">'+m.l+(x||'')+'</div></div>';}
+  function usr(u){return u&&u.length?'<h3>우리 선수</h3>'+u.map(function(x){return row('<b>'+esc(x[0])+'</b>',x[1]);}).join(''):'';}
+  function roster(){var T=st();return '<details class="bm-as-d"><summary><span>올스타 전체 명단</span><i aria-hidden="true">›</i></summary>'+['드림 올스타','나눔 올스타'].map(function(n,i){return '<h3>'+n+'</h3>'+T.sel[i].map(function(x){return row(who(x)+tg(x),x.k===1?x.v+'만 표':'감독 추천');}).join('');}).join('')+'</details>';}
+  function show(keep){
+    var T=st(),m=$('modal'),b=$('modalback');if(!T||!m)return;var y=keep?m.scrollTop:0,h='<button class="close" onclick="closeModal()">닫기</button>',btn;
+    if(!T.s){
+      sync(T);
+      var o=ours(),d=field(0).filter(function(x){return mine(x.t);}),C=cands(me());
+      h+='<h2>'+T.y+' 올스타 주간</h2><h3>우리 선수 '+o.length+'명 선발</h3>'+(o.length?o.map(function(x){return row('<b>'+esc(x.n)+'</b> <span class="sub">'+x.p+'</span>',x.k===1?'팬 투표 '+x.v+'만 표':'감독 추천');}).join(''):'<div class="sub">올해는 뽑힌 선수가 없습니다.</div>')+roster();
+      h+='<h3>홈런 더비</h3>'+(d.length?row('<b>'+d.map(function(x){return esc(x.n);}).join(', ')+'</b><div class="sub">우승하면 팬심과 사기가 오르지만, 나가면 피로가 조금 쌓입니다.</div>','<button type="button" aria-pressed="'+!T.rest+'" onclick="bmASDerby()">'+(T.rest?'쉬게 함':'출전')+'</button>'):'<div class="sub">초청받은 우리 선수가 없습니다.</div>');
+      h+='<h3>퓨처스 올스타에 보낼 유망주 <span class="sub">'+T.fut.length+'/3</span></h3>'+(C.length?C.map(function(p){var on=T.fut.indexOf(p.id)>=0;return row('<b>'+esc(p.name)+'</b> <span class="sub">'+pos(p)+' · '+p.age+'세'+(p.isDevelopment?' · 육성':'')+'</span><div class="sub">OVR <b>'+p.overall+'</b> · 잠재 '+(window.bmPotHTML?window.bmPotHTML(p.pot,p):'')+(fline(p)?' · '+fline(p):'')+'</div>','<button type="button" class="'+(on?'primary':'')+'" aria-pressed="'+on+'"'+(!on&&T.fut.length>=3?' disabled':'')+' onclick="bmASFut('+p.id+')">'+(on?'보냄':'보내기')+'</button>');}).join(''):'<div class="sub">보낼 수 있는 24세 이하 선수가 없습니다.</div>');
+      btn='<button type="button" class="primary" onclick="bmASStart()">올스타 주간 시작</button>';
+    }else if(T.s===1){
+      h+='<h2>퓨처스 올스타전</h2>'+(T.F?sc('북부',T.F.s,'남부')+mvp('MVP',T.F.m,mine(T.F.m.t)?'<br>큰 무대를 계기로 한 단계 성장했습니다.'+(T.F.m.o2>T.F.m.o?' OVR '+T.F.m.o+' → '+T.F.m.o2:''):'')+usr(T.F.u):'<div class="sub">올해는 열리지 않았습니다.</div>');btn='<button type="button" class="primary" onclick="bmASNext()">홈런 더비 보기</button>';
+    }else if(T.s===2){
+      var D=T.D||[];h+='<h2>홈런 더비</h2>'+(D.length?mvp('우승',D[0].l?D[0]:{n:D[0].n,t:D[0].t,l:'결승 '+D[0].b+'개 · 최장 '+D[0].d+'m'})+'<h3>결승</h3>'+D.slice(0,2).map(function(x){return row(who(x)+tg(x),'<b>'+x.b+'개</b>');}).join('')+'<h3>예선</h3>'+D.slice().sort(function(a,b){return b.a-a.a||b.d-a.d;}).map(function(x,i){return row(who(x)+tg(x),'<b>'+x.a+'개</b> <span class="sub">'+x.d+'m</span>',i<2?' on':'');}).join(''):'<div class="sub">올해는 열리지 않았습니다.</div>');btn='<button type="button" class="primary" onclick="bmASNext()">올스타전 보기</button>';
+    }else{
+      h+='<h2>올스타전</h2>'+sc('드림',T.G.s,'나눔')+mvp('MVP',T.G.m)+usr(T.G.u)+roster();btn='<button type="button" onclick="bmASNext()">퓨처스 경기부터 다시 보기</button>';
+    }
+    m.innerHTML=h+'<div class="actions bm-as-f">'+btn+'</div>';b.style.display='flex';m.scrollTop=y;
+  }
+  function save(){if(window.bmSaveMain)try{window.bmSaveMain();}catch(e){}}
+  function home(){if(typeof render==='function')render('home');}
+  window.bmASOpen=function(){if(ensure())show();};
+  window.bmASDerby=function(){var T=st();if(!T||T.s)return;T.rest=T.rest?0:1;save();show(1);};
+  window.bmASFut=function(id){var T=st();if(!T||T.s)return;T.fx=1;var i=T.fut.indexOf(id);if(i>=0)T.fut.splice(i,1);else if(T.fut.length<3)T.fut.push(id);save();show(1);};
+  window.bmASStart=function(){var T=st();if(!T||T.s||num(S.month)!==7)return;run();save();home();show();};
+  window.bmASNext=function(){var T=st();if(!T||!T.s)return;T.s=T.s>=3?1:T.s+1;save();show();};
+  window.bmAllStarCard=function(){
+    var m=num(S.month);if(m!==7&&m!==8)return '';var T=ensure();if(!T)return '';
+    var o=ours(),t=T.s?'올스타전 MVP '+esc(T.G.m.n)+'('+nick(T.G.m.t)+')'+(T.D?' · 홈런 더비 '+esc(T.D[0].n)+'('+nick(T.D[0].t)+')':'')+(T.F?' · 퓨처스 MVP '+esc(T.F.m.n)+'('+nick(T.F.m.t)+')':''):o.length?'우리 선수 '+o.length+'명 선발 · '+o.map(function(x){return esc(x.n);}).join(', '):'올해는 우리 팀에서 뽑힌 선수가 없습니다.';
+    return '<div class="card bm-as-card" style="margin-bottom:13px"><h3>올스타 주간</h3><div class="demand-row"><div>'+t+(T.s?'':'<div class="sub">퓨처스 올스타에 보낼 유망주를 고를 수 있습니다. 그냥 진행하면 코치진이 고릅니다.</div>')+'</div><div class="actions"><button class="'+(T.s?'':'primary')+'" onclick="bmASOpen()">'+(T.s?'결과 보기':'올스타 주간 열기')+'</button></div></div></div>';
+  };
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){try{if(!S||!S.teams||num(S.month)!==7||S.monthDone)return null;var T=ensure();if(!T||T.s)return null;return {id:'allstar',level:'rec',label:'올스타 주간',done:false,go:'home',detail:'홈런 더비 출전과 퓨처스 올스타에 보낼 유망주를 정합니다.'};}catch(e){return null;}});
+  if(typeof window.bmHook==='function'){
+    window.bmHook('advanceMonth','SEC169/allstar',function(prev){return function(){try{if(S&&S.teams&&num(S.month)===7&&!S.monthDone){ensure();run();if(st())st().s=1;}}catch(e){console.error('SEC169',e);}return prev.apply(this,arguments);};});
+    try{(0,eval)('advanceMonth=window.advanceMonth');}catch(e){}
+  }
+  window.bmASProfile=function(p){return (p.awards||[]).concat(p.bmAS||[]).sort(function(a,b){return parseInt(a)-parseInt(b)||0;}).concat(num(p.bmASN)?['올스타 '+p.bmASN+'회']:[]);};
+  window.__bm169={st:st,ours:ours,run:run,build:build,cands:cands};
+  var css=document.createElement('style');
+  css.textContent='.bm-as-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(127,127,127,.2)}.bm-as-r>div:first-child{min-width:0}.bm-as-r.on{background:rgba(127,127,127,.1);border-radius:8px}.bm-as-v{flex:none;text-align:right;max-width:56%}.bm-as-v button{min-height:42px}#modal .bm-as-r+h3,#modal .bm-as-d+h3,#modal .bm-as-m+h3,#modal .sub+h3{margin:18px 0 4px}.bm-as-s{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.bm-as-s b{font-size:30px}.bm-as-m{display:grid;gap:4px;justify-items:center;text-align:center;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.bm-as-d{margin-top:10px}.bm-as-d summary{cursor:pointer;min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-weight:700}.bm-as-d summary::-webkit-details-marker{display:none}.bm-as-d summary i{font-style:normal;transition:transform .15s}.bm-as-d[open] summary i{transform:rotate(90deg)}#modal .bm-as-f{position:sticky;bottom:-24px;margin:0 0 -24px;padding:12px 0 24px;z-index:2;background:inherit}';
   document.head.appendChild(css);
 })();
 
