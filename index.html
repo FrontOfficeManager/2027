@@ -971,7 +971,7 @@ function advanceMonth(){if(S.monthDone)return;let t=T(),report=[];report.push(ra
       else if(sumL>sumW && t.l>0 && (!m||m.losses>0)){t.w++;t.l--;if(m){m.wins++;m.losses--;}sumW++;sumL--;}
     }
   })();let m=t.monthly[t.monthly.length-1];report.push(`우리 구단 월간 성적: ${m.wins}승 ${m.losses}패${m.ties?` ${m.ties}무`:''}`);report.push(`리그 순위: ${window.bmStandingsSort(S.teams).findIndex(x=>x.id===S.user)+1}위`)}else{for(let p of t.players){if(typeof window.bmTryDevGrowth==='function'){window.bmTryDevGrowth(p,.18);}else if(p.age<29&&p.overall<p.pot&&Math.random()<.18)bmGrowOVR(p,1)}report.push("비시즌 운영 기간이 진행되었습니다.");}
-let aiCampNotes=[];if(S.month===1){const takenCamps=new Set();if(S.campYear===S.year&&S.camp?.name)takenCamps.add(S.camp.name);S.teams.forEach(x=>{if(Number(x.campYear)===Number(S.year)&&x.camp?.name)takenCamps.add(x.camp.name);});for(let club of S.teams.filter(x=>x.id!==S.user)){let choices=CAMPS.filter(c=>c.country!=='국내'&&c.name!=='국내'&&!takenCamps.has(c.name)&&club.budget-c.cost>=window.bmSpendFloor(club)).sort((a,b)=>a.cost-b.cost);let c=club.style==="우승 도전형"?choices[choices.length-1]:club.style==="공격적 투자형"?choices[Math.min(choices.length-1,Math.floor(choices.length*.7))]:choices[0];if(c){takenCamps.add(c.name);club.budget-=c.cost;club.camp={...c};club.campYear=S.year;club.players.forEach(p=>{p.condition=Math.min(100,(p.condition||70)+4);p.morale=Math.min(100,(p.morale||70)+2)});aiCampNotes.push(`${club.name}: ${c.name}`)}}}let ai=aiMoves();if(aiCampNotes.length)report.push("타 구단 스프링캠프: "+aiCampNotes.slice(0,3).join(" / "));if(ai.length)report.push("타 구단 주요 움직임: "+ai.slice(0,4).join(" / "));let payroll=t.players.reduce((s,p)=>s+p.salary,0);if(S.month===3)report.push(`월별 관리비·운영비 및 급여 차감 없음 · 시즌 시작 시 연봉 일괄 지급`);S.monthDone=true;S.managerNeeds=buildManagerNeeds(T());S.lastReport=report.map(x=>{let level=severityForNews(x);return `<div class="news-${level}"><span class="tag severity-${level}">${severityLabel(level)}</span> ${x}</div>`}).join("");addlog(`${S.month}월 운영 결산 완료`);render("home");showMonthlyNews(report)}
+let aiCampNotes=[];if(S.month===1){try{aiCampNotes=window.bmCampAI?window.bmCampAI():[];}catch(e){console.error('camp ai',e);}}let ai=aiMoves();if(aiCampNotes.length)report.push("타 구단 스프링캠프: "+aiCampNotes.slice(0,3).join(" / "));if(ai.length)report.push("타 구단 주요 움직임: "+ai.slice(0,4).join(" / "));let payroll=t.players.reduce((s,p)=>s+p.salary,0);if(S.month===3)report.push(`월별 관리비·운영비 및 급여 차감 없음 · 시즌 시작 시 연봉 일괄 지급`);S.monthDone=true;S.managerNeeds=buildManagerNeeds(T());S.lastReport=report.map(x=>{let level=severityForNews(x);return `<div class="news-${level}"><span class="tag severity-${level}">${severityLabel(level)}</span> ${x}</div>`}).join("");addlog(`${S.month}월 운영 결산 완료`);render("home");showMonthlyNews(report)}
 function nextMonth(){
 if(!S.monthDone){alert("먼저 월간 시뮬레이션을 실행하세요.");return}
 S.monthDone=false;S.month++;
@@ -2360,6 +2360,7 @@ function openGuide(){
     ["트레이드 요청 · 사인 앤 트레이드","출전이 적거나 약속한 기용이 지켜지지 않은 선수, 우승을 원하는 베테랑이 트레이드를 요청할 수 있습니다. 단장실에서 다른 구단의 제안을 보고 보내거나, 한 번 설득하거나, 거절합니다. 두 달 동안 답하지 않거나 거절하면 사기가 크게 떨어집니다. 사인 앤 트레이드는 11~2월에 FA 계약과 트레이드를 함께 하는 방식입니다. 우리 FA를 보내고 선수를 받거나, 다른 구단 FA를 데려오면서 FA 보상 대신 우리 선수 한 명을 보냅니다. 한 겨울에 각각 한 번씩 할 수 있습니다. 다른 구단끼리도 가끔 합니다."],
     ["3년 예산 예상","재정 창과 계약 창에서 앞으로 3시즌의 연봉 총액, 샐러리캡, 개막 뒤 남는 돈을 미리 봅니다. 지금 선수단이 같은 연봉으로 이어진다고 본 값이라, 여러 명과 크게 계약할수록 여유를 두는 편이 안전합니다."],
     ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
+    ["스프링캠프 1차 · 2차","1차 캠프에서는 체력, 기술, 수비·조직력 중 하나를 골라 몸을 만들고, 2차 캠프에서는 연습경기를 합니다. 연습경기가 많을수록 3~4월 출발이 좋아지고 캠프 MVP가 나올 확률이 높습니다. 오키나와는 경기가 많지만 비로 취소되기도 합니다. 한곳에 남으면 비용이 적게 듭니다."],
     ["구장 증축","구단 시설 창에서 좌석 증축, 프리미엄석, 가족 팬 파크, 새 구장 건립을 할 수 있습니다. 겨울에 시작하고 공사비는 해마다 12월에 나눠 냅니다. 공사 중에는 관중이 줄고, 끝나면 입장 수입이 계속 늘어납니다. 새 구장은 투수 친화·타자 친화를 고를 수 있습니다."],
     ["사기 · 팬심","선수단 사기와 팬심은 시즌 중 성적을 따라 매달 조금씩 움직입니다. 영입이나 트레이드로 생긴 변화도 몇 달이 지나면 잦아듭니다. 우승하면 팬심이 크게 오릅니다."],
     ["주장 · 멘토","선수단 창에서 겨울마다 주장을 뽑습니다. 리더십이 좋은 주장은 사기와 어린 선수의 성장을 조금 돕고, 주장을 트레이드하면 팀 사기가 떨어집니다. 멘토는 32세 이상 베테랑과 24세 이하 유망주를 두 쌍까지 묶는 기능입니다. 잘 맞으면 시즌이 끝날 때 유망주의 잠재력이나 구종이 좋아집니다."],
@@ -3636,7 +3637,7 @@ releasedMarket:['방출 선수는 11월(시즌 종료 후 정리)·3월(개막 �
 draft:['신인 드래프트는 매년 9월 시즌 종료 시 진행됩니다. 1~3라운드는 직접 지명하고(1라운드는 후보 15명 중), 4~11라운드는 자동으로 지명됩니다. 남은 라운드를 한 번에 자동으로 넘길 수도 있습니다. 1라운드 후보는 고교·얼리 드래프트 중심이며 대학 4년 졸업자는 소수이고, 해외(마이너·독립 리그)에서 데뷔한 뒤 귀국해 신청한 선수도 간간이 포함됩니다. 지명권 트레이드도 반영되며, 지명 선수는 잔류군에 배정되고 소속 정원(68명) 초과분은 자동 정리됩니다. 2027년 9월(2028년 클래스)부터 적용됩니다.','드래프트가 끝나면 미지명 신인 명단이 열립니다. 육성선수로 한 해 5명까지 계약할 수 있고, 10월이 지나면 다른 구단이 데려갑니다.','육성선수는 소속 정원에 들어가지 않는 대신 1군에 등록할 수 없습니다. 5월부터 정식선수로 전환할 수 있습니다.'],
 finance:['경쟁균형세(샐러리캡)는 외국인·아시아쿼터·신인을 제외한 국내 선수 상위 40명의 연봉·계약금·옵션 합계로 산정하며, 외국인은 별도 한도로 관리합니다. 사용 가능 비용(예산)과 함께 관리하세요. 상한을 3년 연속 초과하면 다음 신인 드래프트 1라운드 지명권이 9단계 하락하고, 하한 미달 2연속부터는 구단주 운영지원 회수·운영 예비비 상한 삭감·다음 FA 시장 외부 영입 금지가 적용됩니다.'],
 contracts:['연봉 계약 창은 1~2월에만 열립니다.','[자동 계약]은 계약 마지막 해인 국내 선수 중 재계약할 가치가 있는 선수만 골라 능력·나이에 맞는 연봉(1년 단년 계약)으로 재계약합니다. 실행 전에 명단과 예상 지출을 확인할 수 있습니다.','등록 7시즌 이상 선수 중 연봉이 가장 높은 선수가 프랜차이즈 예외로 자동 지정되며, 보수의 50%만 캡에 반영됩니다.'],
-camp:['스프링캠프는 시즌당 1회, 1~2월에 장소를 고르면 비용이 즉시 지출됩니다. 보통 2월 업무입니다.'],
+camp:['1차 캠프(1월 말~2월 중순)는 몸을 만드는 곳, 2차 캠프(2월 하순~3월 초)는 연습경기로 실전 감각을 올리는 곳입니다. 1~2월에 한 번에 정합니다.','1차에서는 체력, 기술, 수비·조직력 중 하나를 중점으로 고릅니다. 장소와 잘 맞으면(★) 효과가 1.5배입니다.','1차 장소는 먼저 잡은 구단이 있으면 고를 수 없습니다. 1월에 정하면 다른 구단보다 먼저 고릅니다. 2차 장소는 여러 구단이 함께 씁니다.','1차가 끝나면 감독이 일부 선수를 빼고 2군에서 새 얼굴을 부릅니다. 결과는 3월에 나옵니다.'],
 save:['저장은 이 브라우저(localStorage)에 기록되므로 같은 브라우저에서만 불러올 수 있습니다. 중요한 시점마다 저장하세요.'],facilities:['구단 시설은 연봉·샐러리캡과 무관하게 예산으로 투자하는 인프라입니다. 업그레이드 비용은 즉시 차감되고 효과는 영구 적용됩니다.','훈련장은 27세 이하 유망주의 월간 성장 확률을, 메디컬센터는 부상 발생·회복을, 야구장·팬시설은 월간 관중·중계·스폰서 수입을 개선합니다.','각 시설은 최고 3단계까지 올릴 수 있으며, 단계가 높을수록 비용이 커집니다.']};
 const gOpen=(function(){try{return JSON.parse(localStorage.getItem('bm_guide_state')||'{}')||{};}catch(e){return {};}})();
 /* 사용자가 제목을 눌러 열고 닫은 경우만 기억한다(open 속성으로 그려질 때도 toggle 이벤트가 나기 때문) */
@@ -3934,7 +3935,7 @@ function bmActionItems(){
   if(m===12&&pending.length)
     add('foreignRenew','req','외국인 선수 재계약 여부 결정',{done:false,go:'overseas',detail:`결정 대기 ${pending.length}명: ${pending.map(p=>p.name).join(', ')} (12월 시한 · 모두 결정해야 1월로 진행할 수 있습니다)`});
   if(m===2)
-    add('camp','req','스프링캠프 장소 선택',{done:S.campYear===S.year&&!!S.camp,go:'camp',detail:S.campYear===S.year&&S.camp?'선택 완료':'캠프 장소를 선택해야 합니다.'});
+    add('camp','req','스프링캠프 1차 · 2차 정하기',{done:S.campYear===S.year&&!!S.camp,go:'camp',detail:S.campYear===S.year&&S.camp?'선택 완료':'캠프 장소를 선택해야 합니다.'});
   if(m===3){
     add('foreignSlots','rec','외국인 일반 3명 + 아시아쿼터 1명 점검',{done:fill.ok,go:'overseas',detail:`일반 ${fill.general}/3명 · 아시아쿼터 ${fill.asian}/1명 (전략·예산에 따라 미만 개막 가능)`});
     add('capOk','rec','샐러리캡 현황 확인 (초과 시 12월 제재금)',{done:true,go:'contracts',detail:roomNow>=-1e-9?`잔여 ${money(roomNow)}`:`${money(-roomNow)} 초과 중 · 12월 정산 시 초과분 30/50/100% 제재금 부과`});
@@ -6092,7 +6093,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       },0)/Math.max(1,_arr.length);
     }catch(e){}
     /* 실제 KBO처럼 90승대는 전력이 압도적인 시즌에만 나오도록 승률 편차를 압축 */
-    const expPct=clamp(0.5+((power-basePower)*0.04*(svStand.spread||1)+(t.bmSeasonTierMod||0)+teamForm+(tMorale-70)*0.0022+(Number(payAdj.mod)||0)-lgOff+((Number(t.id)===Number(S.user))?(Number(S.bmDifficultyWinAdj)||0):0))*0.80,0.30,Math.min(0.665,Number(payAdj.ceil)||0.665));
+    const expPct=clamp(0.5+((power-basePower)*0.04*(svStand.spread||1)+(t.bmSeasonTierMod||0)+teamForm+(tMorale-70)*0.0022+(Number(payAdj.mod)||0)-lgOff+(window.bmCampForm?window.bmCampForm(t):0)+((Number(t.id)===Number(S.user))?(Number(S.bmDifficultyWinAdj)||0):0))*0.80,0.30,Math.min(0.665,Number(payAdj.ceil)||0.665));
     const runBase=4.65+(((svStand.hrMult||1)-1)*0.55)+((svStand.avgDelta||0)*10);
     const wins=clamp(Math.round(games*expPct+rand(-2,2)),2,games-2),losses=games-wins;
     t.w=(n(t.w)+wins);t.l=(n(t.l)+losses);t.rf=(n(t.rf)+Math.max(15,Math.round(games*runBase+(wins-losses)*1.45+rand(-6,6))));t.ra=(n(t.ra)+Math.max(15,Math.round(games*runBase-(wins-losses)*1.45+rand(-6,6))));t.monthly=t.monthly||[];t.monthly.push({month:S.month,wins,losses,games});
@@ -6151,7 +6152,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     }
     pitchers.forEach(p=>{if(p.onIL)return;const al=alloc.get(p)||{g:0,outs:0};if(p.ntCallup&&Number(p.ntCallup.year)===Number(S?.year)&&Number(p.ntCallup.month)===Number(S?.month)&&al.g>0){const adjG=Math.max(1,Math.round(al.g*0.50)),adjO=Math.max(3,Math.round(al.outs*0.50));recordPitcherMonth(p,{g:adjG,outs:adjO},wins,games);}else recordPitcherMonth(p,al,wins,games);});
     const change=bullpenReplacement(t);if(change&&t.id===S.user){S.news=S.news||[];const text=`마무리 부진 및 마무리 교체: ${change.old.name}의 최근 부진으로 ${change.new.name}에게 세이브 기회를 집중합니다.`;S.news.push({text,level:'high',year:S.year,month:S.month});addlog(text);}
-    players.forEach(p=>{if(p.injury>0){p.injury=Math.max(0,p.injury-rand(20,35));if(Number(p.injury)<=0&&p.onIL){p.onIL=false;p.ilStintDays=0;}}else if(Math.random()<.018*(Number(t.id)===Number(S.user)?(Number(S.bmDifficultyInjuryMult)||1):1)){p.injury=rand(7,35);if(typeof window.bmPlaceOnIL==='function')window.bmPlaceOnIL(p);}if(typeof window.bmTryDevGrowth==='function'){window.bmTryDevGrowth(p,.12);}else if(p.age<29&&p.overall<p.pot&&Math.random()<.12)bmGrowOVR(p,1);if(typeof window.bmTryDevDecline==='function'){window.bmTryDevDecline(p);}else if(p.age>32&&Math.random()<(typeof bmAgingMonthlyChance==='function'?bmAgingMonthlyChance(p.age):.10))bmGrowOVR(p,-1);p.condition=rand(65,100);});
+    players.forEach(p=>{if(p.injury>0){p.injury=Math.max(0,p.injury-rand(20,35));if(Number(p.injury)<=0&&p.onIL){p.onIL=false;p.ilStintDays=0;}}else if(Math.random()<.018*(window.bmCampInj?window.bmCampInj(t):1)*(Number(t.id)===Number(S.user)?(Number(S.bmDifficultyInjuryMult)||1):1)){p.injury=rand(7,35);if(typeof window.bmPlaceOnIL==='function')window.bmPlaceOnIL(p);}if(typeof window.bmTryDevGrowth==='function'){window.bmTryDevGrowth(p,.12);}else if(p.age<29&&p.overall<p.pot&&Math.random()<.12)bmGrowOVR(p,1);if(typeof window.bmTryDevDecline==='function'){window.bmTryDevDecline(p);}else if(p.age>32&&Math.random()<(typeof bmAgingMonthlyChance==='function'?bmAgingMonthlyChance(p.age):.10))bmGrowOVR(p,-1);p.condition=rand(65,100);});
   };
 
   function metricComment(label,value,avg,lowerBetter=false){
@@ -35959,7 +35960,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     foreignInjuryReq:function(){return h(/기간 대체 용병 결정|부상 외국인/);},foreignReplaceReq:function(){return h(/교체 요청/);},foreignReturnReq:function(){return h(/복귀 외국인/);},
     release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
-    faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q(':scope > .grid.two')||q('.grid.two');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
+    faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
     retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);}
   };
@@ -36001,6 +36002,168 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   css.textContent='@keyframes bmHl{0%,100%{box-shadow:0 0 0 0 rgba(245,179,1,0)}18%,82%{box-shadow:0 0 0 3px #f5b301,0 0 22px 4px rgba(245,179,1,.5)}50%{box-shadow:0 0 0 3px rgba(245,179,1,.45),0 0 8px 1px rgba(245,179,1,.2)}}'
     +'#content .bm-hl{animation:bmHl 1.6s ease-in-out 2!important;border-radius:14px;position:relative;z-index:2}#content .bm-ro-group:has(>.bm-hl){overflow:visible}'
     +'@media(prefers-reduced-motion:reduce){#content .bm-hl{animation:none!important;box-shadow:0 0 0 3px #f5b301!important}}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 167: 스프링캠프 1차 · 2차 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec167)return;window.__bmSec167=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function r1(v){return Math.round(v*10)/10;}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
+  function $(i){return document.getElementById(i);}
+  function me(){return (S.teams||[]).find(function(t){return Number(t.id)===Number(S.user);});}
+  function nick(t){return String(t.name).split(' ').pop();}
+  /* 1차: 몸 만들기. s = 잘 맞는 훈련, cd = 컨디션, stay = 그대로 남을 때 연습경기 수, cap = 함께 쓸 수 있는 구단 수 */
+  var A=[
+    {n:'애리조나 스코츠데일',c:'미국',v:3.6,s:'skill',cd:8,stay:[5,6],d:'구장이 여러 면이라 기술 훈련에 좋음'},
+    {n:'플로리다 베로비치',c:'미국',v:3.4,s:'skill',cd:7,stay:[5,6],d:'숙소와 구장이 한곳에 모인 시설'},
+    {n:'애리조나 메사',c:'미국',v:3.3,s:'skill',cd:6,stay:[5,6],d:'타격 연습장이 넉넉함'},
+    {n:'애리조나 투손',c:'미국',v:3.1,s:'team',cd:5,stay:[6,7],d:'그대로 남아 현지 팀과 연습경기 가능'},
+    {n:'멜버른',c:'호주',v:3.1,s:'body',cd:7,stay:[3,4],cap:2,d:'따뜻하고 시차가 거의 없음'},
+    {n:'시드니',c:'호주',v:2.9,s:'body',cd:7,stay:[3,4],d:'따뜻하고 시차가 거의 없음'},
+    {n:'캔버라',c:'호주',v:2.7,s:'body',cd:6,stay:[2,3],d:'조용한 곳에서 체력 훈련'},
+    {n:'괌',c:'미국령',v:2.5,s:'body',cd:6,stay:[2,3],cap:2,d:'가깝고 더워서 몸을 빨리 만듦'},
+    {n:'아마미오시마',c:'일본',v:2.5,s:'team',cd:4,stay:[2,3],d:'외딴섬에서 하는 강훈련'},
+    {n:'이시가키',c:'일본',v:2.4,s:'team',cd:4,stay:[3,4],d:'섬에서 조직력 훈련'},
+    {n:'가오슝',c:'대만',v:2.0,s:'team',cd:4,stay:[6,7],cap:2,d:'비용이 적고 그대로 남기 좋음'},
+    {n:'타이난',c:'대만',v:2.0,s:'skill',cd:4,stay:[5,6],d:'비용이 적고 날씨가 무난함'},
+    {n:'국내',c:'대한민국',v:0.9,s:'',cd:2,stay:[2,3],cap:99,d:'가장 싸지만 추워서 효과가 절반이고 부상 위험이 큼'}
+  ];
+  /* 2차: 실전. 여러 구단이 함께 모인다. g = 연습경기 수, rain = 비로 줄어들 확률 */
+  var B=[
+    {n:'오키나와',c:'일본',v:1.9,g:[8,10],rain:.35,d:'가장 많은 구단이 모여 경기가 많음. 비로 취소되기도 함'},
+    {n:'미야자키',c:'일본',v:1.7,g:[7,8],rain:.12,d:'일본 팀과 경기. 날씨가 비교적 안정적'},
+    {n:'가오슝',c:'대만',v:1.5,g:[6,7],rain:.1,d:'대만 팀과 경기. 비용이 적음'},
+    {n:'그대로 남기',c:'',v:1.1,stay:1,rain:.05,d:'옮기지 않아 비용이 적고 덜 지침'},
+    {n:'국내',c:'대한민국',v:0.6,g:[2,3],rain:.2,d:'상대를 구하기 어려워 실전이 적음'}
+  ];
+  var K={body:['체력','4~6월 부상이 줄어듭니다'],skill:['기술','24세 이하 선수가 성장할 기회가 늘어납니다'],team:['수비 · 조직력','3~6월 팀 승률이 조금 오릅니다']};
+  function a(n){return A.find(function(x){return x.n===n;});}
+  function b(n){return B.find(function(x){return x.n===n;});}
+  function users(n){return (S.teams||[]).filter(function(t){return Number(t.id)!==Number(S.user)&&num(t.campYear)===num(S.year)&&t.camp&&t.camp.name===n;});}
+  function full(x){return users(x.n).length>=(x.cap||1);}
+  function floor(t){return typeof window.bmSpendFloor==='function'?window.bmSpendFloor(t):-10;}
+  function stayB(f,s){return s.stay?f.stay:s.g;}
+  function set(t,f,s,k){
+    var c=r1(f.v+s.v);t.budget=r1(num(t.budget)-c);
+    (t.players||[]).forEach(function(p){p.condition=Math.min(100,num(p.condition||70)+f.cd);p.morale=Math.min(100,num(p.morale||70)+3);});
+    return {name:f.n,country:f.c,cost:c,type:K[k][0]+' 중심',second:s.stay?f.n:s.n,sk:s.n,focus:k,v:2};
+  }
+
+  /* ---------- 다른 구단 (1월 진행 때) ---------- */
+  window.bmCampAI=function(){
+    var note=[],T0=(S.teams||[]).filter(function(t){return Number(t.id)!==Number(S.user);}).sort(function(){return Math.random()-.5;});
+    T0.forEach(function(t){
+      if(num(t.campYear)===num(S.year))return;var rich=num(t.budget)-floor(t);
+      var L=A.filter(function(x){return x.n!=='국내'&&!full(x)&&!(num(S.campYear)===num(S.year)&&S.camp&&S.camp.name===x.n&&(x.cap||1)<2)&&x.v+1.9<=rich;});if(!L.length)return;
+      var w=function(x){return t.style==='우승 도전형'?x.v:t.style==='공격적 투자형'?Math.sqrt(x.v):t.style==='재정 안정형'?1/(x.v*x.v):1;},s=L.reduce(function(q,x){return q+w(x);},0),r=Math.random()*s,i=0;while(i<L.length-1&&(r-=w(L[i]))>0)i++;
+      var f=L[i],z=Math.random(),se=z<.55?b('오키나와'):z<.82?b('미야자키'):z<.9&&f.n!=='가오슝'?b('가오슝'):b('그대로 남기'),k=f.s&&Math.random()<.6?f.s:['body','skill','team'][ri(0,2)];
+      t.camp=set(t,f,se,k);t.campYear=S.year;note.push(nick(t)+' '+f.n+(se.stay?'':'→'+se.n));
+    });return note;
+  };
+
+  /* ---------- 결과 (3월로 넘어갈 때) ---------- */
+  function isPit(p){return /투수|선발|계투|셋업|마무리|불펜/.test(String(p&&p.pos||''));}
+  function fresh(p){return p&&!p.foreign&&!p.asianQuota&&p.militaryStatus!=='sangmu';}
+  function grow(p){var o=num(p.overall);if(o>=num(p.pot)||typeof window.bmGrowOVR!=='function')return 0;window.bmGrowOVR(p,1);return num(p.overall)-o;}
+  function finish(t,Y){
+    var c=t.id===S.user||Number(t.id)===Number(S.user)?(num(S.campYear)===Y?S.camp:null):(num(t.campYear)===Y?t.camp:null);if(!c||c.v!==2||c.res)return;
+    var f=a(c.name),s=b(c.sk);if(!f||!s)return;var home=f.n==='국내',fit=f.s===c.focus?1.5:1,pw=(home?.5:1)*fit,G=stayB(f,s),g=ri(G[0],G[1]),rain=0;
+    if(Math.random()<s.rain){rain=Math.min(g-1,ri(1,3));g-=rain;}
+    var r={g:g,rain:rain,up:[]};
+    /* 1차 명단 45명 → 일부 탈락 · 퓨처스에서 합류 (감독 결정) */
+    var L=(t.players||[]).filter(function(p){return p.militaryStatus!=='sangmu'&&num(p.injury)<60;}).sort(function(x,y){return (x.squad==='1군'?0:1)-(y.squad==='1군'?0:1)||num(y.overall)-num(x.overall);}),one=L.slice(0,45),rest=L.slice(45);
+    var cut=one.filter(function(p){return fresh(p)&&p.squad!=='1군';}).slice(-14).sort(function(){return Math.random()-.5;}).slice(0,ri(6,10)),join=rest.filter(function(p){return fresh(p)&&num(p.age)<=25;}).slice(0,ri(1,3));
+    cut.forEach(function(p){p.morale=Math.max(10,num(p.morale||70)-2);});join.forEach(function(p){p.morale=Math.min(100,num(p.morale||70)+3);});
+    r.n1=one.length;r.n2=one.length-cut.length+join.length;r.cut=cut.slice(0,6).map(function(p){return p.name;});r.cn=cut.length;r.join=join.map(function(p){return p.name;});
+    /* 기술 훈련 */
+    if(c.focus==='skill')(t.players||[]).forEach(function(p){if(fresh(p)&&num(p.age)<=24&&Math.random()<.05*pw&&grow(p))r.up.push(p.name);});
+    /* 연습경기에서 눈도장: 경기가 많을수록 잘 나온다 */
+    var C=one.filter(function(p){return cut.indexOf(p)<0;}).concat(join).filter(function(p){return fresh(p)&&num(p.age)<=26&&num(p.overall)<num(p.pot);});
+    if(C.length&&Math.random()<Math.min(.8,.08*g)){var m=C[ri(0,C.length-1)];if(grow(m))r.mvp=[m.name,m.pos==='불펜'?'중간 계투':m.pos,num(m.age),num(m.overall),isPit(m)?ri(3,9)+'이닝 '+ri(0,1)+'실점':'타율 .'+ri(360,520)+' '+ri(1,3)+'홈런'];}
+    /* 부상 */
+    if(Math.random()<(home?.2:.12)*(c.focus==='body'?.5:1)*(s.stay?.8:1)){var H=one.filter(function(p){return !(num(p.injury)>0);}),q=H[ri(0,H.length-1)];if(q){q.injury=ri(14,32);r.inj=[q.name,Math.round(q.injury/7)];}}
+    /* 실전 감각(3~4월) · 조직력(3~6월) · 체력(4~6월 부상) */
+    t.bmCampFx={y:Y,a:Math.max(-.01,Math.min(.01,(g-6)*.0028)),b:c.focus==='team'?.006*pw:0,i:c.focus==='body'?1-.14*pw:1};
+    var w=0,l=0,d=0;for(var i=0;i<g;i++){var z=Math.random();if(z<.08)d++;else if(z<.54+(num(t.w)-num(t.l))*.0008)w++;else l++;}r.rec=[w,l,d];
+    c.res=r;
+    if(Number(t.id)===Number(S.user)){
+      var tx='[스프링캠프] '+f.n+(s.stay?'':' · '+s.n)+' 캠프 마감 · 연습경기 '+w+'승 '+l+'패'+(d?' '+d+'무':'')+(r.mvp?' · 캠프 MVP '+r.mvp[0]:'')+(r.inj?' · '+r.inj[0]+' 부상(약 '+r.inj[1]+'주)':'');
+      S.news=S.news||[];S.news.push({text:tx,level:'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(tx);
+    }
+  }
+  var avg={k:'',v:0};
+  function raw(t){var x=t.bmCampFx,m=num(S.month);if(!x||x.y!==num(S.year))return 0;return (m<=4?x.a:0)+(m<=6?x.b:0);}
+  /* 승률 보정: 리그 평균을 빼서 전체 승패 균형은 그대로 */
+  window.bmCampForm=function(t){var m=num(S.month);if(m<3||m>6)return 0;var k=S.year+'-'+m;if(avg.k!==k||avg.s!==S)avg={k:k,s:S,v:S.teams.reduce(function(s,x){return s+raw(x);},0)/Math.max(1,S.teams.length)};return raw(t)-avg.v;};
+  window.bmCampInj=function(t){var x=t&&t.bmCampFx,m=num(S.month);return x&&x.y===num(S.year)&&m>=4&&m<=6?x.i:1;};
+
+  /* ---------- 화면 ---------- */
+  var sel={y:0,a:'',b:'',k:''};
+  function ok(){var m=num(S.month);return m===1||m===2;}
+  function row(x,on,dis,right,fn){return '<button type="button" class="bm-cp-r'+(on?' on':'')+'"'+(dis?' disabled':'')+' aria-pressed="'+on+'" onclick="'+fn+'"><span class="bm-cp-t"><b>'+esc(x.n)+'</b>'+(x.c?' <i>'+esc(x.c)+'</i>':'')+'<span class="sub">'+right[1]+'</span></span><span class="bm-cp-v">'+right[0]+'</span></button>';}
+  function result(c){
+    var r=c.res,h='';if(!r)return '<div class="sub" style="margin-top:8px">결과는 3월로 넘어갈 때 나옵니다.</div>';
+    h+='<div class="bm-cp-res"><div><span>연습경기</span><b>'+r.rec[0]+'승 '+r.rec[1]+'패'+(r.rec[2]?' '+r.rec[2]+'무':'')+(r.rain?' (비로 '+r.rain+'경기 취소)':'')+'</b></div>';
+    if(r.mvp)h+='<div><span>캠프 MVP</span><b>'+esc(r.mvp[0])+' ('+esc(r.mvp[1])+' · '+r.mvp[2]+'세) '+r.mvp[4]+' · OVR '+r.mvp[3]+' ▲1</b></div>';
+    if(r.up.length)h+='<div><span>기술 훈련 성과</span><b>'+r.up.map(esc).join(', ')+' OVR ▲1</b></div>';
+    h+='<div><span>1차 → 2차 명단</span><b>'+r.n1+'명 → '+r.n2+'명</b></div>'+(r.cn?'<div><span>1차 뒤 제외</span><b>'+r.cut.map(esc).join(', ')+(r.cn>r.cut.length?' 외 '+(r.cn-r.cut.length)+'명':'')+'</b></div>':'')+(r.join.length?'<div><span>2차 합류</span><b>'+r.join.map(esc).join(', ')+'</b></div>':'')+(r.inj?'<div><span>부상</span><b>'+esc(r.inj[0])+' · 약 '+r.inj[1]+'주</b></div>':'')+'</div>';return h;
+  }
+  function done(){
+    var c=S.camp;if(c.v!==2)return '<div class="card bm-cp"><h3>'+S.year+' 스프링캠프</h3><div class="sub">'+esc(c.name)+' · '+mon(num(c.cost))+'</div></div>';
+    return '<div class="card bm-cp"><div class="split"><h3>'+S.year+' 스프링캠프</h3><span class="tag good">확정</span></div><div class="bm-cp-path"><div><small>1차 · 몸 만들기</small><b>'+esc(c.name)+'</b><span class="sub">'+K[c.focus][0]+' 중심</span></div><i aria-hidden="true">→</i><div><small>2차 · 실전</small><b>'+(b(c.sk)&&b(c.sk).stay?'그대로 남기':esc(c.second))+'</b><span class="sub">연습경기</span></div></div><div class="sub">비용 '+mon(num(c.cost))+'</div>'+result(c)+'</div>';
+  }
+  function others(){
+    var L=(S.teams||[]).filter(function(t){return Number(t.id)!==Number(S.user)&&num(t.campYear)===num(S.year)&&t.camp;});if(!L.length)return '';
+    return '<div class="card" style="margin-top:12px"><h3>다른 구단 캠프</h3><div class="bm-cp-oth">'+L.map(function(t){return '<div><b>'+esc(nick(t))+'</b><span>'+esc(t.camp.name)+(t.camp.v===2&&t.camp.second!==t.camp.name?' → '+esc(t.camp.second):'')+'</span></div>';}).join('')+'</div></div>';
+  }
+  function page(){
+    var H=typeof head==='function'?head('SPRING TRAINING','스프링캠프','1차에서 몸을 만들고, 2차에서 연습경기로 실전 감각을 올립니다.'):'<h1>스프링캠프</h1>';
+    if(num(S.campYear)===num(S.year)&&S.camp)return H+done()+others();
+    if(!ok())return H+'<div class="card bm-cp"><div class="sub">스프링캠프는 1~2월에 정합니다.</div></div>'+others();
+    if(sel.y!==num(S.year))sel={y:num(S.year),a:'',b:'',k:''};
+    var t=me(),room=num(t.budget)-floor(t),f=a(sel.a),s=b(sel.b);
+    if(f&&full(f)){sel.a='';f=null;}
+    var h=H+'<div class="card bm-cp bm-i-host"><h3>1차 캠프 <small>1월 말 ~ 2월 중순</small></h3><div class="bm-cp-l">'+A.map(function(x,i){if(f&&!sel.o&&x!==f)return '';var F=full(x),u=users(x.n);return row(x,sel.a===x.n,F||x.v+.6>room,[mon(x.v),F?u.map(nick).join(', ')+' 구단이 먼저 잡았습니다':x.d+(x.s?' · <em>'+K[x.s][0]+'</em>':'')],'bmCampSel(\'a\','+i+')');}).join('')+'</div>'+(f&&!sel.o?'<button type="button" class="bm-cp-m" onclick="bmCampSel(\'o\',1)">다른 장소 보기</button>':'')
+      +'<h4>1차 훈련 중점</h4><div class="bm-cp-k">'+Object.keys(K).map(function(k){return '<button type="button" class="'+(sel.k===k?'primary':'')+'" aria-pressed="'+(sel.k===k)+'" onclick="bmCampSel(\'k\',\''+k+'\')">'+K[k][0]+(f&&f.s===k?' ★':'')+'</button>';}).join('')+'</div><div class="sub" style="margin-top:6px">'+(sel.k?K[sel.k][1]+'.'+(f&&f.s===sel.k?' 이곳과 잘 맞아 효과가 1.5배입니다.':f&&f.n==='국내'?' 국내에서는 효과가 절반입니다.':''):'장소마다 잘 맞는 훈련이 있습니다.')+'</div></div>';
+    h+='<div class="card bm-cp" style="margin-top:12px"><h3>2차 캠프 <small>2월 하순 ~ 3월 초</small></h3><div class="bm-cp-l">'+B.map(function(x,i){var g=x.stay?(f?f.stay:null):x.g,same=x.n==='가오슝'&&f&&f.n==='가오슝'||x.n==='국내'&&f&&f.n==='국내';return same?'':row(x,sel.b===x.n,false,[mon(x.v),x.d+' · 연습경기 '+(g?g[0]+'~'+g[1]+'경기':'장소에 따라 다름')],'bmCampSel(\'b\','+i+')');}).join('')+'</div><div class="sub" style="margin-top:8px">연습경기가 많을수록 3~4월 출발이 좋아지고, 새 얼굴이 나올 확률도 높아집니다.</div></div>';
+    var c=f&&s?r1(f.v+s.v):0,why=!f?'1차 장소를 골라 주세요':!sel.k?'훈련 중점을 골라 주세요':!s?'2차 장소를 골라 주세요':c>room?'예산이 부족합니다':'';
+    h+='<div class="card bm-cp-go" style="margin-top:12px"><div class="split"><div><b>'+(f?esc(f.n):'1차')+' → '+(s?esc(s.n):'2차')+'</b><div class="sub">'+(why||'전체 비용 '+mon(c)+' · 결정하면 바꿀 수 없습니다')+'</div></div><button type="button" class="primary"'+(why?' disabled':'')+' onclick="bmCampGo()">캠프 확정</button></div></div>';
+    return h+others();
+  }
+  window.bmCampSel=function(k,v){sel[k]=k==='a'?A[v].n:k==='b'?B[v].n:v;if(k==='a'){sel.o=0;if(sel.b===sel.a)sel.b='';}var y=window.pageYOffset;window.render('camp');window.scrollTo(0,k==='a'?0:y);};
+  window.bmCampGo=function(){
+    var f=a(sel.a),s=b(sel.b),t=me();if(!f||!s||!sel.k||!ok()||num(S.campYear)===num(S.year)||full(f))return;var c=r1(f.v+s.v);if(num(t.budget)-c<floor(t)){alert('예산이 부족합니다.');return;}
+    var go=function(){if(num(S.campYear)===num(S.year))return;S.camp=set(t,f,s,sel.k);S.campYear=S.year;if(typeof addlog==='function')addlog('스프링캠프 확정: 1차 '+f.n+' · 2차 '+(s.stay?f.n:s.n)+' · '+mon(c));if(typeof closeModal==='function')closeModal();if(window.bmToast)window.bmToast('스프링캠프를 확정했습니다','t-ok');if(window.bmSaveMain)try{window.bmSaveMain();}catch(e){}window.render('camp');window.scrollTo(0,0);};
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('스프링캠프 확정','1차 <b>'+esc(f.n)+'</b> ('+K[sel.k][0]+' 중심)\n2차 <b>'+esc(s.n)+'</b>\n전체 비용 '+mon(c),go,'확정');else go();
+  };
+  /* 예전 버튼으로 들어온 요청 */
+  window.chooseCamp=function(){window.render('camp');};
+  window.finalizeCamp=function(){var f=A.filter(function(x){return !full(x);}).sort(function(x,y){return x.v-y.v;})[1]||a('국내');sel={y:num(S.year),a:f.n,b:'미야자키',k:f.s||'body'};window.bmCampGo();};
+  try{(0,eval)('chooseCamp=window.chooseCamp;finalizeCamp=window.finalizeCamp');}catch(e){}
+  try{var P=(typeof pages!=='undefined'&&pages)?pages:window.pages;P.camp=page;window.camp=page;}catch(e){console.error('SEC167 page',e);}
+  /* 3월 단장실: 결과 한 장 */
+  function home(){
+    var c=$('content'),h=c&&c.querySelector(':scope > .bm-u-hero-row');if(!h||num(S.month)!==3||num(S.campYear)!==num(S.year)||!S.camp||!S.camp.res||c.querySelector('.bm-cp-home'))return;
+    var r=S.camp.res,d=document.createElement('div');d.className='card bm-cp-home';d.innerHTML='<div class="split"><div><b>스프링캠프 결과</b><div class="sub">연습경기 '+r.rec[0]+'승 '+r.rec[1]+'패'+(r.rec[2]?' '+r.rec[2]+'무':'')+(r.mvp?' · MVP '+esc(r.mvp[0]):'')+(r.inj?' · '+esc(r.inj[0])+' 부상':'')+'</div></div><button type="button" onclick="render(\'camp\')">자세히</button></div>';h.parentNode.insertBefore(d,h.nextSibling);
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC167/camp',function(prev){return function(){var pm=S?num(S.month):0,r=prev.apply(this,arguments);try{if(S&&S.teams&&pm!==3&&num(S.month)===3)S.teams.forEach(function(t){finish(t,num(S.year));});}catch(e){console.error('SEC167',e);}return r;};});
+    window.bmHook('render','SEC167/camp',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='home')try{home();}catch(e){console.error('SEC167',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
+  window.__bm167={A:A,B:B,finish:finish};
+  var css=document.createElement('style');
+  css.textContent='.bm-cp h3 small{font-weight:400;font-size:13px;opacity:.75;margin-left:4px}.bm-cp h4{margin:16px 0 8px}.bm-cp-l{display:grid;gap:8px;margin-top:10px}@media(min-width:900px){.bm-cp-l{grid-template-columns:1fr 1fr}}'
+    +'#content button.bm-cp-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:11px 12px!important;min-height:56px;border-radius:12px!important;background:transparent!important;border:1px solid rgba(127,127,127,.3)!important;box-shadow:none!important;color:inherit!important;font-weight:400}#content button.bm-cp-r.on{border:2px solid var(--club-accent,#2563eb)!important;padding:10px 11px!important;background:rgba(127,127,127,.09)!important}#content button.bm-cp-r:disabled{opacity:.5}'
+    +'.bm-cp-t{min-width:0;flex:1}.bm-cp-t i{font-style:normal;font-size:12px;opacity:.75}.bm-cp-t .sub{display:block;margin-top:3px;white-space:normal}.bm-cp-t em{font-style:normal;font-weight:700}.bm-cp-m{margin-top:8px;min-height:42px}.bm-cp-v{flex:none;font-weight:700}.bm-cp-k{display:flex;flex-wrap:wrap;gap:8px}.bm-cp-k button{min-height:42px}.bm-cp-go button{flex:none}'
+    +'.bm-cp-path{display:flex;align-items:center;gap:12px;margin:12px 0}.bm-cp-path>div{flex:1;min-width:0;display:grid;gap:2px}.bm-cp-path small{opacity:.75}.bm-cp-path b{font-size:17px}.bm-cp-path i{font-style:normal;font-size:20px;opacity:.6}.bm-cp-res{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.22)}.bm-cp-res>div{display:flex;justify-content:space-between;gap:14px}.bm-cp-res span{flex:none;opacity:.8}.bm-cp-res b{text-align:right}.bm-cp-oth{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin-top:8px}.bm-cp-oth>div{display:flex;justify-content:space-between;gap:10px}.bm-cp-oth span{text-align:right}#content .bm-cp-home{margin:12px 0}';
   document.head.appendChild(css);
 })();
 
