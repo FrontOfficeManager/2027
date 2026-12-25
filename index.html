@@ -34851,6 +34851,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(e.id==='bmRkCard'){hideTitle(e);n=e.querySelectorAll('.bm-rk-n').length;ask('rk','신인 계약금 협상','<em class="w">'+n+'명</em>',e);}
       else if(e.id==='bmNickCard'){hideTitle(e);ask('nk','선수 별명','<em class="w">'+esc(tx(e.querySelector('.bm-nk-n')))+'</em>',e);}
       else if(e.id==='bmIncCard'){n=[].map.call(e.querySelectorAll('.bm-inc-n'),tx);hideTitle(e);ask('ic','선수 사건','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
+      else if(e.classList.contains('bm-no-card')){n=[].map.call(e.querySelectorAll('.demand-row b'),tx);hideTitle(e);ask('no','신인 등번호','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
+      else if(e.classList.contains('bm-no-ev')){n=e.querySelectorAll('.demand-row').length;hideTitle(e);ask('ne','겹치는 등번호','<em class="w">'+n+'건</em>',e);}
+      else if(e.classList.contains('bm-pr-card')){hideTitle(e);ask('pr','시즌 결산 기자회견','<em class="w">열 수 있음</em>',e);}
       else if(e.id==='bmTRCard'){n=[].map.call(e.querySelectorAll('.bm-tr-n'),tx);hideTitle(e);ask('tr','트레이드 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(/역제안/.test(h)){n=e.querySelectorAll('button[onclick*=",true)"]').length||(/(\d+)건/.exec(h)||[])[1]||1;hideTitle(e);ask('dl','트레이드 역제안','<em class="w">'+n+'건</em>',e);}
       else if(/콜업 건의/.test(h)){var b=tx(e.querySelector('.demand-row b')).replace(/^2군 추천:\s*/,'');hideTitle(e);ask('up','감독의 콜업 건의','<em class="w">'+esc(b||'확인')+'</em>',e);}
@@ -36026,7 +36029,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var MAP={
     foreignRenew:function(){return h(/현재 외국인 선수/);},foreignSign:function(){return h(/외국인 선수 생성기/);},foreignSlots:function(){return h(/외국인 선수 슬롯/);},
     foreignInjuryReq:function(){return h(/기간 대체 용병 결정|부상 외국인/);},foreignReplaceReq:function(){return h(/교체 요청/);},foreignReturnReq:function(){return h(/복귀 외국인/);},
-    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},allstar:function(){return q('.bm-as-card');},optout:function(){return q('.bm-opt-card');},rookieNo:function(){return q('.bm-no-card');},noEv:function(){return q('.bm-no-ev');},mgrTalk:function(){return q('.bm-mgr-card');},press:function(){return q('.bm-pr-card');},
+    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},tryout:function(){return fold('tryout');},allstar:function(){return q('.bm-as-card');},optout:function(){return q('.bm-opt-card');},rookieNo:function(){var e=q('.bm-no-card');return e&&(e.closest('.bm-ro-fold')||e);},noEv:function(){var e=q('.bm-no-ev');return e&&(e.closest('.bm-ro-fold')||e);},mgrTalk:function(){return q('.bm-mgr-card');},press:function(){var e=q('.bm-pr-card');return e&&(e.closest('.bm-ro-fold')||e);},
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
@@ -37438,7 +37441,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     for(i=0;i<n;i++){a[0]+=num(g.line[0][i]);if(u)def=Math.max(def,a[0]-a[1]);a[1]+=num(g.line[1][i]);if(!u)def=Math.max(def,a[1]-a[0]);def=Math.max(def,a[1-u]-a[u]);}
     var last=g.ev[g.ev.length-1],walk=g.ev.find(function(e){return e.h===u&&has(e,'walk');}),gw=g.ev.filter(function(e){return e.h===u&&has(e,'gw');}).pop();
     if(walk&&'123H'.indexOf(walk.c)>=0)c.push({k:'walk',s:58+(walk.c==='H'?22:0)+(has(walk,'turn')?12:0),n:walk.b,i:walk.bi,t:(has(walk,'turn')?'역전 ':'')+(walk.c==='H'?'끝내기 홈런':'끝내기 안타')});
-    if(def>=4&&gw)c.push({k:'come',s:44+def*7,n:gw.b,i:gw.bi,t:def+'점 차 뒤집은 역전승'});
+    if(def>=4&&gw&&(def<=5||Math.random()<(def===6?.3:.06)))c.push({k:'come',s:44+Math.min(def,6)*6,n:gw.b,i:gw.bi,t:def+'점 차 뒤집은 역전승'});
     g.ev.forEach(function(e){if(e.h===u&&e.c==='H'&&e.e[u]-e.s[u]===4)c.push({k:'slam',s:62+(has(e,'turn')?12:0),n:e.b,i:e.bi,t:(has(e,'turn')?'역전 ':'')+'만루 홈런'});});
     if(n>=11&&gw)c.push({k:'ext',s:44+n,n:gw.b,i:gw.bi,t:n+'회 연장 승리'});
     if(gw&&has(gw,'turn')&&gw.i>=8&&!walk)c.push({k:'late',s:50+gw.i,n:gw.b,i:gw.bi,t:gw.i+'회 역전승'});
