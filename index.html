@@ -2369,6 +2369,7 @@ function openGuide(){
     ["3년 예산 예상","재정 창과 계약 창에서 앞으로 3시즌의 연봉 총액, 샐러리캡, 개막 뒤 남는 돈을 미리 봅니다. 지금 선수단이 같은 연봉으로 이어진다고 본 값이라, 여러 명과 크게 계약할수록 여유를 두는 편이 안전합니다."],
     ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
     ["월간 결산","한 달을 진행하면 성적, 순위와 경기 차, 팬심과 사기, 이달의 선수, 부진했던 선수, 2군에서 눈에 띈 선수, 부상과 복귀, 1군 변동을 한 창에 보여 줍니다. 비시즌에는 들어온 선수와 나간 선수, 예산과 샐러리캡 여유가 나옵니다. 덜 중요한 소식은 접혀 있습니다."],
+    ["시즌 명장면","끝내기, 큰 점수 차를 뒤집은 역전승, 만루 홈런, 에이스의 무실점 호투처럼 극적으로 이긴 경기를 시즌마다 다섯 경기까지 남깁니다. 월간 결산과 기록실에서 [다시 보기]를 누르면 주요 장면을 해설과 함께 볼 수 있습니다. 가을야구 명승부와 노히트노런 같은 대기록도 들어가고, 경기 장면은 최근 여섯 시즌까지 다시 볼 수 있습니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -12710,7 +12711,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       try{
         const ran=S?.monthDone||S?.lastReport!==prevRep||(S?.year+'-'+S?.month)!==prevYM;
         if(ran&&Number(simM)>=4&&Number(simM)<=9){
-          const kg=generateMonthlyKeyGame(simY,simM);
+          const kg=null;
           if(kg){
             const kgRow=`<div class="news-medium"><span class="tag severity-medium">명경기</span> ${simM}월 빅매치: ${kg.homeName} vs ${kg.awayName} (${kg.theme}) <button onclick="bmOpenKeyGameModal(1)">경기 중계 보기</button></div>`;
             S.lastReport=kgRow+(S.lastReport||'');
@@ -32613,6 +32614,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return best?{n:best.p.name,t:txt(best.p,best.o)}:null;
   }
   /* 한국시리즈 MVP: 시리즈 실제 기록 기준 */
+  window.bmPSMvp=mvp;
   window.bmPSKsMvp=function(team){
     try{
       var k=S.bmPSH&&S.bmPSH.kst,best=null;if(!k)return null;
@@ -32648,7 +32650,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function outsT(o){return o===0?'무사':o===1?'1사':'2사';}
   function seasonBit(e,k){
     var p=null;(S.teams||[]).some(function(t){return p=(t.players||[]).find(function(x){return num(x.id)===num(e.bi);});});
-    var s=p&&p.stats&&((p.stats.seasonByYear||{})[S.bmPSH.year]||p.stats.season);if(!s||num(s.ab)<150)return '';
+    var s=p&&p.stats&&((p.stats.seasonByYear||{})[one?one.y:S.bmPSH.year]||(one&&one.y!==num(S.year)?null:p.stats.season));if(!s||num(s.ab)<150)return '';
     var a=(num(s.h)/num(s.ab)).toFixed(3).replace(/^0/,'');
     var L=[];if(num(s.h)/num(s.ab)>=.29)L.push(' 올 시즌 타율 '+a+'의 타자입니다.');if(num(s.hr)>=15)L.push(' 정규시즌 홈런 '+num(s.hr)+'개를 친 타자입니다.');if(num(s.rbi)>=75)L.push(' 정규시즌 '+num(s.rbi)+'타점의 해결사입니다.');
     return L.length?pick(L,k):'';
@@ -32727,14 +32729,16 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
    +'#bmPSH .tm{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:600}#bmPSH .chip{width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;flex:none}'
    +'#bmPSH .cm{min-height:112px}#bmPSH .cm p{margin:0;padding:7px 0;border-top:1px solid #2c3b2c;color:#b4c0ae;font-size:14px}#bmPSH .cm p.n{color:#fff;font-size:15.5px}'
    +'#bmPSH .tg{display:inline-block;background:#FAC775;color:#412402;border-radius:4px;padding:1px 8px;font-size:12.5px;font-weight:600}'
-   +'#bmPSH table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#bmPSH td,#bmPSH th{padding:5px 2px;text-align:center;border-bottom:1px solid #2c3b2c;color:#f2f4ee;background:transparent;font-weight:400}#bmPSH td:first-child{text-align:left;white-space:nowrap;font-weight:600}'
+   +'#bmPSH table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}#bmPSH td,#bmPSH th{padding:5px 2px;text-align:center;border-bottom:1px solid #2c3b2c!important;color:#f2f4ee!important;background:transparent!important;font-weight:400}#bmPSH td:first-child{text-align:left;white-space:nowrap;font-weight:600}'
    +'#bmPSH .d{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #f2f4ee;margin-left:3px}#bmPSH .d.o{background:#f2f4ee}'
    +'#bmPSH h2{margin:0;font-size:22px;color:#fff}#bmPSH .x{border:0;background:transparent;color:#b4c0ae;padding:0 4px}';
   function style(){if(document.getElementById('bmPSHcss'))return;var s=document.createElement('style');s.id='bmPSHcss';s.textContent=css;document.head.appendChild(s);}
   var ov=null,Q=[],qi=0,ei=0,playing=true,sp=1,skip=false,tok=0,onlyMode='all';
   function $(i){return ov&&ov.querySelector('[data-k="'+i+'"]');}
   function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;}
-  function close(){tok++;if(ov)ov.remove();ov=null;try{S.bmPSH.seen=1;window.bmSaveMain&&window.bmSaveMain();}catch(e){}}
+  var one=null;
+  window.bmPSHOne=function(o){one=o;onlyMode='all';Q=[{s:{n:o.t,a:o.g.h,b:o.g.w,g:[o.g]},si:0,g:o.g,gi:0}];qi=0;playing=true;game();};
+  function close(){tok++;if(ov)ov.remove();ov=null;if(one){one=null;return;}try{S.bmPSH.seen=1;window.bmSaveMain&&window.bmSaveMain();}catch(e){}}
   window.bmPSHClose=close;
   function shell(h){style();if(!ov){ov=document.createElement('div');ov.id='bmPSH';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','가을야구 하이라이트');document.body.appendChild(ov);}ov.innerHTML='<div class="w">'+h+'</div>';ov.scrollTop=0;}
   function on(k,f){var b=$(k);if(b)b.onclick=f;}
@@ -32742,7 +32746,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 
   window.bmPSHOpen=function(){
     var H=S&&S.bmPSH;if(!H||!H.ser||!H.ser.length){if(typeof toast==='function')toast('볼 수 있는 가을야구 하이라이트가 없습니다','t-warn');return;}
-    tok++;var sd=(S.postseason&&num(S.postseason.year)===num(H.year)&&S.postseason.seed)||[];
+    one=null;tok++;var sd=(S.postseason&&num(S.postseason.year)===num(H.year)&&S.postseason.seed)||[];
     var mine=H.ser.some(function(s){return num(s.a)===num(S.user)||num(s.b)===num(S.user);});
     shell('<div class="row"><span class="mut">'+H.year+' 시즌</span><button class="x" data-k="x">닫기</button></div><h2>가을야구 하이라이트</h2>'
       +'<div class="mut">선취점, 3점 차 이내의 득점, 위기 탈출, 역전과 결승타만 골라 보여드립니다. 언제든 건너뛸 수 있습니다.</div>'
@@ -32775,7 +32779,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     +'<g fill="#fff"><rect x="237" y="195" width="9" height="9" transform="rotate(45 241.5 199.5)"/><rect x="175.5" y="133" width="9" height="9" transform="rotate(45 180 137.5)"/><rect x="114" y="195" width="9" height="9" transform="rotate(45 118.5 199.5)"/><path d="M175 257h10v5l-5 5l-5 -5z"/></g>'
     +'<g data-k="f"></g><g data-k="r"></g><line data-k="bat" x1="172" y1="258" x2="160" y2="248" stroke="#FAC775" stroke-width="3" stroke-linecap="round"/><ellipse data-k="sh0" cx="180" cy="204" rx="3" ry="1.5" fill="#173404"/><circle data-k="ball" cx="180" cy="204" r="4" fill="#fff" stroke="#A32D2D"/>'
     +'<g data-k="big" opacity="0"><rect x="86" y="86" width="188" height="48" rx="4" fill="#0f1a10"/><text data-k="bt" x="180" y="117" text-anchor="middle" style="font-size:21px;font-weight:600;fill:#FAC775"></text></g></svg>';}
-  function ctrl(){return '<div class="g2"><button data-k="pl">'+(playing?'일시정지':'재생')+'</button><button data-k="sp">속도 '+sp+'배</button><button data-k="nx">다음 장면</button><button data-k="sg">이 경기 건너뛰기</button><button data-k="ss">시리즈 건너뛰기</button><button data-k="sa2">전부 건너뛰기</button></div>';}
+  function ctrl(){return '<div class="g2"><button data-k="pl">'+(playing?'일시정지':'재생')+'</button><button data-k="sp">속도 '+sp+'배</button><button data-k="nx">다음 장면</button>'+(one?'<button data-k="sg">결과 보기</button></div><button data-k="sa2">닫기</button>':'<button data-k="sg">이 경기 건너뛰기</button><button data-k="ss">시리즈 건너뛰기</button><button data-k="sa2">전부 건너뛰기</button></div>');}
   function bind(){
     on('pl',function(){playing=!playing;this.textContent=playing?'일시정지':'재생';});
     on('sp',function(){sp=sp===1?2:sp===2?4:1;this.textContent='속도 '+sp+'배';});
@@ -32785,7 +32789,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function skipSeries(){var s=Q[qi].si;tok++;while(qi<Q.length&&Q[qi].si===s)qi++;playing=true;if(qi<Q.length)game();else final();}
   function game(){
     tok++;skip=false;var x=Q[qi],g=x.g,d=function(n){var h='';for(var i=0;i<2;i++)h+='<span class="d'+(i<n?' o':'')+'"></span>';return h;};
-    shell('<div class="row"><span class="mut">'+esc(x.s.n)+' '+(x.gi+1)+'차전 · '+esc(tallyT(x,x.gi))+'</span><span data-k="in" style="font-weight:600;white-space:nowrap">경기 시작</span></div>'
+    shell('<div class="row"><span class="mut">'+(one?esc(one.t):esc(x.s.n)+' '+(x.gi+1)+'차전 · '+esc(tallyT(x,x.gi)))+'</span><span data-k="in" style="font-weight:600;white-space:nowrap">경기 시작</span></div>'
       +'<div class="row"><span class="tm">'+chip(g.w)+esc(nick(g.w))+'</span><span class="row" style="gap:12px"><span class="sc" data-k="sa">0</span><span class="mut">:</span><span class="sc" data-k="sh">0</span></span><span class="tm">'+esc(nick(g.h))+chip(g.h)+'</span></div>'
       +field()+'<div class="row"><span data-k="tg"></span><span class="mut" data-k="ot">아웃'+d(0)+'</span></div><div class="cm" data-k="cm"></div><div style="flex:1"></div>'+ctrl());
     bind();['ball','bat','big','bt','f','r'].forEach(function(k){V[k]=$(k);});V.sh=$('sh0');
@@ -32793,7 +32797,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     V.dots=d;run(tok,x);
   }
   async function run(my,x){
-    var g=x.g;say(nick(g.w)+' 선발 '+g.sp[0]+', '+nick(g.h)+' 선발 '+g.sp[1]+'. '+x.s.n+' '+(x.gi+1)+'차전을 시작합니다.',1);
+    var g=x.g;say(nick(g.w)+' 선발 '+g.sp[0]+', '+nick(g.h)+' 선발 '+g.sp[1]+'. '+(one?one.h+', 그 경기를 다시 봅니다.':x.s.n+' '+(x.gi+1)+'차전을 시작합니다.'),1);
     await anim(2200);
     for(ei=0;ei<g.ev.length;ei++){skip=false;await scene(g.ev[ei],g,ei);if(my!==tok)return;}
     skip=false;await anim(500);if(my===tok)card();
@@ -32838,14 +32842,16 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function card(){
     tok++;skip=false;var x=Q[qi],g=x.g,w=g.s[1]>g.s[0]?1:0,gw=g.ev.filter(function(e){return e.q.indexOf('gw')>=0;})[0],lastG=x.gi===x.s.g.length-1,t=tally(x,x.gi+1);
     var next=Q[qi+1];
-    shell('<div class="row"><span class="mut">'+esc(x.s.n)+' '+(x.gi+1)+'차전 결과</span><button class="x" data-k="x">닫기</button></div><h2>'+esc(j(nick(w?g.h:g.w),'이','가'))+' '+Math.max(g.s[0],g.s[1])+' 대 '+Math.min(g.s[0],g.s[1])+(bat2(Math.min(g.s[0],g.s[1]))?'으로':'로')+' 이겼습니다</h2>'
+    shell('<div class="row"><span class="mut">'+(one?esc(one.t):esc(x.s.n)+' '+(x.gi+1)+'차전 결과')+'</span><button class="x" data-k="x">닫기</button></div><h2>'+esc(j(nick(w?g.h:g.w),'이','가'))+' '+Math.max(g.s[0],g.s[1])+' 대 '+Math.min(g.s[0],g.s[1])+(bat2(Math.min(g.s[0],g.s[1]))?'으로':'로')+' 이겼습니다</h2>'
       +lineT(g)+(gw?'<div class="row"><span class="mut">결승타</span><span>'+esc(gw.b)+' · '+gw.i+'회'+(gw.h?'말':'초')+'</span></div>':'')+(g.mv?'<div class="row"><span class="mut">경기 MVP</span><span style="text-align:right">'+esc(g.mv.n)+' · '+esc(g.mv.t)+'</span></div>':'')
-      +'<div class="row"><span class="mut">시리즈</span><span>'+esc(tallyT(x,x.gi+1))+'</span></div>'
-      +(lastG?'<div style="padding:12px 0;font-size:17px;font-weight:600;color:#FAC775">'+esc(j(nick(t[0]>t[1]?x.s.a:x.s.b),'이','가'))+(x.si===S.bmPSH.ser.length-1?' 한국시리즈 우승을 차지했습니다!':' 다음 라운드에 진출합니다.')+'</div>':'')
-      +'<div style="flex:1"></div><button class="p" data-k="n">'+(next?(next.si===x.si?'다음 경기 보기':esc(next.s.n)+' 보기'):'마치기')+'</button><div class="g2"><button data-k="re">이 경기 다시 보기</button>'+(next?'<button data-k="ss">'+(next.si===x.si?'시리즈 건너뛰기':'전부 건너뛰기')+'</button>':'<button data-k="ss">처음 화면으로</button>')+'</div>');
+      +(one?'':'<div class="row"><span class="mut">시리즈</span><span>'+esc(tallyT(x,x.gi+1))+'</span></div>')
+      +(lastG&&!one?'<div style="padding:12px 0;font-size:17px;font-weight:600;color:#FAC775">'+esc(j(nick(t[0]>t[1]?x.s.a:x.s.b),'이','가'))+(x.si===S.bmPSH.ser.length-1?' 한국시리즈 우승을 차지했습니다!':' 다음 라운드에 진출합니다.')+'</div>':'')
+      +(one?'<div>'+g.ev.map(function(e){return '<div class="row" style="padding:8px 0;border-top:1px solid #2c3b2c;align-items:baseline"><span class="mut" style="flex:none;width:48px">'+e.i+'회'+(e.h?'말':'초')+'</span><span style="flex:1">'+esc(e.b)+' <span class="mut">'+esc(tag(e))+'</span></span><span>'+e.e[0]+':'+e.e[1]+'</span></div>';}).join('')+'</div>':'')
+      +'<div style="flex:1"></div><button class="p" data-k="n">'+(next?(next.si===x.si?'다음 경기 보기':esc(next.s.n)+' 보기'):'마치기')+'</button><div class="g2"><button data-k="re">이 경기 다시 보기</button>'+(next?'<button data-k="ss">'+(next.si===x.si?'시리즈 건너뛰기':'전부 건너뛰기')+'</button>':one?'<button data-k="ss">닫기</button>':'<button data-k="ss">처음 화면으로</button>')+'</div>');
+    if(one){var nb=$('n');if(nb)nb.remove();}
     on('x',close);on('re',function(){playing=true;game();});
     on('n',function(){qi++;playing=true;if(qi<Q.length)game();else final();});
-    on('ss',function(){if(!next)return window.bmPSHOpen();if(next.si===x.si)skipSeries();else close();});
+    on('ss',function(){if(one)return close();if(!next)return window.bmPSHOpen();if(next.si===x.si)skipSeries();else close();});
   }
   function bat2(n){var d=n%10;return d===0||d===3||d===6;}   /* 영·삼·육 + 으로 */
   function final(){
@@ -37339,7 +37345,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       }
     });
     var il=L.filter(function(p){return num(p.injury)>0;}).length;
-    return sec('2군에서 눈에 띈 선수',farm?row(who(farm.p)+' <small>'+farm.p.age+'세</small>',farm.t):'')+sec('부진했던 선수',cold?row(who(cold.p),cold.t):'')
+    if(window.bmSceneMake)window.bmSceneMake(a.y,a.m);
+    return sec('이달의 명장면',window.bmSceneRow?window.bmSceneRow(a.y,a.m):'')+sec('2군에서 눈에 띈 선수',farm?row(who(farm.p)+' <small>'+farm.p.age+'세</small>',farm.t):'')+sec('부진했던 선수',cold?row(who(cold.p),cold.t):'')
       +sec('부상 · 복귀',hu.sort(function(x,y){return num(y.injury)-num(x.injury);}).slice(0,4).map(function(p){var i=p.bmInj||{};return row(who(p),(i.op||i.n||i.name||'부상')+(num(p.injury)?' · 약 '+(num(p.injury)>=45?Math.round(num(p.injury)/30)+'개월':num(p.injury)+'일'):''));}).join('')+(bk.length?row('복귀',names(bk)):'')+(il?'<div class="bm-ms-n">지금 부상자 '+il+'명</div>':''))
       +sec('1군 변동',(up.length?row('콜업',names(up)):'')+(dn.length?row('말소',names(dn)):''));
   }
@@ -37382,6 +37389,125 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.__bm177={fill:fill,gap:gap};
   var css=document.createElement('style');
   css.textContent='.bm-u-star .bm-u-ovr{display:inline-flex!important;align-items:center;justify-content:center;margin:0!important;line-height:1}.bm-ms-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--u-line);font-size:14px;line-height:1.5}.bm-ms-r:last-child{border-bottom:0}.bm-ms-r>span{min-width:0;flex:1 0 auto;max-width:100%}.bm-ms-r em{font-style:normal;text-align:right;font-size:13.5px}.bm-ms-r small{font-size:12.5px;opacity:.75;font-weight:400}.bm-ms-b .bm-ms-r>span:only-child{flex:1 1 auto}.bm-ms-n{font-size:12.5px;opacity:.75;padding-top:4px}.bm-ms-g{font-weight:700}.bm-ms-lo{margin-top:8px}.bm-ms-lo summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;font-size:14px;list-style:none}.bm-ms-lo summary::-webkit-details-marker{display:none}.bm-ms-lo summary i{font-style:normal;transition:transform .15s}.bm-ms-lo[open] summary i{transform:rotate(90deg)}@media(min-width:851px){.bm-ms .bm-u-mr-kpis,.bm-u-mr>.bm-u-mr-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 178: 시즌 명장면 — 달마다 가장 극적인 우리 경기를 남기고 다시 본다 (가을야구 중계 화면 재사용) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec178)return;window.__bmSec178=1;
+  var KEEP=5,REPLAY=6,TRY=30;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function st(){if(!S.bmSC||!Array.isArray(S.bmSC.L))S.bmSC={L:[],k:'',q:0};return S.bmSC;}
+  function team(id){return (S.teams||[]).find(function(t){return num(t.id)===num(id);});}
+  function me(){return team(S.user);}
+  function nick(id){var t=team(id);return t?String(t.name).split(' ').pop():'';}
+  function has(e,k){return e.q.indexOf(k)>=0;}
+  /* 이 달 기록 (없으면 그 달에 뛰지 않은 선수) */
+  function monthly(p,base){var a=p&&p.stats&&p.stats.monthly||[];return a.length>num(base&&base[p.id])||!base?a[a.length-1]:null;}
+  /* 우리가 이긴 경기에서 가장 큰 장면을 고른다. u: 우리 쪽 (0 원정, 1 홈) */
+  function classify(g,u){
+    var us=u?g.hs:g.as,op=u?g.as:g.hs;if(us<=op)return null;
+    var c=[],n=g.line[0].length,a=[0,0],def=0,i;
+    for(i=0;i<n;i++){a[0]+=num(g.line[0][i]);if(u)def=Math.max(def,a[0]-a[1]);a[1]+=num(g.line[1][i]);if(!u)def=Math.max(def,a[1]-a[0]);def=Math.max(def,a[1-u]-a[u]);}
+    var last=g.ev[g.ev.length-1],walk=g.ev.find(function(e){return e.h===u&&has(e,'walk');}),gw=g.ev.filter(function(e){return e.h===u&&has(e,'gw');}).pop();
+    if(walk&&'123H'.indexOf(walk.c)>=0)c.push({k:'walk',s:58+(walk.c==='H'?22:0)+(has(walk,'turn')?12:0),n:walk.b,i:walk.bi,t:(has(walk,'turn')?'역전 ':'')+(walk.c==='H'?'끝내기 홈런':'끝내기 안타')});
+    if(def>=4&&gw)c.push({k:'come',s:44+def*7,n:gw.b,i:gw.bi,t:def+'점 차 뒤집은 역전승'});
+    g.ev.forEach(function(e){if(e.h===u&&e.c==='H'&&e.e[u]-e.s[u]===4)c.push({k:'slam',s:62+(has(e,'turn')?12:0),n:e.b,i:e.bi,t:(has(e,'turn')?'역전 ':'')+'만루 홈런'});});
+    if(n>=11&&gw)c.push({k:'ext',s:44+n,n:gw.b,i:gw.bi,t:n+'회 연장 승리'});
+    if(gw&&has(gw,'turn')&&gw.i>=8&&!walk)c.push({k:'late',s:50+gw.i,n:gw.b,i:gw.bi,t:gw.i+'회 역전승'});
+    var ids={};(me().players||[]).forEach(function(p){ids[p.id]=1;});
+    Object.keys(g.st).forEach(function(k){
+      if(!ids[k])return;var o=g.st[k];
+      if(o.hr>=2&&o.rbi>=4)c.push({k:'multi',s:40+o.hr*6+o.rbi*2,n:o.p.name,i:o.p.id,t:o.hr+'홈런 '+o.rbi+'타점'});
+      if(o.out>=21&&o.er===0)c.push({k:'ace',s:42+(o.out-21)*4+o.k,n:o.p.name,i:o.p.id,t:Math.floor(o.out/3)+'이닝 무실점'});
+    });
+    return c.sort(function(x,y){return y.s-x.s;})[0]||null;
+  }
+  /* 월간 기록과 어긋나는 경기는 쓰지 않는다 */
+  function fits(g,c){
+    var ok=true;
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      var o=g.st[p.id];if(!o||!ok)return;var m=(p.stats&&p.stats.monthly||[]);m=m[m.length-1]||{};
+      if(o.hr>num(m.hr)||num(p.id)===num(c.i)&&(o.rbi>num(m.rbi)||o.h>num(m.h)||o.out>num(m.outs)||(o.out>0&&o.k>num(m.k))))ok=false;
+    });});return ok;
+  }
+  function pack(g,h,w){return {h:h,w:w,s:[g.as,g.hs],l:g.line,ev:g.ev,sp:g.sp,mv:window.bmPSMvp?window.bmPSMvp(g,team(g.hw?h:w)):null};}
+  function day(m){return m===3?ri(28,31):ri(m===4?1:2,m===4||m===6||m===9?30:31);}
+  function prune(y){
+    var z=st(),L=z.L.filter(function(e){return e.y===y;});
+    if(L.length>KEEP){L.sort(function(a,b){return b.s-a.s;}).slice(KEEP).forEach(function(e){z.L.splice(z.L.indexOf(e),1);});}
+    z.L.forEach(function(e){if(e.g&&e.y<=num(S.year)-REPLAY)delete e.g;});
+    if(z.L.length>100)z.L.splice(0,z.L.length-100);
+  }
+  function make(y,m){
+    var z=st(),key=y+'-'+m,t=me();if(z.k===key||!t||m<3||m>9||!window.bmPSPlay)return;
+    var L=t.monthly||[],last=L[L.length-1];if(!last||num(last.month)!==m||num(last.wins)<1)return;z.k=key;
+    var had={};z.L.forEach(function(e){if(e.y===y)had[e.k]=(had[e.k]||0)+1;});
+    var O=S.teams.filter(function(x){return x!==t;}),best=null;
+    for(var i=0;i<TRY;i++){
+      var o=O[ri(0,O.length-1)],home=Math.random()<.5,g=window.bmPSPlay(home?t:o,home?o:t,.5,[ri(0,4),ri(0,4)]),c=classify(g,home?1:0);
+      if(!c)continue;c.v=c.s+ri(0,12)-num(had[c.k])*24;
+      if((!best||c.v>best.c.v)&&c.v>=56&&fits(g,c))best={c:c,g:g,o:o,home:home};
+    }
+    if(best){var b=best;z.q++;z.L.push({id:z.q,y:y,m:m,d:day(m),k:b.c.k,s:b.c.s,n:b.c.n,i:num(b.c.i),t:b.c.t,vs:num(b.o.id),g:pack(b.g,num(b.home?t.id:b.o.id),num(b.home?b.o.id:t.id))});}
+    /* 노히트노런 같은 대기록도 그해 명장면으로 남긴다 */
+    ((S.bmFeat&&S.bmFeat.L)||[]).forEach(function(e){
+      if(e.y!==y||e.m!==m||e.i==null||num(e.t)!==num(t.id))return;
+      z.q++;z.L.push({id:z.q,y:y,m:m,d:e.d,k:'feat',s:160,n:e.n,i:num(e.i),t:{nh:'노히트노런',pg:'퍼펙트게임',cy:'사이클링 히트',h4:'한 경기 4홈런'}[e.k]||'대기록',vs:num(e.vs),r:e.r||''});
+    });
+    prune(y);
+  }
+  function autumn(y){
+    var z=st(),H=S.bmPSH,t=me();if(!H||num(H.year)!==y||z.a===y||!t)return;z.a=y;var best=null;
+    (H.ser||[]).forEach(function(s,si){(s.g||[]).forEach(function(g,gi){
+      var u=num(g.h)===num(t.id)?1:num(g.w)===num(t.id)?0:-1;if(u<0||g.s[u]<=g.s[1-u])return;
+      var c=classify({hs:g.s[1],as:g.s[0],line:g.l,ev:g.ev,st:{}},u),win=si===H.ser.length-1&&gi===s.g.length-1&&S.postseason&&num(S.postseason.championId)===num(t.id);
+      var gw=g.ev.filter(function(e){return e.h===u&&has(e,'gw');}).pop();
+      if(win)c={k:'champ',s:300,n:g.mv?g.mv.n:gw?gw.b:'',i:0,t:'한국시리즈 우승 확정'};
+      if(!c)return;if(!win)c.s+=30;if(!best||c.s>best.c.s)best={c:c,g:g,s:s,gi:gi,u:u};
+    });});
+    if(best){z.q++;z.L.push({id:z.q,y:y,m:10,k:best.c.k,s:best.c.s,n:best.c.n,i:num(best.c.i),t:best.c.t,vs:num(best.u?best.g.w:best.g.h),w:best.s.n+' '+(best.gi+1)+'차전',g:JSON.parse(JSON.stringify(best.g))});prune(y);}
+  }
+  function when(e){return (e.w||e.m+'월 '+e.d+'일')+' · '+nick(e.vs)+'전';}
+  function score(e){if(!e.g)return e.r||'';var u=num(e.g.h)===num(e.vs)?0:1;return e.g.s[u]+':'+e.g.s[1-u];}
+  function row(e){
+    return '<div class="bm-sc"><div><b>'+esc(e.n)+'</b> <span>'+esc(e.t)+'</span><div class="sub">'+esc(when(e))+(score(e)?' '+score(e)+' 승':'')+'</div></div>'+(e.g?'<button type="button" onclick="bmSceneOpen('+e.id+')">다시 보기</button>':'')+'</div>';
+  }
+  window.bmSceneMake=function(y,m){try{make(num(y),num(m));}catch(e){console.error('SEC178',e);}};
+  window.bmSceneRow=function(y,m){return st().L.filter(function(e){return e.y===num(y)&&e.m===num(m);}).map(row).join('');};
+  window.bmSceneOpen=function(id){var e=st().L.find(function(x){return x.id===num(id);});if(!e||!e.g||!window.bmPSHOne)return;window.bmPSHOne({t:e.y+'년 '+when(e),h:e.n+' '+e.t,y:e.y,g:e.g});};
+  /* ---------- 기록실 ---------- */
+  var open;
+  function coaching(){try{return localStorage.getItem('bm2027_coach_done_v1')!=='1';}catch(e){return false;}}
+  function rec(){
+    var c=document.getElementById('content');if(!c||c.querySelector('#bmSceneCard'))return;
+    var L=st().L.slice().sort(function(a,b){return b.y-a.y||a.m-b.m||num(a.d)-num(b.d);}),Y=[],d=document.createElement('details');
+    L.forEach(function(e){if(Y.indexOf(e.y)<0)Y.push(e.y);});
+    d.className='bm-ro-fold';d.id='bmSceneCard';d.dataset.k='scene';d.open=open===undefined?coaching():open;
+    d.innerHTML='<summary><b>시즌 명장면</b><span>'+(L.length?'<em>'+L.length+'</em>경기 · 최근 '+Y[0]+'년':'아직 없음')+'</span><i aria-hidden="true">›</i></summary><div class="card">'
+      +(L.length?Y.map(function(y,i){var h=L.filter(function(e){return e.y===y;}).map(row).join('');return i<3?'<h3 class="bm-sc-y">'+y+'년</h3>'+h:'<details class="bm-sc-o"><summary>'+y+'년</summary>'+h+'</details>';}).join(''):'<div class="sub">끝내기, 큰 점수 차 역전승, 만루 홈런처럼 극적으로 이긴 경기가 나오면 시즌마다 다섯 경기까지 남습니다.</div>')+'</div>';
+    d.addEventListener('toggle',function(ev){if(ev.target===d&&!coaching())open=d.open;});
+    var g=c.querySelector('.bm-ro-group[data-g="rec"]')||c.querySelector('.bm-ro-group');
+    if(g)g.insertBefore(d,g.firstChild);else{var b=document.createElement('div');b.className='card bm-ro-group';b.appendChild(d);c.appendChild(b);}
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('advanceMonth','SEC178/scene',function(prev){return function(){
+      var y=S?num(S.year):0,m=S?num(S.month):0,d0=S&&S.monthDone,n=me()&&(me().monthly||[]).length,r=prev.apply(this,arguments);
+      if(!d0&&m>=3&&m<=9)Promise.resolve().then(function(){if(!S||!me()||(me().monthly||[]).length===n)return;window.bmSceneMake(y,m);try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}});
+      return r;
+    };});
+    window.bmHook('nextMonth','SEC178/autumn',function(prev){return function(){var m=S?num(S.month):0,y=S?num(S.year):0;if(m===10)try{autumn(y);}catch(e){console.error('SEC178',e);}return prev.apply(this,arguments);};});
+    window.bmHook('render','SEC178/rec',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='records')try{rec();}catch(e){console.error('SEC178',e);}return r;};});
+    try{(0,eval)('advanceMonth=window.advanceMonth;nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
+  window.__bm178={make:make,autumn:autumn,classify:classify,st:st};
+  var css=document.createElement('style');
+  css.textContent='.bm-sc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}.bm-sc:last-child{border-bottom:0}.bm-sc>div{min-width:0}.bm-sc>button{flex:none;min-height:40px;white-space:nowrap}.bm-sc-y{margin:14px 0 2px!important}.bm-sc-y:first-child{margin-top:0!important}.bm-sc-o>summary{cursor:pointer;min-height:42px;display:flex;align-items:center}';
   document.head.appendChild(css);
 })();
 
