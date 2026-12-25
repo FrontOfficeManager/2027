@@ -672,7 +672,7 @@ function home(){let t=T(),rank=window.bmStandingsSort(S.teams).findIndex(x=>x.id
   return head("GENERAL MANAGER OFFICE","단장실",`${t.name} · ${S.year}년 ${next} · ${phaseName()}`,`<button class="primary" onclick="render('operations')">월간 운영하기 →</button>`)+
 `<div class="grid stats"><div class="card"><div class="muted">${inSeason?'리그 순위':'지난 시즌 순위'}</div><div class="metric">${inSeason?(rank?rank+'위':'-'):(lastRank?lastRank+'위':'-')}</div></div><div class="card"><div class="muted">${recLabel}</div><div class="metric">${recW}-${recL}-${recD}</div></div><div class="card"><div class="muted">선수단</div><div class="metric">${t.players.length}<small>명</small></div></div><div class="card"><div class="muted">사용 가능 비용</div><div class="metric">${money(t.budget)}</div></div><div class="card"><div class="muted">남은 샐러리캡</div><div class="metric">${money(capRoom(t))} </div></div></div>
 <div class="grid two"><div class="card"><div class="split"><h3>이번 달 단장 업무</h3><span class="tag ${S.monthDone?'good':'warn'}">${S.monthDone?'결산 완료':'결정 필요'}</span></div>${tasks().map(x=>`<div style="padding:8px 0;border-bottom:1px solid #293952;font-size:13px">${x}</div>`).join("")}<div class="actions" style="margin-top:14px"><button class="primary" onclick="render('operations')">업무 확인</button><button onclick="render('trade')">트레이드</button><button onclick="render('fa')">FA 시장</button></div></div><div class="card"><h3>최근 구단 소식</h3><div class="log">${(S.news||[]).filter(x=>{const txt=String(x?.text||'');if((/방출|웨이버/.test(txt))&&!txt.includes(t.name)&&!/플레이어 방출/.test(txt))return false;return true;}).slice(-8).reverse().map(x=>`<div class="news-${x.level||'low'}"><span class="tag severity-${x.level||'low'}">${severityLabel(x.level||'low')}</span> ${x.text}</div>`).join("")||S.logs.slice(0,8).map(x=>`<div>${x}</div>`).join("")}</div></div></div>${renderManagerNeeds()}
-<div class="section">${S.month>=11?S.year+"-"+(S.year+1):(S.year-1)+"-"+S.year} 시즌 운영 달력</div><div class="card"><div class="monthbar">${Array.from({length:12},(_,i)=>`<span class="month ${S.month===i+1?'active':''}" style="cursor:default;pointer-events:none;user-select:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:700">${i+1}월</span>`).join("")}</div><div class="notice">비시즌(11~2월)은 계약·트레이드·외국인 선수·신인 계약에 집중합니다. 정규시즌은 3월 개막하며, 3월 12경기와 4~9월 월 22경기씩 진행합니다.</div></div>`}
+<div class="section">${S.month>=11?S.year+"-"+(S.year+1):(S.year-1)+"-"+S.year} 시즌 운영 달력</div><div class="card"><div class="monthbar">${Array.from({length:12},(_,i)=>`<span class="month ${S.month===i+1?'active':''}" style="cursor:default;pointer-events:none;user-select:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:700">${i+1}월</span>`).join("")}</div><div class="notice">비시즌(11~2월)은 계약·트레이드·외국인 선수·신인 계약에 집중합니다. 정규시즌은 3월 개막하며, 3월 12경기와 4~9월 월 22경기 안팎으로 진행합니다. 비로 밀린 경기는 9월에 치릅니다.</div></div>`}
 function monthName(m){return m+"월"}function phaseName(){return S.month===11||S.month===12||S.month<=2?"스토브리그":S.month===3?"정규시즌 개막":S.month===10?"포스트시즌·결산":"정규시즌"}
 function managerMonthTasks(month=(S?S.month:11),year=(S?S.year:2026)){const m=month;const plan={11:["선수별 계약·연봉 및 보류 현황 검토","전력 분석팀 추천 명단 검토 및 보호 선수 지정","방출·은퇴 대상 최종 승인","구단 예산과 샐러리캡 잔여액 점검","감독·코치진의 다음 시즌 보강 요청 확인"],12:["원소속 FA 재계약 협상 우선 진행","외부 FA 영입 대상 및 계약 조건 결정","보상선수 보호 명단 작성 및 보상 방식 선택","타 구단 전력 변화와 트레이드 가치 검토","외국인 선수 재계약·교체 결정 (12월 시한)"],1:["원소속 FA 재계약 잔여 협상 마무리","외국인 선수 및 아시아쿼터 신규 영입","연봉 계약 대상과 예산 배분 확정","프랜차이즈 예외 선수 자격 확인 및 지정","감독·코치진의 포지션 요구를 반영한 선수단 보강"],2:["선수단 연봉 협상 및 계약 확정","프랜차이즈 예외 선수 최종 지정","스프링캠프 장소 선택 및 비용 승인","시즌 선수단 구성과 등록 계획 확정","시즌 운영 예산 및 샐러리캡 최종 점검"],3:["개막 전 선수단 구성·계약 상태 최종 확인","필요한 잔여 FA·외국인 영입 여부 결정","시즌 중 보강 예산과 트레이드 전략 설정"],4:["시즌 초반 팀 성적과 전력 대비 성과 분석","감독·코치진의 보강 요청 및 포지션 수요 확인","선수 연봉 대비 성과와 계약 위험 검토"],5:["포지션별 선수층과 대체 자원 평가","부상·부진으로 생긴 전력 공백의 영입 필요성 판단","트레이드 시장 및 방출 선수 시장 탐색"],6:["전반기 구단 운영 중간 평가","감독·코치진의 후반기 보강 요청 확인","트레이드 후보·FA 예정 선수 및 예산 재검토"],7:["후반기 전력 보강 최종 결정","트레이드 협상 및 외국인 선수 교체 여부 결정","다음 시즌 FA·계약 만료 대상자 사전 분석"],8:["포스트시즌 진출 가능성에 따른 구단 투자 방향 결정","다음 시즌 재계약·방출 후보 1차 분류","차년도 예산 및 샐러리캡 부담 전망"],9:["다음 시즌 선수단 구성 초안 작성","재계약·방출·은퇴 검토 대상 확정","FA·외국인 영입 계획 및 차년도 예산 수립"],10:["시즌 및 포스트시즌 성과 결산","감독·코치진 평가 및 차년도 운영 방향 결정","재계약·방출·FA·외국인 선수단 개편안 작성"]};return plan[m]||[]}
 function severityForNews(text){const x=String(text||"");if(/장기 부상|시즌 아웃|계약 실패|영입 실패|샐러리캡 초과|예산 부족|연패|순위 급락|은퇴|방출|보상 선수|FA 계약|핵심 선수/.test(x))return "high";if(/부상|성적|순위|계약|영입|트레이드|재계약|보강|요구|캠프|예산|샐러리캡/.test(x))return "medium";return "low"}
@@ -2370,6 +2370,7 @@ function openGuide(){
     ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
     ["월간 결산","한 달을 진행하면 성적, 순위와 경기 차, 팬심과 사기, 이달의 선수, 부진했던 선수, 2군에서 눈에 띈 선수, 부상과 복귀, 1군 변동을 한 창에 보여 줍니다. 비시즌에는 들어온 선수와 나간 선수, 예산과 샐러리캡 여유가 나옵니다. 덜 중요한 소식은 접혀 있습니다."],
     ["시즌 명장면","끝내기, 큰 점수 차를 뒤집은 역전승, 만루 홈런, 에이스의 무실점 호투처럼 극적으로 이긴 경기를 시즌마다 다섯 경기까지 남깁니다. 월간 결산과 기록실에서 [다시 보기]를 누르면 주요 장면을 해설과 함께 볼 수 있습니다. 가을야구 명승부와 노히트노런 같은 대기록도 들어가고, 경기 장면은 최근 여섯 시즌까지 다시 볼 수 있습니다."],
+    ["우천 취소 · 잔여 경기","4~8월에는 비로 경기가 취소되고, 밀린 경기는 9월에 몰아서 치릅니다. 장마철인 7월에 가장 많이 취소되고, 돔구장인 고척 홈 경기는 취소되지 않습니다. 9월 일정이 빡빡할수록 다섯 번째 이후 선발과 중간 계투가 두꺼운 팀이 유리하고, 얇은 팀은 승률이 떨어집니다. 8월부터 단장실에 우리 팀의 남은 경기와 선발층 상태가 나옵니다. 팀당 144경기는 그대로입니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -3643,7 +3644,7 @@ const oNM=window.nextMonth;bmHook('nextMonth','SEC04/1',function(_prev){return f
 const G={
 home:['이번 달 단장 업무를 확인하고, 처리가 끝나면 [월간 운영]에서 월간 시뮬레이션을 실행합니다.','상단 달력은 한 번에 한 달씩만 이동할 수 있고, 시뮬레이션을 실행한 뒤에야 다음 달로 갈 수 있습니다.'],
 roster:['선수 행을 클릭하면 상세 정보가 열립니다. [방출 검토]로 방출한 선수는 방출 선수 시장에 즉시 등록됩니다.','1군 엔트리는 기본 29명 등록·28명 출장이며, 9월 1일부터 확대 엔트리(34명 등록·32명 출장)가 적용됩니다. 출장 명단에서 빠진 선수는 코칭스태프가 매월 순환 재선정합니다.','11~12월 오프시즌에 방출·은퇴 대상 검토와 타 구단 선수단 정리를 진행합니다. 정리로 풀린 선수도 방출 선수 시장에 나옵니다.','외국인은 일반 3명(투수 최대 2·타자 최대 2) + 아시아쿼터 1명 슬롯으로 관리합니다.'],
-league:['정규시즌은 3월에 개막합니다. 3월은 12경기, 4~9월은 월 22경기씩 진행되어 팀당 정규시즌 144경기가 순위에 반영됩니다. 10월은 포스트시즌입니다.','한국시리즈에서 우승하면 다음 시즌 모든 구단의 견제를 받아 정규시즌과 포스트시즌이 더 어려워집니다. 연속 우승이 길어질수록 견제도 커지고, 우승을 놓치면 풀립니다. 높은 난이도일수록 우승팀 견제가 강합니다.'],
+league:['정규시즌은 3월에 개막합니다. 3월은 12경기, 4~9월은 월 22경기 안팎으로 진행되어 팀당 정규시즌 144경기가 순위에 반영됩니다. 비로 밀린 경기는 9월에 치릅니다. 10월은 포스트시즌입니다.','한국시리즈에서 우승하면 다음 시즌 모든 구단의 견제를 받아 정규시즌과 포스트시즌이 더 어려워집니다. 연속 우승이 길어질수록 견제도 커지고, 우승을 놓치면 풀립니다. 높은 난이도일수록 우승팀 견제가 강합니다.'],
 operations:['월간 시뮬레이션은 한 번 실행하면 그 달 결과가 확정됩니다. 실행 전에 트레이드·FA·계약을 먼저 처리하세요.','[이번 달 추천 행동]의 빨간 <b style="color:#ff4d4d">필수</b> 항목을 모두 마쳐야 월간 시뮬레이션이 실행됩니다. 초록 <b style="color:#35d07f">권장</b> 항목은 선택이지만, “이번 달에 끝내지 않으면 다음 달 필수” 표시가 있는 항목(전력 분석팀 선수단 정리, 원소속 FA 재계약, 1월 연봉 계약·외국인 영입)을 미루면 다음 달 필수가 됩니다. 필수: 외국인 재계약 여부 결정(12월 시한 · 11월은 권장, 결정 대기 선수가 있을 때), 스프링캠프 선택(2월). 3월의 외국인 일반 3명+아시아쿼터 1명과 샐러리캡 점검은 권장 항목이며, 예산 한계로 채울 수 없을 때는 구단주 승인으로 외국인 슬롯을 면제받을 수 있습니다.','정규시즌(4~10월)에는 팀 성적이, 비시즌(11~3월)에는 계약·영입 업무가 중심입니다.'],
 trade:['각 타 구단은 매월 선수 5~7명만 트레이드 블록에 올립니다. 대상은 달마다 바뀌고, 리그 상위권 OVR 선수는 나오지 않습니다.','순서: ① 방식(1:1~2:2) 선택 → ② 특징·포지션으로 [선수 검색] → ③ 양쪽 선수를 클릭해 선택 → [트레이드 제안].','선수를 더블클릭(또는 [정보] 버튼)하면 선수 정보가 열립니다. 받을 선수는 한 구단에서만 고를 수 있습니다.','외국인·아시아쿼터·신인·보호 선수는 거래 불가이며, 이적한 선수는 2군으로 등록됩니다.'],
 fa:['FA 시장은 비시즌이 시작되는 11월에 한 번 열립니다. 계약이 끝난 선수 중 고졸 8시즌·대졸 7시즌 이상 등록한 선수만 FA 자격을 얻고, 나머지는 구단이 자동 재계약합니다. 시즌 시작(3월) 이후에도 3월 말까지는 계약이 체결된 선수만 빠지고 명단이 유지되며, 3월 말 시장이 폐쇄되면 미계약 선수는 정리됩니다. 다음 비시즌(11월)에 새 명단으로 다시 열립니다.','원소속 재계약 대상이 가장 먼저 표시됩니다. FA는 입찰이 아니라 선수별 개별 협상입니다. 선수마다 계약금·연봉·기간·옵션을 제시하면 수락 또는 역제안이 오고, 합의되면 바로 계약됩니다.','선수를 더블클릭하면 선수 정보가 열립니다.'],
@@ -6077,7 +6078,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     return avg(hit,9)*0.5+avg(sp,5)*0.3+avg(rp,6)*0.2;
   };
   window.simTeamMonth=function(t){
-    const players=t.players||[],pitchers=players.filter(isPitcher),hitters=players.filter(p=>!isPitcher(p)),games=S.month===3?12:22;
+    const players=t.players||[],pitchers=players.filter(isPitcher),hitters=players.filter(p=>!isPitcher(p)),games=window.bmRainGames?window.bmRainGames(t):(S.month===3?12:22);
     if(t.bmSeasonTierYear!==S.year){
       t.bmSeasonTierYear=S.year;
       /* 구단 성향 보정은 분위기 정도만(±0.012). 성적은 선수단 핵심 전력이 결정한다. */
@@ -6115,7 +6116,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       },0)/Math.max(1,_arr.length);
     }catch(e){}
     /* 실제 KBO처럼 90승대는 전력이 압도적인 시즌에만 나오도록 승률 편차를 압축 */
-    const expPct=clamp(0.5+((power-basePower)*0.04*(svStand.spread||1)+(t.bmSeasonTierMod||0)+teamForm+(tMorale-70)*0.0022+(Number(payAdj.mod)||0)-lgOff+(window.bmCampForm?window.bmCampForm(t):0)+((Number(t.id)===Number(S.user))?(Number(S.bmDifficultyWinAdj)||0):0))*0.80,0.30,Math.min(0.665,Number(payAdj.ceil)||0.665));
+    const expPct=clamp(0.5+((power-basePower)*0.04*(svStand.spread||1)+(t.bmSeasonTierMod||0)+teamForm+(tMorale-70)*0.0022+(Number(payAdj.mod)||0)-lgOff+(window.bmCampForm?window.bmCampForm(t):0)+(window.bmRainAdj?window.bmRainAdj(t):0)+((Number(t.id)===Number(S.user))?(Number(S.bmDifficultyWinAdj)||0):0))*0.80,0.30,Math.min(0.665,Number(payAdj.ceil)||0.665));
     const runBase=4.65+(((svStand.hrMult||1)-1)*0.55)+((svStand.avgDelta||0)*10);
     const wins=clamp(Math.round(games*expPct+rand(-2,2)),2,games-2),losses=games-wins;
     t.w=(n(t.w)+wins);t.l=(n(t.l)+losses);t.rf=(n(t.rf)+Math.max(15,Math.round(games*runBase+(wins-losses)*1.45+rand(-6,6))));t.ra=(n(t.ra)+Math.max(15,Math.round(games*runBase-(wins-losses)*1.45+rand(-6,6))));t.monthly=t.monthly||[];t.monthly.push({month:S.month,wins,losses,games});
@@ -18928,6 +18929,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     if(window.bmNoCard)html+=window.bmNoCard();
     if(window.bmMgrCard)html+=window.bmMgrCard();
     if(window.bmPressCard)html+=window.bmPressCard();
+    if(window.bmRainCard)html+=window.bmRainCard();
     const ib=S.inboundTradeOffer;
     if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR ${ib.aiGiveOvr}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR ${ib.userGiveOvr}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
     return html;
@@ -37348,7 +37350,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(window.bmSceneMake)window.bmSceneMake(a.y,a.m);
     return sec('이달의 명장면',window.bmSceneRow?window.bmSceneRow(a.y,a.m):'')+sec('2군에서 눈에 띈 선수',farm?row(who(farm.p)+' <small>'+farm.p.age+'세</small>',farm.t):'')+sec('부진했던 선수',cold?row(who(cold.p),cold.t):'')
       +sec('부상 · 복귀',hu.sort(function(x,y){return num(y.injury)-num(x.injury);}).slice(0,4).map(function(p){var i=p.bmInj||{};return row(who(p),(i.op||i.n||i.name||'부상')+(num(p.injury)?' · 약 '+(num(p.injury)>=45?Math.round(num(p.injury)/30)+'개월':num(p.injury)+'일'):''));}).join('')+(bk.length?row('복귀',names(bk)):'')+(il?'<div class="bm-ms-n">지금 부상자 '+il+'명</div>':''))
-      +sec('1군 변동',(up.length?row('콜업',names(up)):'')+(dn.length?row('말소',names(dn)):''));
+      +sec('우천 취소',window.bmRainRow?window.bmRainRow(a.y,a.m):'')+sec('1군 변동',(up.length?row('콜업',names(up)):'')+(dn.length?row('말소',names(dn)):''));
   }
   function winter(t){
     var o=S.bmMS,h='';if(!o||Number(o.u)!==Number(t.id))return '';var now={};(t.players||[]).forEach(function(p){now[p.id]=1;});
@@ -37509,6 +37511,77 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var css=document.createElement('style');
   css.textContent='.bm-sc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}.bm-sc:last-child{border-bottom:0}.bm-sc>div{min-width:0}.bm-sc>button{flex:none;min-height:40px;white-space:nowrap}.bm-sc-y{margin:14px 0 2px!important}.bm-sc-y:first-child{margin-top:0!important}.bm-sc-o>summary{cursor:pointer;min-height:42px;display:flex;align-items:center}';
   document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 179: 우천 취소 · 잔여 경기 — 4~8월에 비로 밀린 경기를 9월에 몰아 치른다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec179)return;window.__bmSec179=1;
+  var AVG={4:2,5:2,6:5,7:7,8:5},MAXM=4,MAXY=7,DOME='고척 히어로즈';
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function nick(id){var t=(S.teams||[]).find(function(x){return num(x.id)===num(id);});return t?String(t.name).split(' ').pop():'';}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|불펜/.test(String(p&&p.pos||''));}
+  function st(){var Y=num(S.year);if(!S.bmRain||S.bmRain.y!==Y)S.bmRain={y:Y,w:.6+Math.random()*.75,L:[],m:{},s:0};return S.bmRain;}
+  function pend(id){return typeof S!=='undefined'&&S&&S.bmRain&&S.bmRain.y===num(S.year)?S.bmRain.L.filter(function(g){return g[2]===num(id)||g[3]===num(id);}).length:0;}
+  /* 한 달의 취소 경기를 두 팀씩 짝지어 정한다 (돔구장 홈 경기는 취소되지 않는다) */
+  function plan(m){
+    var z=st();if(z.m[m])return;z.m[m]=1;if(!AVG[m])return;
+    var n=Math.max(0,Math.round(AVG[m]*z.w+(Math.random()-.5)*3)),c={},T=S.teams,tr=0;
+    while(n>0&&tr++<200){
+      var h=T[ri(0,T.length-1)],a=T[ri(0,T.length-1)],H=num(h.id),A=num(a.id);
+      if(h===a||h.name===DOME||num(c[H])>=MAXM||num(c[A])>=MAXM||pend(H)>=MAXY||pend(A)>=MAXY)continue;
+      z.L.push([m,ri(1,30),H,A]);c[H]=num(c[H])+1;c[A]=num(c[A])+1;n--;
+    }
+  }
+  function off(id,m){return S.bmRain.L.filter(function(g){return g[0]===m&&(g[2]===num(id)||g[3]===num(id));}).length;}
+  window.bmRainGames=function(t){
+    var m=num(S.month),b=m===3?12:22;if(m<4||m>9)return b;
+    try{plan(m);return m===9?b+pend(t.id):b-off(t.id,m);}catch(e){return b;}
+  };
+  /* 선발층: 다섯 번째부터 일곱 번째 선발과 계투진 뒤쪽이 얼마나 받쳐 주는지 */
+  function depth(t){
+    var P=(t.players||[]).filter(function(p){return isPit(p)&&!p.onIL&&!(num(p.injury)>20);}),f=function(a,i,k){a=a.map(function(p){return num(p.overall);}).sort(function(x,y){return y-x;}).slice(i,k);while(a.length<k-i)a.push(50);return a.reduce(function(x,y){return x+y;},0)/(k-i);};
+    return f(P.filter(function(p){return p.pos==='선발';}),4,7)*.65+f(P.filter(function(p){return p.pos!=='선발';}),5,9)*.35;
+  }
+  function edge(t){var A=S.teams.map(depth),avg=A.reduce(function(x,y){return x+y;},0)/A.length;return depth(t)-avg;}
+  window.bmRainAdj=function(t){
+    if(num(S.month)!==9)return 0;var n=pend(t.id);if(!n)return 0;
+    return Math.max(-.07,Math.min(.05,edge(t)*.010))*n/MAXY;
+  };
+  function grade(){var e=edge(me());return e>=2?['넉넉함','good']:e>=-2?['보통','']:['얇음','bad'];}
+  function rival(){var c={};S.bmRain.L.forEach(function(g){var o=g[2]===num(S.user)?g[3]:g[3]===num(S.user)?g[2]:null;if(o!=null)c[o]=num(c[o])+1;});return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).map(function(k){return nick(k)+(c[k]>1?' '+c[k]:'');}).join(', ');}
+  /* 월간 결산 한 줄 */
+  window.bmRainRow=function(y,m){
+    if(!S.bmRain||S.bmRain.y!==num(y))return '';var n=pend(S.user);
+    if(num(m)===9)return n?'<div class="bm-ms-r"><span>밀린 경기</span><em>'+n+'경기 모두 소화</em></div>':'';
+    var k=off(S.user,num(m));return k?'<div class="bm-ms-r"><span>'+k+'경기 취소</span><em>9월에 치를 경기 '+(22+n)+'경기</em></div>':'';
+  };
+  /* 단장실: 9월을 앞둔 8월과 9월에만 */
+  window.bmRainCard=function(){
+    try{
+      var m=num(S.month);if(m!==8&&m!==9||!me()||S.monthDone&&m===9)return '';var n=pend(S.user);if(n<3)return '';var g=grade();
+      return '<div class="card bm-rain" style="margin-bottom:13px"><div class="split"><h3>'+(m===9?'이번 달':'9월')+' 잔여 경기 일정</h3><span class="tag '+g[1]+'">선발층 '+g[0]+'</span></div><div>비로 밀린 '+n+'경기까지 9월에 '+(22+n)+'경기'+(m===8?' 이상을':'를')+' 치릅니다. 상대: '+esc(rival())+'</div><div class="sub" style="margin-top:6px">'+(g[1]==='bad'?'다섯 번째 선발 뒤가 약해 승률이 떨어질 수 있습니다. 선발 자원이나 중간 계투를 보강하면 줄어듭니다.':g[1]==='good'?'뒤를 받칠 투수가 많아 밀린 경기가 오히려 유리합니다.':'다른 구단과 비슷한 수준으로 버틸 수 있습니다.')+'</div></div>';
+    }catch(e){return '';}
+  };
+  /* 리그·시즌 창 */
+  function league(){
+    var c=document.getElementById('content');if(!c||c.querySelector('.bm-rain-l')||!S.bmRain||S.bmRain.y!==num(S.year)||!S.bmRain.L.length||num(S.month)<4||num(S.month)>9)return;
+    var A=S.teams.slice().sort(function(a,b){return pend(b.id)-pend(a.id);}),d=document.createElement('details');d.className='bm-ro-fold bm-rain-l';
+    d.innerHTML='<summary><b>우천 취소 · 잔여 경기</b><span>우리 <em>'+pend(S.user)+'</em>경기</span><i aria-hidden="true">›</i></summary><div class="card"><div class="sub" style="margin-bottom:6px">4~8월에 비로 밀린 경기는 9월에 모두 치릅니다. 돔구장인 고척 홈 경기는 취소되지 않습니다.</div>'
+      +A.map(function(t){var n=pend(t.id);return '<div class="split" style="padding:7px 0;border-bottom:1px solid rgba(127,127,127,.18)"><span>'+(t===me()?'<b>'+esc(t.name)+'</b>':esc(t.name))+'</span><span>'+n+'경기 · 9월 '+(22+n)+'경기</span></div>';}).join('')+'</div>';
+    var b=document.createElement('div');b.className='card bm-ro-group';b.appendChild(d);
+    var tb=c.querySelector('table'),w=tb&&tb.closest('.card');if(w&&w.parentNode)w.parentNode.insertBefore(b,w.nextSibling);else c.appendChild(b);
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC179/rain',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='league')try{league();}catch(e){console.error('SEC179',e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  window.__bm179={plan:plan,pend:pend,depth:depth,edge:edge,grade:grade};
 })();
 
 </script>
