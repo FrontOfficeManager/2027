@@ -875,7 +875,7 @@ return notes}
 function randomMonthlyEvent(t){const events=[
  {text:"홈 경기 흥행 호조로 수익이 발생했습니다.",budget:8,morale:2},
  {text:"팬 이벤트 비용이 발생했지만 팬 만족도가 올랐습니다.",budget:-3,morale:3},
- {text:"구단 스폰서 계약이 추가되었습니다.",budget:12,morale:0},
+ {text:"지역 기업 협찬 행사로 수익이 발생했습니다.",budget:5,morale:0},
  {text:"선수단 분위기가 침체되어 사기가 소폭 하락했습니다.",budget:0,morale:-3},
  {text:"지역 유소년 야구 지원 행사로 구단 평판이 올랐습니다.",budget:-2,morale:2}
 ];
@@ -2374,6 +2374,7 @@ function openGuide(){
     ["역대 베스트 라인업","구단 역사관에서 포지션마다 가장 뛰어난 단일 시즌을 보낸 선수를 한 명씩 보여 줍니다. 시즌이 끝날 때마다 승리 기여도(WAR)로 다시 뽑고, 중간 계투와 마무리 투수는 홀드와 세이브도 함께 봅니다. 팀을 떠나거나 은퇴한 선수의 기록도 그대로 남으며, 다른 구단의 라인업도 볼 수 있습니다."],
     ["선수 사건 대응","아주 드물게 우리 선수가 사건에 휘말려 리그 징계를 받습니다. 단장은 감싸기, 구단 자체 징계, 내보내기, 리그 징계만 따르기 가운데 하나를 고릅니다. 감싸면 선수의 마음은 얻지만 팬심과 팀 분위기가 나빠지고, 자체 징계는 그 반대입니다. 내보내기는 무거운 사건이나 여러 번 반복된 사건에서만 나옵니다. 한 달 안에 정하지 않으면 리그 징계만 적용됩니다."],
     ["현금 트레이드","트레이드 창 맨 아래에서 선수를 돈으로 사고팝니다. 한 시즌에 두 번, 한 번에 30억까지이고 11월부터 7월까지 할 수 있습니다. 몸값은 실력, 나이, 잠재력, 남은 계약에 따라 정해지고, 단장의 성향과 우리와의 사이도 영향을 줍니다. 주전이나 유망주를 돈만 받고 보내면 팬심과 팀 사기가 크게 떨어집니다."],
+    ["메인 스폰서","12월부터 2월 사이에 재정 창에서 세 곳의 제안 가운데 하나를 고릅니다. 안정형은 정해진 금액, 성적형은 가을야구와 우승 보너스, 팬심형은 시즌 뒤 팬심에 따른 보너스가 있고, 3년 계약은 같은 금액을 세 시즌 받습니다. 최근 성적과 팬심이 좋을수록 금액이 커집니다. 기본 금액은 3월, 보너스는 11월에 들어오며, 정하지 않으면 최소 조건으로 자동 계약됩니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -3660,7 +3661,7 @@ draft:['신인 드래프트는 매년 9월 시즌 종료 시 진행됩니다. 1~
 finance:['경쟁균형세(샐러리캡)는 외국인·아시아쿼터·신인을 제외한 국내 선수 상위 40명의 연봉·계약금·옵션 합계로 산정하며, 외국인은 별도 한도로 관리합니다. 사용 가능 비용(예산)과 함께 관리하세요. 상한을 3년 연속 초과하면 다음 신인 드래프트 1라운드 지명권이 9단계 하락하고, 하한 미달 2연속부터는 구단주 운영지원 회수·운영 예비비 상한 삭감·다음 FA 시장 외부 영입 금지가 적용됩니다.'],
 contracts:['연봉 계약 창은 1~2월에만 열립니다.','[자동 계약]은 계약 마지막 해인 국내 선수 중 재계약할 가치가 있는 선수만 골라 능력·나이에 맞는 연봉(1년 단년 계약)으로 재계약합니다. 실행 전에 명단과 예상 지출을 확인할 수 있습니다.','등록 7시즌 이상 선수 중 연봉이 가장 높은 선수가 프랜차이즈 예외로 자동 지정되며, 보수의 50%만 캡에 반영됩니다.'],
 camp:['1차 캠프(1월 말~2월 중순)는 몸을 만드는 곳, 2차 캠프(2월 하순~3월 초)는 연습경기로 실전 감각을 올리는 곳입니다. 1~2월에 한 번에 정합니다.','1차에서는 체력, 기술, 수비·조직력 중 하나를 중점으로 고릅니다. 장소와 잘 맞으면(★) 효과가 1.5배입니다.','1차 장소는 먼저 잡은 구단이 있으면 고를 수 없습니다. 1월에 정하면 다른 구단보다 먼저 고릅니다. 2차 장소는 여러 구단이 함께 씁니다.','1차가 끝나면 감독이 일부 선수를 빼고 2군에서 새 얼굴을 부릅니다. 결과는 3월에 나옵니다.'],
-save:['저장은 이 브라우저(localStorage)에 기록되므로 같은 브라우저에서만 불러올 수 있습니다. 중요한 시점마다 저장하세요.'],facilities:['구단 시설은 연봉·샐러리캡과 무관하게 예산으로 투자하는 인프라입니다. 업그레이드 비용은 즉시 차감되고 효과는 영구 적용됩니다.','훈련장은 27세 이하 유망주의 월간 성장 확률을, 메디컬센터는 부상 발생·회복을, 야구장·팬시설은 월간 관중·중계·스폰서 수입을 개선합니다.','각 시설은 최고 3단계까지 올릴 수 있으며, 단계가 높을수록 비용이 커집니다.']};
+save:['저장은 이 브라우저(localStorage)에 기록되므로 같은 브라우저에서만 불러올 수 있습니다. 중요한 시점마다 저장하세요.'],facilities:['구단 시설은 연봉·샐러리캡과 무관하게 예산으로 투자하는 인프라입니다. 업그레이드 비용은 즉시 차감되고 효과는 영구 적용됩니다.','훈련장은 27세 이하 유망주의 월간 성장 확률을, 메디컬센터는 부상 발생·회복을, 야구장·팬시설은 월간 관중·중계 수입을 개선합니다.','각 시설은 최고 3단계까지 올릴 수 있으며, 단계가 높을수록 비용이 커집니다.']};
 const gOpen=(function(){try{return JSON.parse(localStorage.getItem('bm_guide_state')||'{}')||{};}catch(e){return {};}})();
 /* 사용자가 제목을 눌러 열고 닫은 경우만 기억한다(open 속성으로 그려질 때도 toggle 이벤트가 나기 때문) */
 document.addEventListener('click',e=>{const sm=e.target&&e.target.closest&&e.target.closest('details.bm-guide>summary');if(!sm)return;const d=sm.parentElement;setTimeout(()=>{gOpen[d.dataset.page]=d.open;try{localStorage.setItem('bm_guide_state',JSON.stringify(gOpen));}catch(_e){}},0);},true);
@@ -4665,7 +4666,7 @@ if(typeof oAdv==='function'){
       if(!wasDone&&(S.monthDone||S.month!==m0||S.year!==y0)){
         rev.forEach(x=>{x.t.budget=Math.round((x.t.budget+x.v)*10)/10;if(typeof window.bmEnforceBudgetCeiling==='function')window.bmEnforceBudgetCeiling(x.t,'월간 구단 수입');});
         const mine=rev.find(x=>Number(x.t.id)===Number(S.user));
-        if(mine)addlog(`${m0}월 구단 수입 +${money2(mine.v)} (입장·중계·스폰서 수입)`);
+        if(mine)addlog(`${m0}월 구단 수입 +${money2(mine.v)} (입장·중계 수입)`);
         window.bmSaveMain();
       }
     }catch(e){console.error('revenue',e);}
@@ -21576,7 +21577,7 @@ var KEYS=['training','medical','stadium'], MAX=3, COST=[0,4,9,16];
 var FACIL=[
   {key:'training',name:'훈련장',desc:'27세 이하 선수의 월간 성장 확률을 높입니다.',effect:function(l){return l?('성장 확률 +'+(l*3)+'%'):'효과 없음';}},
   {key:'medical',name:'메디컬센터',desc:'부상 발생 확률을 낮추고 회복 기간을 줄입니다.',effect:function(l){return l?('부상 발생 -'+(l*8)+'% · 회복 +'+(l*6)+'%'):'효과 없음';}},
-  {key:'stadium',name:'야구장·팬시설',desc:'관중·중계·스폰서 등 월간 수입을 늘립니다.',effect:function(l){return l?('월 수입 +'+(l*4)+'%'):'효과 없음';}}
+  {key:'stadium',name:'야구장·팬시설',desc:'관중·중계 등 월간 수입을 늘립니다.',effect:function(l){return l?('월 수입 +'+(l*4)+'%'):'효과 없음';}}
 ];
 function ensureTeam(t){
   if(!t)return null;
@@ -34648,7 +34649,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var over=num(t.capOverStreak),miss=num(t.floorMissStreak),skip=!!S.monthDone,tax={},path=[];
     for(var g=0;g<60&&rows.length<3;g++){
       if(!skip){
-        b=ceil(b+rev,y);if(m>=4&&m<=9)b+=gate*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=2;   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
+        b=ceil(b+rev,y);if(m>=4&&m<=9)b+=gate*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=1;   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
         if(m===11&&y>2026&&num(S.bmAnnualBudgetYear)!==y)b=Math.max(b,ceil(b+base*.33,y));
       }
       path.push([y*100+m,r1(b)]);skip=false;m++;if(m>12){m=1;y++;}
@@ -34665,6 +34666,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(m===3){
         var due=P.reduce(function(s,p){if(x.base===p&&inTerm(y))return s;if(num(p.bmSalaryPaidForYear)>=y)return s;if(y===2027&&(num(p.bmRealSquad)===1||num(p.bmReal2026Applied)===1))return s;var q=p.bmPendSal;return s+(q&&y>=num(q.y)?num(q.s):annual(p)*part(p,y));},0);
         if(inTerm(y)&&!(x.paid&&y===num(x.start)))due+=num(x.salary);
+        if(window.bmSponDue)b+=window.bmSponDue(y);
         b-=due;(S.bmMegaSchedule||[]).forEach(function(e){if(Number(e.teamId)===Number(t.id)&&num(e.year)===y)b+=num(e.amount);});(x.sched||[]).forEach(function(e){if(e.y===y)b-=e.v;});
         rows.push({y:y,pay:r1(pay(y)),cap:r1(capY(y)),lim:r1(bmSalaryCapForYear(y)),b:r1(b)});
       }
@@ -36016,7 +36018,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
-    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);},incident:function(){var e=q('#bmIncCard');return e&&(e.closest('.bm-ro-fold')||e);}
+    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);},sponsor:function(){return q('#bmSPCard');},incident:function(){var e=q('#bmIncCard');return e&&(e.closest('.bm-ro-fold')||e);}
   };
   var PAGE={
     fa:function(){return h(/FA 검색/);},trade:function(){return h(/트레이드 방식/);},finance:function(){return q('.stats');},contracts:function(){return h(/선수단 연봉 계약 대상/);},
@@ -37905,6 +37907,92 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.__bm182={price:price,market:market,bids:bids,mine:mine,left:left,st:st};
   var css=document.createElement('style');
   css.textContent='.bm-ct-o{border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:12px;padding:12px 14px;margin-top:10px}.bm-ct-o>button{width:100%;min-height:44px;margin-top:10px}.bm-ct-v{font-size:17px;font-weight:800;white-space:nowrap}.bm-ct-h>summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px;margin-top:8px}.bm-ct-h>summary::-webkit-details-marker{display:none}.bm-ct-h>summary i{font-style:normal}.bm-ct-h[open]>summary i{transform:rotate(90deg)}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 183: 메인 스폰서 — 겨울마다 세 곳 중 한 곳과 계약 (안정 · 성적 · 팬심 · 3년) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec183)return;window.__bmSec183=1;
+  var CO=['한들은행','누리온통신','도담식품','가온모빌리티','해솔생명','새봄음료','모아온카드','다솜건설','푸른항공','늘찬전자','바로배송','온새미화장품'];
+  var TY={fix:['안정형','성적과 상관없이 정해진 금액을 받습니다.'],win:['성적형','기본 금액은 적지만 가을야구와 우승에 보너스가 붙습니다.'],fan:['팬심형','시즌이 끝났을 때 팬심이 높으면 보너스를 받습니다.'],long:['3년 계약','세 시즌 동안 같은 금액을 받습니다. 그동안 스폰서를 바꿀 수 없습니다.']};
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function r1(v){return Math.round(v*10)/10;}
+  function half(v){return Math.round(v*2)/2;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(i){return document.getElementById(i);}
+  function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function st(){if(!S.bmSP||typeof S.bmSP!=='object'||num(S.bmSP.u)!==num(S.user))S.bmSP={u:num(S.user),c:null,o:null,L:[]};return S.bmSP;}
+  function bat(w){var c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;}
+  function win(){return /^(12|1|2)$/.test(String(num(S.month)));}
+  function ys(){return num(S.month)>=11?num(S.year)+1:num(S.year);}
+  function has(y){var c=st().c;return !!c&&c.y<=y&&y<c.y+c.n;}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l||'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function pay(v,w){var t=me();t.budget=r1(num(t.budget)+v);try{if(typeof window.bmEnforceBudgetCeiling==='function')window.bmEnforceBudgetCeiling(t,w);}catch(e){}}
+  /* 인기와 최근 성적이 좋을수록 큰 금액을 부른다 */
+  function mult(){var h=(S.career&&S.career.history||[]).slice(-1)[0],r=h?num(h.rank):6;return Math.max(.8,Math.min(1.3,1+(5.5-r)*.03+(num(S.fanMood||60)-60)*.006));}
+  function offers(){
+    var z=st(),y=ys();if(z.o&&z.o.y===y)return z.o.L;var m=mult(),last=z.c&&z.c.n1,N=CO.filter(function(n){return n!==last;}).sort(function(){return Math.random()-.5;}),r=function(v){return half(v*m*(.94+Math.random()*.12));};
+    var K=['fix','win',Math.random()<.5?'fan':'long'];
+    z.o={y:y,L:K.map(function(k,i){var o={k:k,nm:N[i],n:1};
+      if(k==='fix')o.b=r(14);if(k==='win'){o.b=r(7);o.p=r(7);o.c=r(9);}if(k==='fan'){o.b=r(8);o.f1=r(4);o.f2=r(9);}if(k==='long'){o.b=r(12.5);o.n=3;}return o;})};return z.o.L;
+  }
+  function terms(o){
+    var a=[(o.n>1?'매 시즌 ':'기본 ')+mon(o.b)];if(o.k==='win'){a.push('가을야구 진출 +'+mon(o.p));a.push('한국시리즈 우승 +'+mon(o.c));}if(o.k==='fan'){a.push('시즌 뒤 팬심 60 이상 +'+mon(o.f1));a.push('70 이상이면 +'+mon(o.f2));}return a;
+  }
+  function sign(o,auto){
+    var z=st();z.c={k:o.k,nm:o.nm,n1:o.nm,n:o.n,y:ys(),b:o.b,p:o.p,c:o.c,f1:o.f1,f2:o.f2};z.o=null;
+    news('[스폰서] '+me().name+', '+o.nm+(bat(o.nm)?'과 ':'와 ')+(auto?'최소 조건으로 계약했습니다. ':'메인 스폰서 계약. ')+TY[o.k][0]+' · '+terms(o)[0]);
+  }
+  window.bmSPSign=function(i){
+    var o=win()&&!has(ys())&&offers()[i];if(!o)return;
+    window.bmConfirmAction('메인 스폰서 계약','<b>'+esc(o.nm)+'</b> · '+TY[o.k][0]+'\n'+terms(o).join('\n')+(o.n>1?'\n'+(ys()+2)+'시즌까지 바꿀 수 없습니다.':''),function(){sign(o);try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}if(typeof window.render==='function')window.render('finance');},'계약하기');
+  };
+  function now(){   /* 시즌 중 조건 진행 상황 */
+    var c=st().c;if(!c)return '';if(c.k==='win'){var A=typeof window.bmStandingsSort==='function'?window.bmStandingsSort(S.teams):S.teams,i=A.indexOf(me())+1;return num(S.month)>=3&&num(S.month)<=9?'지금 '+i+'위로 가을야구 보너스 '+(i<=5?'권 안입니다.':'권 밖입니다.'):'';}
+    if(c.k==='fan'){var f=num(S.fanMood);return num(S.month)>=3&&num(S.month)<=10?'지금 팬심 '+Math.round(f)+' · '+(f>=70?'보너스 '+mon(c.f2):f>=60?'보너스 '+mon(c.f1):'보너스 없음'):'';}return '';
+  }
+  function card(){
+    var c=$('content'),s=c&&c.querySelector(':scope > .stats');if(!s||$('bmSPCard'))return;var z=st(),y=ys(),d=document.createElement('div');d.className='card bm-sp';d.id='bmSPCard';d.dataset.bmI='1';
+    if(win()&&!has(y))d.innerHTML='<div class="split"><h3>'+y+'시즌 메인 스폰서 고르기</h3><span class="tag warn">2월까지</span></div><div class="sub">기본 금액은 3월에, 보너스는 시즌이 끝난 11월에 들어옵니다. 정하지 않으면 최소 조건으로 자동 계약됩니다.</div>'
+      +offers().map(function(o,i){return '<div class="bm-sp-o"><div class="split"><b>'+esc(o.nm)+'</b><span class="tag">'+TY[o.k][0]+'</span></div><div class="sub">'+TY[o.k][1]+'</div><ul>'+terms(o).map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul><button type="button" onclick="bmSPSign('+i+')">이 스폰서와 계약</button></div>';}).join('');
+    else if(z.c&&z.c.y+z.c.n>y-(num(S.month)===11?1:0)){var q=z.c,p=now();d.innerHTML='<div class="split"><h3>메인 스폰서</h3><span class="tag">'+TY[q.k][0]+'</span></div><div><b>'+esc(q.nm)+'</b> <span class="sub">'+(q.n>1?q.y+'~'+(q.y+q.n-1):q.y)+'시즌</span></div><div class="sub" style="margin-top:4px">'+terms(q).join(' · ')+'</div>'+(p?'<div style="margin-top:6px">'+p+'</div>':'');}
+    else d.innerHTML='<h3>메인 스폰서</h3><div class="sub">12월부터 2월 사이에 세 곳의 제안 가운데 하나를 고릅니다.</div>';
+    if(z.L.length)d.insertAdjacentHTML('beforeend','<div class="sub" style="margin-top:8px">지난 수입: '+z.L.slice(-3).reverse().map(function(e){return e.y+'시즌 '+esc(e.nm)+' '+mon(e.v);}).join(' · ')+'</div>');
+    s.parentNode.insertBefore(d,s.nextSibling);
+  }
+  function got(y,v){var z=st(),c=z.c,e=z.L.find(function(x){return x.y===y;});if(e)e.v=r1(e.v+v);else z.L.push({y:y,nm:c.nm,v:r1(v)});if(z.L.length>12)z.L.shift();}
+  function opening(){   /* 3월: 기본 금액 */
+    var y=num(S.year),z=st();if(!has(y)){if(z.first!==1&&!z.o)return;var o=offers()[0];sign({k:'fix',nm:o.nm,n:1,b:half(o.b*.75)},1);z.c.y=y;}
+    var c=z.c;if(c.pd===y)return;c.pd=y;pay(c.b,'스폰서 기본 금액');got(y,c.b);if(typeof addlog==='function')addlog('[스폰서] '+c.nm+' 기본 금액 +'+mon(c.b));
+  }
+  function settle(y,rk,fm){   /* 시즌 뒤: 보너스 */
+    var z=st(),c=z.c;if(!c||!has(y)||c.bp===y||c.pd!==y)return;c.bp=y;var v=0,w=[];
+    if(c.k==='win'){if(rk<=5){v+=c.p;w.push('가을야구 진출');}var h=(S.postseasonHistory||{})[y];if(h&&num(h.championId)===num(S.user)&&h.championId!=null){v+=c.c;w.push('우승');}}
+    if(c.k==='fan'){if(fm>=70){v=c.f2;w.push('팬심 70 이상');}else if(fm>=60){v=c.f1;w.push('팬심 60 이상');}}
+    if(v){pay(v,'스폰서 보너스');got(y,v);news('[스폰서] '+c.nm+' 보너스 +'+mon(v)+' ('+w.join(', ')+')','medium');}
+    else if(c.k!=='fix'&&c.k!=='long')news('[스폰서] '+c.nm+' 보너스 조건을 채우지 못했습니다','low');
+  }
+  /* 3년 예산 예상에 넣는 몫. 아직 정하지 않은 시즌은 평균보다 조금 낮게 */
+  window.bmSponDue=function(y){try{var c=st().c;if(c&&has(y))return c.pd===y?0:c.b;return 11;}catch(e){return 0;}};
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC183/sponsor',function(prev){return function(){
+      var m=S?num(S.month):0,y=S?num(S.year):0,rk=9,fm=0;if(m===10)try{rk=(typeof window.bmStandingsSort==='function'?window.bmStandingsSort(S.teams):S.teams).indexOf(me())+1;fm=num(S.fanMood);}catch(e){}
+      if(S&&(m===12||m===1||m===2))st().first=1;
+      var r=prev.apply(this,arguments);
+      try{if(S&&num(S.month)!==m){if(m===10)settle(y,rk,fm);if(num(S.month)===3)opening();}}catch(e){console.error('SEC183',e);}return r;
+    };});
+    window.bmHook('render','SEC183/card',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='finance')try{card();}catch(e){console.error('SEC183',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){try{if(!S||!win())return null;var ok=has(ys());if(ok&&st().c.y!==ys())return null;return {id:'sponsor',level:'rec',label:ys()+'시즌 메인 스폰서 고르기',done:ok,go:'finance',detail:ok?st().c.nm+' · '+TY[st().c.k][0]:'2월까지 정하지 않으면 최소 조건으로 자동 계약됩니다.'};}catch(e){return null;}});
+  window.__bm183={offers:offers,st:st,has:has,terms:terms,mult:mult};
+  var css=document.createElement('style');
+  css.textContent='.bm-sp{margin-top:12px}.bm-sp-o{border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:12px;padding:12px 14px;margin-top:10px}.bm-sp-o ul{margin:8px 0 0;padding-left:18px;line-height:1.7}.bm-sp-o>button{width:100%;min-height:44px;margin-top:10px}';
   document.head.appendChild(css);
 })();
 
