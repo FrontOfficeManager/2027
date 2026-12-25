@@ -4011,8 +4011,8 @@ function bmActionsCardHTML(){
   const rows=items.map(it=>{
     const done=bmItemDone(it),isAuto=it.done!==null&&it.done!==undefined;
     const status=isAuto
-      ?`<span class="tag ${done?'good':'warn'}">${done?'완료':'미완료'}</span>${it.go?` <button onclick="bmGoPage('${it.go}')">바로가기</button>`:''}`
-      :`<label style="display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap"><input type="checkbox" style="width:auto" ${done?'checked':''} onchange="bmToggleAction('${it.id}',this.checked)"> 확인함</label>${it.go?` <button onclick="bmGoPage('${it.go}')">바로가기</button>`:''}`;
+      ?`<span class="tag ${done?'good':'warn'}">${done?'완료':'미완료'}</span>${it.go?` <button onclick="bmGoPage('${it.go}','${it.id}')">바로가기</button>`:''}`
+      :`<label style="display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap"><input type="checkbox" style="width:auto" ${done?'checked':''} onchange="bmToggleAction('${it.id}',this.checked)"> 확인함</label>${it.go?` <button onclick="bmGoPage('${it.go}','${it.id}')">바로가기</button>`:''}`;
     return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #293952;font-size:13px"><div style="display:flex;gap:8px;align-items:flex-start;flex:1">${it.level==='req'?REQ:REC}<div><div>${it.label}</div>${it.detail?`<div class="sub">${it.detail}</div>`:''}${it.carry&&!done&&it.level==='rec'?`<div class="sub" style="color:#e0b04a">이번 달에 끝내지 않으면 다음 달 필수 항목이 됩니다.</div>`:''}</div></div><div style="display:flex;gap:8px;align-items:center">${status}</div></div>`;
   }).join('');
   return `<div class="card" id="bmActionsCard"><div class="split"><h3>이번 달 추천 행동</h3>${summary}</div><div class="sub"><b style="color:#ff4d4d">필수</b> 항목을 모두 마쳐야 월간 시뮬레이션을 실행할 수 있습니다. <b style="color:#35d07f">권장</b> 항목은 선택입니다.</div>${auto}${rows}</div>`;
@@ -4044,7 +4044,7 @@ advanceMonth=function(){
     }
     document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>월간 시뮬레이션을 실행할 수 없습니다</h2>
       <div class="sub">아래 <b style="color:#ff4d4d">필수</b> 항목을 먼저 마쳐 주세요.</div>
-      ${miss.map(i=>`<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b style="color:#ff4d4d">필수</b> ${i.label}${i.detail?`<div class="sub">${i.detail}</div>`:''}</div>${i.go?`<button onclick="bmGoPage('${i.go}')">바로가기</button>`:''}</div>`).join('')}
+      ${miss.map(i=>`<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b style="color:#ff4d4d">필수</b> ${i.label}${i.detail?`<div class="sub">${i.detail}</div>`:''}</div>${i.go?`<button onclick="bmGoPage('${i.go}','${i.id}')">바로가기</button>`:''}</div>`).join('')}
       ${waive?(()=>{const hasCamp=waivable.some(i=>i.id==='camp'),hasForeign=waivable.some(i=>i.id==='foreignSlots'||i.id==='foreignSign');const reason=(hasCamp&&hasForeign)?'예산 하한 때문에 스프링캠프 비용 지출과 외국인 슬롯 충원을 모두 할 수 없는 상태입니다.':(hasCamp?'예산 하한 때문에 스프링캠프 비용을 지출할 수 없는 상태입니다.':'예산 하한 때문에 외국인 일반 3명·아시아쿼터 1명을 채울 수 없는 상태입니다.');return `<div class="notice" style="margin-top:12px">${reason} 이번 달에 한해 구단주 승인으로 면제합니다.</div><button class="primary" onclick="bmWaiveForeignReq('${waivable.map(i=>i.id).join(',')}')">이번 달 필수 항목 면제 승인</button>`;})():''}`;
     document.getElementById('modalback').style.display='flex';
     return;
@@ -23181,7 +23181,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
     var pill=S.monthDone?'<span class="bm-u-pill bm-u-pn">결산 완료</span>':(reqLeft?'<span class="bm-u-pill bm-u-pr">필수 '+reqLeft+'건 남음</span>':'<span class="bm-u-pill bm-u-pg">진행 가능</span>');
     var sub=reqLeft?('필수 업무 '+reqLeft+'건을 마쳐야 진행할 수 있어요'):(its.length?('필수 업무는 모두 끝났어요 · 남은 추천 업무 '+left+'건'):'이번 달 정해진 업무가 없어요');
     var SHOW=5;
-    var todoHtml=its.map(function(x,k){var pn=pageName(x.i.go);return '<div class="bm-u-todo'+(x.d?' done':'')+(x.req&&!x.d?' req':'')+(k>=SHOW?' bm-u-extra" style="display:none':'')+'" data-go="'+esc(x.i.go||'')+'"><span class="bm-u-chk">'+(x.d?'✓':'')+'</span><span>'+esc(x.i.label||'')+(x.req&&!x.d?'<span class="bm-u-reqb">필수</span>':'')+'</span>'+(pn?'<span class="bm-u-tg">'+esc(pn)+' ›</span>':'')+'</div>';}).join('')+(its.length>SHOW?'<div class="bm-u-todo bm-u-moretodo" style="color:var(--u-muted)"><span class="bm-u-chk" style="border-style:dashed"></span>그 외 '+(its.length-SHOW)+'건 더 보기</div>':'');
+    var todoHtml=its.map(function(x,k){var pn=pageName(x.i.go);return '<div class="bm-u-todo'+(x.d?' done':'')+(x.req&&!x.d?' req':'')+(k>=SHOW?' bm-u-extra" style="display:none':'')+'" data-tid="'+esc(x.i.id||'')+'" data-go="'+esc(x.i.go||'')+'"><span class="bm-u-chk">'+(x.d?'✓':'')+'</span><span>'+esc(x.i.label||'')+(x.req&&!x.d?'<span class="bm-u-reqb">필수</span>':'')+'</span>'+(pn?'<span class="bm-u-tg">'+esc(pn)+' ›</span>':'')+'</div>';}).join('')+(its.length>SHOW?'<div class="bm-u-todo bm-u-moretodo" style="color:var(--u-muted)"><span class="bm-u-chk" style="border-style:dashed"></span>그 외 '+(its.length-SHOW)+'건 더 보기</div>':'');
     var hero='<div class="bm-u-card bm-u-hero"><div class="bm-u-ch"><div><div class="bm-u-ct">이번 달 할 일</div><div class="bm-u-cs">'+esc(sub)+'</div></div>'+pill+'</div><div class="bm-u-prog"><i style="width:'+(its.length?Math.round(doneN/its.length*100):100)+'%"></i></div>'+todoHtml+
       '<div class="bm-u-herofoot"><button type="button" class="bm-u-go" data-act="go">'+esc(goLabel())+'</button>'+tenureBtns.map(function(b,k){return '<button type="button" data-act="tb'+k+'">'+esc((b.textContent||'').replace(/보기$/,'').trim())+'</button>';}).join('')+'</div></div>';
     var m=Number(S.month),evs=[];for(var k2=1;k2<=4;k2++){var mm=((m-1+k2)%12)+1;var e=EVENTS[mm];if(e)evs.push('<div class="bm-u-ev"><div class="bm-u-evd"><b>'+mm+'</b><span>월</span></div><div><div class="bm-u-evt">'+esc(e[0])+'</div><div class="bm-u-evs">'+esc(e[1])+'</div></div></div>');}
@@ -23227,7 +23227,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
     c.addEventListener('click',function(ev){
       if(!c.querySelector('.bm-u-hero'))return;
       var tenureBtns=window.__bmUTenureBtns||[];
-      var td=ev.target.closest('.bm-u-todo');if(td&&c.contains(td)){if(td.classList.contains('bm-u-moretodo')){[].slice.call(c.querySelectorAll('.bm-u-extra')).forEach(function(x){x.style.display='';});td.remove();return;}var g=td.dataset.go;if(g)render(g);return;}
+      var td=ev.target.closest('.bm-u-todo');if(td&&c.contains(td)){if(td.classList.contains('bm-u-moretodo')){[].slice.call(c.querySelectorAll('.bm-u-extra')).forEach(function(x){x.style.display='';});td.remove();return;}var g=td.dataset.go;if(g)window.bmGoPage(g,td.dataset.tid);return;}
       var lk=ev.target.closest('[data-go]');if(lk&&lk.classList.contains('bm-u-link')){render(lk.dataset.go);return;}
       var pl=ev.target.closest('.bm-u-pl');if(pl){try{profile(isNaN(Number(pl.dataset.pid))?pl.dataset.pid:Number(pl.dataset.pid));}catch(e){}return;}
       var a=ev.target.closest('[data-act]');if(a&&a.closest('.bm-u-hero')){var act=a.dataset.act;if(act==='go')render('operations');else{var bi=Number(act.slice(2));if(tenureBtns[bi])tenureBtns[bi].click();}}
@@ -35935,6 +35935,72 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.__bm165={W:W,sync:sync,tick:tick,gain:gain,st:st};
   var css=document.createElement('style');
   css.textContent='.bm-pk-job{margin-top:12px;padding:12px;border:1px solid rgba(127,127,127,.28);border-radius:12px}.bm-pk-list{margin-top:10px}.bm-pk-list>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:700}.bm-pk-list>summary::after{content:"›";font-size:20px;transform:rotate(90deg);opacity:.7}.bm-pk-list[open]>summary::after{transform:rotate(-90deg)}.bm-pk-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(127,127,127,.2)}.bm-pk-row>div{min-width:0;flex:1}.bm-pk-row>button,.bm-pk-row>.tag{flex:none}.bm-pk-row .sub+.sub{margin-top:3px}.bm-pk-no{font-weight:700}.bm-pk-kv{margin-top:12px;display:grid;gap:8px}.bm-pk-kv>div{display:flex;justify-content:space-between;gap:14px}.bm-pk-kv span{flex:none;opacity:.8}.bm-pk-kv b{text-align:right}.bm-pk-fc{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding:10px 12px;border:1px solid rgba(127,127,127,.28);border-radius:10px}.bm-pk-fc>b{flex-basis:100%}.bm-pk-fc em{font-style:normal;font-weight:700}.bm-pk-fc em.bad{color:#d64545}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 166: 할 일에서 이동하면 해당 칸을 잠깐 강조 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec166)return;window.__bmSec166=1;
+  var MS=3400,no=0;
+  function C(){return document.getElementById('content');}
+  function all(s){return [].slice.call(C().querySelectorAll(s));}
+  function vis(e){return !!e&&e.getClientRects().length>0;}
+  function h(re){   /* 제목으로 찾기: 접힌 칸 안에 있으면 접힌 칸을 돌려준다 */
+    var x=all('h2,h3').find(function(e){return re.test(e.textContent)&&!e.closest('.head');});if(!x)return null;
+    return x.closest('.card')||x.parentNode;
+  }
+  function fold(k){return C().querySelector('.bm-ro-fold[data-k="'+k+'"]');}
+  function q(s){return C().querySelector(s);}
+  var MAP={
+    foreignRenew:function(){return h(/현재 외국인 선수/);},foreignSign:function(){return h(/외국인 선수 생성기/);},foreignSlots:function(){return h(/외국인 선수 슬롯/);},
+    foreignInjuryReq:function(){return h(/기간 대체 용병 결정|부상 외국인/);},foreignReplaceReq:function(){return h(/교체 요청/);},foreignReturnReq:function(){return h(/복귀 외국인/);},
+    release:function(){return fold('trim')||h(/선수단 정리/);},secondDraft:function(){return h(/2차 드래프트/)||[].slice.call(C().children).find(function(e){return !e.classList.contains('head')&&/2차 드래프트/.test(e.textContent)&&e.textContent.length<600;});},captain:function(){return fold('cap');},
+    salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
+    faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q(':scope > .grid.two')||q('.grid.two');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
+    devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
+    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);}
+  };
+  var PAGE={
+    fa:function(){return h(/FA 검색/);},trade:function(){return h(/트레이드 방식/);},finance:function(){return q('.stats');},contracts:function(){return h(/선수단 연봉 계약 대상/);},
+    releasedMarket:function(){var t=q('table');return t&&(t.closest('.card')||t);},overseas:function(){return h(/외국인 선수 슬롯/);}
+  };
+  function find(id,page){
+    var e=null;try{e=(MAP[id]&&MAP[id]())||(PAGE[page]&&PAGE[page]())||null;}catch(x){}
+    if(!e)e=[].slice.call(C().children).find(function(x){return !x.classList.contains('head')&&(x.classList.contains('card')||x.classList.contains('grid'))&&vis(x);})||null;
+    return e;
+  }
+  function open(e){   /* 접힌 칸이면 펼치고, 강조할 테두리는 접힌 칸 전체로 */
+    var d=e.closest('details');while(d){d.open=true;if(d.classList.contains('bm-ro-fold'))e=d;d=d.parentNode&&d.parentNode.closest?d.parentNode.closest('details'):null;}
+    return e;
+  }
+  function clear(){[].forEach.call(document.querySelectorAll('.bm-hl'),function(x){x.classList.remove('bm-hl');});}
+  window.bmHighlight=function(id,page){
+    var my=++no,last=null,hand=false,off=function(){hand=true;};clear();
+    ['wheel','touchmove','keydown'].forEach(function(k){window.addEventListener(k,off,{once:true,passive:true});});
+    var run=function(){
+      if(my!==no||!C())return;var e=find(id,page);if(!e)return;e=open(e);if(!vis(e))return;
+      if(e!==last){   /* 화면이 다시 그려지면 새 칸에 이어서 */
+        clear();e.classList.add('bm-hl');last=e;
+      }
+      if(!hand){   /* 위쪽 칸이 늦게 그려져 밀리면 다시 맞춘다. 직접 스크롤했으면 그대로 둔다 */
+        var r=e.getBoundingClientRect(),H=window.innerHeight||700,still=false;try{still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(x){}
+        if(r.top<76||r.top>H-150||r.bottom>H-150&&r.top>90)window.scrollTo({top:Math.max(0,r.top+window.pageYOffset-(r.height<H-240?Math.max(84,(H-r.height)/2-30):84)),behavior:still?'auto':'smooth'});
+      }
+    };
+    [60,180,560,1000,1500].forEach(function(t){setTimeout(run,t);});
+    setTimeout(function(){if(my===no)clear();},MS+200);
+  };
+  var _go=window.bmGoPage||bmGoPage;
+  window.bmGoPage=function(page,id){_go(page);window.bmHighlight(id||'',page);};
+  try{(0,eval)('bmGoPage=window.bmGoPage');}catch(e){}
+  document.addEventListener('pointerdown',function(e){var x=e.target&&e.target.closest&&e.target.closest('.bm-hl');if(x){no++;clear();}},true);   /* 그 칸을 누르면 바로 끈다 */
+  var css=document.createElement('style');
+  css.textContent='@keyframes bmHl{0%,100%{box-shadow:0 0 0 0 rgba(245,179,1,0)}18%,82%{box-shadow:0 0 0 3px #f5b301,0 0 22px 4px rgba(245,179,1,.5)}50%{box-shadow:0 0 0 3px rgba(245,179,1,.45),0 0 8px 1px rgba(245,179,1,.2)}}'
+    +'#content .bm-hl{animation:bmHl 1.6s ease-in-out 2!important;border-radius:14px;position:relative;z-index:2}#content .bm-ro-group:has(>.bm-hl){overflow:visible}'
+    +'@media(prefers-reduced-motion:reduce){#content .bm-hl{animation:none!important;box-shadow:0 0 0 3px #f5b301!important}}';
   document.head.appendChild(css);
 })();
 
