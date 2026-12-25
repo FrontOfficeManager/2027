@@ -2372,6 +2372,7 @@ function openGuide(){
     ["시즌 명장면","끝내기, 큰 점수 차를 뒤집은 역전승, 만루 홈런, 에이스의 무실점 호투처럼 극적으로 이긴 경기를 시즌마다 다섯 경기까지 남깁니다. 월간 결산과 기록실에서 [다시 보기]를 누르면 주요 장면을 해설과 함께 볼 수 있습니다. 가을야구 명승부와 노히트노런 같은 대기록도 들어가고, 경기 장면은 최근 여섯 시즌까지 다시 볼 수 있습니다."],
     ["우천 취소 · 잔여 경기","4~8월에는 비로 경기가 취소되고, 밀린 경기는 9월에 몰아서 치릅니다. 장마철인 7월에 가장 많이 취소되고, 돔구장인 고척 홈 경기는 취소되지 않습니다. 9월 일정이 빡빡할수록 다섯 번째 이후 선발과 중간 계투가 두꺼운 팀이 유리하고, 얇은 팀은 승률이 떨어집니다. 8월부터 단장실에 우리 팀의 남은 경기와 선발층 상태가 나옵니다. 팀당 144경기는 그대로입니다."],
     ["역대 베스트 라인업","구단 역사관에서 포지션마다 가장 뛰어난 단일 시즌을 보낸 선수를 한 명씩 보여 줍니다. 시즌이 끝날 때마다 승리 기여도(WAR)로 다시 뽑고, 중간 계투와 마무리 투수는 홀드와 세이브도 함께 봅니다. 팀을 떠나거나 은퇴한 선수의 기록도 그대로 남으며, 다른 구단의 라인업도 볼 수 있습니다."],
+    ["선수 사건 대응","아주 드물게 우리 선수가 사건에 휘말려 리그 징계를 받습니다. 단장은 감싸기, 구단 자체 징계, 내보내기, 리그 징계만 따르기 가운데 하나를 고릅니다. 감싸면 선수의 마음은 얻지만 팬심과 팀 분위기가 나빠지고, 자체 징계는 그 반대입니다. 내보내기는 무거운 사건이나 여러 번 반복된 사건에서만 나옵니다. 한 달 안에 정하지 않으면 리그 징계만 적용됩니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -16827,6 +16828,7 @@ select#bmTradeReceive,select#bmTradeGive{display:none!important}
       try{ addlog('[징계] '+p.name+' '+ev.label+' — '+(ev.days>0?ev.days+'일 출전정지':'경고')+' / 벌금 '+money(fine)); }catch(e){}
     }
     if(ev.expel) expelPlayer(t,p,ev);
+    else if(window.bmIncidentRaise)try{window.bmIncidentRaise(t,p,ev);}catch(e){}
   }
   function tick(prevM){
     if(typeof S==='undefined'||!S||!Array.isArray(S.teams)) return 0;
@@ -34825,6 +34827,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var c=C();if(!c||cur!=='home')return;var hero=c.querySelector(':scope > .bm-u-hero-row');if(!hero)return;
     var cards=[].slice.call(c.children).filter(function(e){return e.classList.contains('card')&&!e.classList.contains('bm-ro-group');});
     /* 1) 답을 기다리는 일 */
+    if(window.bmIncCard&&!document.getElementById('bmIncCard')){var ic=window.bmIncCard();if(ic){c.insertBefore(ic,hero);cards.unshift(ic);}}
     var g=c.querySelector(':scope > .bm-hm-ask');
     var ask=function(k,name,sum,el){
       if(!g){g=document.createElement('div');g.className='card bm-ro-group bm-hm-ask';g.innerHTML='<h3>답을 기다리는 일</h3>';c.insertBefore(g,hero);}
@@ -34832,7 +34835,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
     cards.forEach(function(e){
       var h=tx(e.querySelector('h3')),n;
-      if(e.id==='bmTRCard'){n=[].map.call(e.querySelectorAll('.bm-tr-n'),tx);hideTitle(e);ask('tr','트레이드 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
+      if(e.id==='bmIncCard'){n=[].map.call(e.querySelectorAll('.bm-inc-n'),tx);hideTitle(e);ask('ic','선수 사건','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
+      else if(e.id==='bmTRCard'){n=[].map.call(e.querySelectorAll('.bm-tr-n'),tx);hideTitle(e);ask('tr','트레이드 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(/역제안/.test(h)){n=e.querySelectorAll('button[onclick*=",true)"]').length||(/(\d+)건/.exec(h)||[])[1]||1;hideTitle(e);ask('dl','트레이드 역제안','<em class="w">'+n+'건</em>',e);}
       else if(/콜업 건의/.test(h)){var b=tx(e.querySelector('.demand-row b')).replace(/^2군 추천:\s*/,'');hideTitle(e);ask('up','감독의 콜업 건의','<em class="w">'+esc(b||'확인')+'</em>',e);}
       else if(/드래프트.*진행 대기/.test(tx(e))){var hd=c.querySelector(':scope > .head');if(hd&&(hd.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_PRECEDING))c.insertBefore(e,g||hero);}
@@ -36011,7 +36015,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
-    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);}
+    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);},incident:function(){var e=q('#bmIncCard');return e&&(e.closest('.bm-ro-fold')||e);}
   };
   var PAGE={
     fa:function(){return h(/FA 검색/);},trade:function(){return h(/트레이드 방식/);},finance:function(){return q('.stats');},contracts:function(){return h(/선수단 연봉 계약 대상/);},
@@ -37668,6 +37672,103 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var css=document.createElement('style');
   css.textContent='.bm-bl-box{margin-top:10px!important;aspect-ratio:1/1!important;max-width:520px!important}.bm-bl-s{position:absolute;transform:translate(-50%,-50%);width:31%;max-width:128px;box-sizing:border-box;text-align:center;background:rgba(10,18,12,.82);border-radius:8px;padding:5px 4px;line-height:1.3}.bm-bl-s small,.bm-bl-s i{display:block;font-size:11.5px;font-style:normal;color:#cfd9cc!important}.bm-bl-s b{display:block;font-size:13.5px;color:#fff!important;overflow-wrap:anywhere}.bm-bl-s.no{opacity:.6}'
     +'.bm-bl-d>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px}.bm-bl-d>summary::-webkit-details-marker{display:none}.bm-bl-d>summary i{font-style:normal}.bm-bl-d[open]>summary i{transform:rotate(90deg)}.bm-bl-r{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(127,127,127,.18)}.bm-bl-r>span{flex:none;width:76px;font-size:13px;opacity:.8}.bm-bl-r>div{flex:1;min-width:0}.bm-bl-r em{flex:none;font-style:normal;font-size:13px}.bm-bl-r small{opacity:.75}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 181: 선수 사건 대응 — 리그 징계 뒤 구단이 감쌀지, 자체 징계를 더할지, 내보낼지 (SECTION 74에 연결) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec181)return;window.__bmSec181=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function bat(w){var c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;}
+  function j(w,a,b){return w+(bat(w)?a:b);}
+  function $(i){return document.getElementById(i);}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function find(id){var t=me();return t&&(t.players||[]).find(function(p){return String(p.id)===String(id);});}
+  function st(){if(!S.bmInc||!Array.isArray(S.bmInc.L))S.bmInc={L:[]};return S.bmInc;}
+  function live(){return st().L.filter(function(r){return r.s==='new'&&find(r.id);});}
+  function rec(id){return live().find(function(r){return String(r.id)===String(id);});}
+  function now(){return num(S.year)*12+num(S.month);}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l||'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function fan(n,h){if(n&&typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(n,h,'선수 사건');}
+  function team(n,w){if(n&&typeof window.bmShiftTeamMorale==='function')window.bmShiftTeamMorale(me(),n,w);}
+  function mor(p,d){p.morale=Math.max(10,Math.min(100,num(p.morale||70)+d));}
+  function save(){try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}}
+  /* 무거운 사건일수록 여론이 크게 움직인다 */
+  function grade(r){return r.lv==='high'?2:r.d>0?1:0;}
+  function plan(r){
+    var g=grade(r),again=r.c>1?1:0;
+    return {
+      cover:{t:'감싸기',ds:'구단이 선수를 공개적으로 지지합니다. 출장 정지 기간은 그대로입니다.',p:[6,8,10][g],f:-([1,3,7][g]+again*2),m:-[0,1,3][g]},
+      own:{t:'구단 자체 징계',ds:g?'출장 정지 '+[0,10,20][g]+'일과 봉사 활동을 더합니다.':'벌금과 봉사 활동을 내립니다.',p:-[3,5,7][g],f:[1,3,5][g],m:[0,1,1][g],d:[0,10,20][g]},
+      out:g===2||again&&g?{t:'내보내기',ds:'선수를 방출합니다. 방출 선수 시장에 등록되어 다른 구단이 데려갈 수 있습니다.',f:[0,2,5][g],m:0}:null
+    };
+  }
+  /* 리그 징계가 끝난 직후 우리 선수면 결정할 일로 올린다 */
+
+  window.bmIncidentRaise=function(t,p,ev){
+    if(!S||!me()||t!==me()||ev.expel||!p)return;
+    var z=st();p.bmIncN=num(p.bmIncN)+1;
+    z.L.push({id:p.id,n:p.name,l:ev.label,d:num(ev.days),lv:ev.level||'low',f:num(ev.fine),y:num(S.year),m:num(S.month),at:now(),c:p.bmIncN,s:'new'});if(z.L.length>40)z.L.splice(0,z.L.length-40);
+  };
+  function eff(o,p){
+    var a=[],b=function(n,v){if(v)a.push('<span class="'+(v>0?'bm-u-up':'bm-u-down')+'">'+n+' '+(v>0?'+':'−')+Math.abs(v)+'</span>');};
+    b('팬심',o.f);if(p!==0)b('본인 사기',o.p);b('팀 사기',o.m);return a.length?'<div class="bm-inc-e">'+a.join('')+'</div>':'';
+  }
+  function show(h){var m=$('modal'),b=$('modalback');m.style.width='min(560px,96vw)';m.style.maxWidth='560px';m.style.maxHeight='92vh';m.innerHTML=h;m.scrollTop=0;b.style.display='flex';try{if(window.bmPaintBadges)window.bmPaintBadges(m);}catch(e){}}
+  window.bmIncOpen=function(id){
+    var r=rec(id),p=find(id);if(!r||!p)return;var L=plan(r),mn=window.bmRosterMin?window.bmRosterMin():null;
+    show('<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">PLAYER INCIDENT</div><h2>'+esc(p.name)+' · '+esc(r.l)+'</h2><div class="sub">'+(window.bmTRLine?window.bmTRLine(p):'')+'</div>'
+      +'<div class="notice" style="margin:12px 0">리그 징계: '+(r.d?'출장 정지 '+r.d+'일':'경고')+(r.f?' · 벌금 '+(typeof money==='function'?money(r.f):r.f+'억'):'')+(r.c>1?'<br>이 선수의 '+r.c+'번째 사건입니다. 다시 감싸면 여론이 더 나빠집니다.':'')+'</div>'
+      +['cover','own','out'].map(function(k){var o=L[k];if(!o)return '';return '<div class="bm-inc-o"><b>'+o.t+'</b><div class="sub">'+(k==='out'&&mn?'선수단이 최소 인원('+mn+'명)이라 지금은 내보낼 수 없습니다. 선수를 먼저 영입하세요.':o.ds)+'</div>'+eff(o,k==='out'?0:1)+'<button type="button" class="'+(k==='out'?'danger':'')+'"'+(k==='out'&&mn?' disabled':'')+' onclick="bmIncDo('+num(id)+',\''+k+'\')">'+o.t+'</button></div>';}).join('')
+      +'<div class="bm-inc-o"><b>리그 징계만 따르기</b><div class="sub">구단은 따로 조치하지 않습니다. 이번 달에 정하지 않아도 이렇게 끝납니다.</div><button type="button" onclick="bmIncDo('+num(id)+',\'none\')">리그 징계만 따르기</button></div>');
+  };
+  function done(r,k){r.s=k;save();try{closeModal();}catch(e){}if(typeof window.render==='function')window.render('home');}
+  window.bmIncDo=function(id,k){
+    var r=rec(id),p=find(id);if(!r||!p)return;var o=plan(r)[k];
+    if(k==='none'){news('[선수 사건] 구단, '+p.name+' 건은 리그 징계를 따르기로');done(r,k);return;}
+    if(!o)return;
+    if(k==='out'){
+      window.bmConfirmAction('선수 내보내기','<b>'+esc(p.name)+'</b> 선수를 방출할까요?\n방출하면 되돌릴 수 없습니다.'+(num(p.years)>0&&num(p.salary)>=1?'\n남은 계약: '+num(p.years)+'년, 연봉 '+(typeof money==='function'?money(num(p.salary)):p.salary+'억'):''),function(){
+        /* 사건으로 내보내는 것이므로 베테랑 방출에 따르는 사기 하락은 적용하지 않는다 */
+        var M={};(me().players||[]).forEach(function(q){M[q.id]=q.morale;});var fm=S.fanMood;
+        window.releaseMyPlayer(p.id,true);if(find(id)){return;}
+        (me().players||[]).forEach(function(q){if(M[q.id]!=null)q.morale=M[q.id];});if(fm!=null)S.fanMood=fm;
+        team(o.m,p.name+' 방출');fan(o.f,'[선수 사건] 구단, '+p.name+' 방출… 단호한 대응에 고개 끄덕인 팬들');news('[선수 사건] '+me().name+', '+r.l+' 물의를 빚은 '+p.name+' 방출','high');done(r,k);
+      },'방출 확정',true);return;
+    }
+    mor(p,o.p);team(o.m,p.name+' 사건 대응');
+    if(k==='cover'){fan(o.f,'[선수 사건] 구단, '+p.name+' 감싸기… 엇갈린 팬들');news('[선수 사건] 구단이 '+j(p.name,'을','를')+' 지지하기로 했습니다. "다시 기회를 주겠다"');}
+    else{
+      if(o.d){p.disciplineDays=num(p.disciplineDays)+o.d;p.discipline=p.discipline||{label:r.l,days:0,year:S.year,month:S.month};p.discipline.days=num(p.discipline.days)+o.d;}
+      fan(o.f,'[선수 사건] 구단, '+p.name+' 자체 징계… "책임지는 모습"');news('[선수 사건] 구단이 '+p.name+'에게 '+(o.d?'출장 정지 '+o.d+'일을 더하는 ':'')+'자체 징계를 내렸습니다');
+    }
+    done(r,k);
+  };
+  /* ---------- 단장실 ---------- */
+  function card(){
+    var L=live();if(!L.length)return null;var d=document.createElement('div');d.className='card';d.id='bmIncCard';
+    d.innerHTML='<h3>선수 사건</h3>'+L.map(function(r){return '<div class="bm-inc-r"><div><b class="bm-inc-n">'+esc(r.n)+'</b><div class="sub">'+esc(r.l)+' · '+(r.d?'출장 정지 '+r.d+'일':'경고')+'</div></div><button type="button" class="primary" onclick="bmIncOpen('+num(r.id)+')">대응 정하기</button></div>';}).join('');
+    return d;
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC181/due',function(prev){return function(){
+      var m=S?num(S.month):0,old=S?live().map(function(r){return r;}):[],r0=prev.apply(this,arguments);
+      try{if(S&&num(S.month)!==m)old.forEach(function(r){if(r.s==='new'){r.s='none';if(find(r.id))news('[선수 사건] 구단, '+r.n+' 건은 리그 징계를 따르기로');}});}catch(e){console.error('SEC181',e);}
+      return r0;
+    };});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  window.bmRosterMin=function(){var t=me(),m=num(window.BM_MIN_ROSTER),n=typeof bmOrgCount==='function'?bmOrgCount(t):(t.players||[]).length;return m&&n<=m?m:0;};
+  window.bmIncCard=card;
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){try{var L=S&&S.bmInc?live():[];if(!L.length)return null;return {id:'incident',level:'rec',label:L[0].n+' 선수 사건에 대응하기',done:false,go:'home',detail:'정하지 않으면 리그 징계만 적용됩니다.'};}catch(e){return null;}});
+  window.__bm181={plan:plan,st:st,live:live};
+  var css=document.createElement('style');
+  css.textContent='.bm-inc-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.bm-inc-r>button{flex:none;min-height:42px}.bm-inc-o{border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:12px;padding:12px 14px;margin-top:10px}.bm-inc-o>button{width:100%;min-height:44px;margin-top:10px}.bm-inc-e{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13.5px}';
   document.head.appendChild(css);
 })();
 
