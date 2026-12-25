@@ -2373,6 +2373,7 @@ function openGuide(){
     ["우천 취소 · 잔여 경기","4~8월에는 비로 경기가 취소되고, 밀린 경기는 9월에 몰아서 치릅니다. 장마철인 7월에 가장 많이 취소되고, 돔구장인 고척 홈 경기는 취소되지 않습니다. 9월 일정이 빡빡할수록 다섯 번째 이후 선발과 중간 계투가 두꺼운 팀이 유리하고, 얇은 팀은 승률이 떨어집니다. 8월부터 단장실에 우리 팀의 남은 경기와 선발층 상태가 나옵니다. 팀당 144경기는 그대로입니다."],
     ["역대 베스트 라인업","구단 역사관에서 포지션마다 가장 뛰어난 단일 시즌을 보낸 선수를 한 명씩 보여 줍니다. 시즌이 끝날 때마다 승리 기여도(WAR)로 다시 뽑고, 중간 계투와 마무리 투수는 홀드와 세이브도 함께 봅니다. 팀을 떠나거나 은퇴한 선수의 기록도 그대로 남으며, 다른 구단의 라인업도 볼 수 있습니다."],
     ["선수 사건 대응","아주 드물게 우리 선수가 사건에 휘말려 리그 징계를 받습니다. 단장은 감싸기, 구단 자체 징계, 내보내기, 리그 징계만 따르기 가운데 하나를 고릅니다. 감싸면 선수의 마음은 얻지만 팬심과 팀 분위기가 나빠지고, 자체 징계는 그 반대입니다. 내보내기는 무거운 사건이나 여러 번 반복된 사건에서만 나옵니다. 한 달 안에 정하지 않으면 리그 징계만 적용됩니다."],
+    ["현금 트레이드","트레이드 창 맨 아래에서 선수를 돈으로 사고팝니다. 한 시즌에 두 번, 한 번에 30억까지이고 11월부터 7월까지 할 수 있습니다. 몸값은 실력, 나이, 잠재력, 남은 계약에 따라 정해지고, 단장의 성향과 우리와의 사이도 영향을 줍니다. 주전이나 유망주를 돈만 받고 보내면 팬심과 팀 사기가 크게 떨어집니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -37769,6 +37770,141 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.__bm181={plan:plan,st:st,live:live};
   var css=document.createElement('style');
   css.textContent='.bm-inc-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.bm-inc-r>button{flex:none;min-height:42px}.bm-inc-o{border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:12px;padding:12px 14px;margin-top:10px}.bm-inc-o>button{width:100%;min-height:44px;margin-top:10px}.bm-inc-e{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13.5px}';
+  document.head.appendChild(css);
+})();
+
+</script>
+<script>
+/* ===== SECTION 182: 현금 트레이드 — 한 시즌 두 번, 한 번에 30억까지 선수를 돈으로 사고판다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec182)return;window.__bmSec182=1;
+  var MAX=30,TIMES=2;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function r1(v){return Math.round(v*10)/10;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(i){return document.getElementById(i);}
+  function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function T1(id){return (S.teams||[]).find(function(t){return num(t.id)===num(id);});}
+  function nick(t){return String(t.name).split(' ').pop();}
+  function bat(w){var c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;}
+  function j(w,a,b){return w+(bat(w)?a:b);}
+  function idx(){return num(S.year)*12+num(S.month);}
+  function sy(){return num(S.month)>=11?num(S.year)+1:num(S.year);}   /* 11월부터 다음 시즌 몫 */
+  function st(){if(!S.bmCT||!Array.isArray(S.bmCT.L))S.bmCT={L:[],o:null,s:{}};return S.bmCT;}
+  function left(){var y=sy();return Math.max(0,TIMES-st().L.filter(function(e){return e.s===y;}).length);}
+  function open(){return !/^(8|9|10)$/.test(String(num(S.month)));}
+  function org(t){return typeof bmOrgCount==='function'?bmOrgCount(t):(t.players||[]).length;}
+  function H(){return window.__bm147;}
+  function find(t,id){return t&&(t.players||[]).find(function(p){return String(p.id)===String(id);});}
+  function rnd(a,b){return a+Math.random()*(b-a);}
+  /* 선수 몸값(억): 실력이 뼈대, 어린 유망주는 더하고 나이 든 선수와 비싼 계약은 깎는다 */
+  var K=[[58,.3],[62,.8],[66,2],[70,4.5],[74,9],[77,15],[80,23],[83,34],[87,50],[99,80]];
+  function price(p){
+    var o=num(p.overall),v=K[0][1],i;for(i=1;i<K.length;i++)if(o<=K[i][0]){var a=K[i-1],b=K[i];v=o<=a[0]?a[1]:a[1]+(b[1]-a[1])*(o-a[0])/(b[0]-a[0]);break;}
+    var ag=num(p.age);if(ag<=25)v+=Math.max(0,num(p.pot)-Math.max(68,o))*(ag<=22?.55:.4);if(ag>=31)v*=Math.max(.15,1-.13*(ag-30));
+    var fair=0;try{fair=num(window.bmDomesticSalary?window.bmDomesticSalary(p):p.salary);}catch(e){fair=num(p.salary);}
+    v-=Math.max(0,num(p.salary)-fair*1.15)*Math.min(3,Math.max(1,num(p.years)))*.6;
+    return Math.max(.3,r1(v));
+  }
+  function gmk(t){var g=window.__bm176&&window.__bm176.gm(t.id);return g||{k:'',r:50};}
+  function rank(t,p){var g=H().grp(p);return (t.players||[]).filter(function(q){return H().grp(q)===g&&num(q.injury)<60;}).sort(function(a,b){return num(b.overall)-num(a.overall);});}
+  var NEED={c:1,'if':4,of:3,sp:4,rp:4};
+  /* 이달에 돈을 받고 내줄 선수들 */
+  function market(){
+    var z=st(),k=idx();if(z.o&&z.o.k===k)return z.o.L;var A=[];
+    S.teams.forEach(function(t){
+      if(t===me()||window.bmGMBlocked&&window.bmGMBlocked(t.id))return;var g=gmk(t),poor=num(t.budget)<60;
+      var C=(t.players||[]).filter(function(p){if(!H().free(p,t)||num(p.years)<=0||num(p.overall)<66||num(p.overall)>81||num(p.age)<=25&&num(p.pot)>82)return false;   /* 핵심 유망주는 돈으로 내주지 않는다 */
+        var L=rank(t,p),i=L.indexOf(p);return i>=NEED[H().grp(p)]||poor&&i>=1||g.k==='save'&&num(p.salary)>=4&&i>=1;});
+      C.forEach(function(p){var m=1.2+(g.k==='deal'?.08:g.k==='save'?-.06:g.k==='loyal'?-(num(g.r)-50)*.003:0)-(poor?.08:0)-(num(g.r)-50)*.0015,v=r1(price(p)*(m+rnd(-.04,.08)));if(v>=1&&v<=MAX)A.push({t:num(t.id),i:p.id,v:v,w:num(p.overall)+Math.random()*8+(poor||g.k==='save'||g.k==='deal'?4:0)});});
+    });
+    A.sort(function(a,b){return b.w-a.w;});var n={},L=[];A.forEach(function(x){if(L.length<8&&num(n[x.t])<2){n[x.t]=num(n[x.t])+1;L.push({t:x.t,i:x.i,v:x.v});}});
+    z.o={k:k,L:L};return L;
+  }
+  /* 우리 선수를 돈으로 사겠다는 구단들 (한 달 동안 같은 조건) */
+  function bids(p){
+    var z=st(),k=idx();if(z.sk!==k){z.sk=k;z.s={};}if(z.s[p.id])return z.s[p.id];
+    var v=price(p),A=[],g=H().grp(p);
+    S.teams.forEach(function(t){
+      if(t===me()||window.bmGMBlocked&&window.bmGMBlocked(t.id)||org(t)>=68)return;var L=rank(t,p),n=NEED[g],kid=num(p.age)<=24&&num(p.pot)-num(p.overall)>=5,o=L.length<n||num(L[n-1].overall)<num(p.overall);
+      if(!o&&!(kid&&Math.random()<.5))return;var q=gmk(t),m=.82+(q.k==='win'&&num(p.overall)>=75?.08:0)+(q.k==='dev'&&kid?.08:0)-(q.k==='deal'||q.k==='save'?.06:0)+(num(q.r)-50)*.0015+rnd(-.05,.05),c=r1(Math.min(MAX,v*Math.min(.98,m)));
+      if(c<.5||num(t.budget)<c+15)return;A.push({t:num(t.id),v:c});
+    });
+    A.sort(function(a,b){return b.v-a.v;});return z.s[p.id]=A.slice(0,3);
+  }
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l||'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function fan(n,h){if(n&&typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(n,h,'현금 트레이드');}
+  function move(p,a,b){
+    a.players=a.players.filter(function(x){return x!==p;});if(num(a.franchiseExceptionId)===num(p.id))a.franchiseExceptionId=null;
+    if(typeof window.bmPreserveFAServiceOnMove==='function')window.bmPreserveFAServiceOnMove(p);
+    p.team=b.id;p.registrationTeam=b.id;p.teamServiceSeasons=0;p.squad=b.players.filter(function(x){return x.squad==='2군';}).length<26?'2군':'잔류군';b.players.push(p);
+    if(b===me()&&typeof bmMarkNew==='function')bmMarkNew(p);
+    try{if(typeof bmEnsureTradeBlock==='function')bmEnsureTradeBlock();}catch(e){}
+  }
+  function finish(e,o){
+    var z=st();e.s=sy();e.y=num(S.year);e.m=num(S.month);z.L.push(e);if(z.L.length>60)z.L.shift();if(z.o)z.o.L=z.o.L.filter(function(x){return String(x.i)!==String(e.i);});z.s={};
+    var g=window.__bm176&&window.__bm176.gm(o.id);if(g)window.__bm176.mv(g,5);
+    try{if(window.bmSaveMain)window.bmSaveMain();}catch(x){}
+    if(window.bmToast)try{window.bmToast('현금 트레이드가 확정됐습니다.','t-ok');}catch(x){}
+    if(typeof window.render==='function')window.render('trade');
+  }
+  function why(){return !open()?'트레이드는 7월까지 가능하며 11월에 다시 열립니다.':!left()?sy()+'시즌 현금 트레이드 '+TIMES+'번을 모두 썼습니다.':'';}
+  function show(h){var m=$('modal'),b=$('modalback');m.style.width='min(620px,96vw)';m.style.maxWidth='620px';m.style.maxHeight='92vh';m.innerHTML=h;m.scrollTop=0;b.style.display='flex';try{if(window.bmPaintBadges)window.bmPaintBadges(m);}catch(e){}}
+  function line(p){return window.bmTRLine?window.bmTRLine(p):esc(p.pos)+' · OVR '+num(p.overall);}
+  window.bmCTBuy=function(){
+    if(why()){alert(why());return;}var L=market().map(function(x){var t=T1(x.t),p=find(t,x.i);return p&&H().free(p,t)?{x:x,t:t,p:p}:null;}).filter(Boolean),t0=me(),full=org(t0)>=68;
+    show('<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">CASH TRADE</div><h2>돈으로 데려오기</h2><div class="sub">예산 '+mon(t0.budget)+' · 이번 시즌 '+left()+'번 남음'+(full?' · 선수단 정원이 가득 찼습니다':'')+'</div>'
+      +(L.length?L.map(function(o){var no=full||num(t0.budget)<o.x.v;return '<div class="bm-ct-o"><div class="split"><b role="button" tabindex="0" onclick="profile('+num(o.p.id)+')">'+esc(o.p.name)+'</b><span class="bm-ct-v">'+mon(o.x.v)+'</span></div><div class="sub">'+esc(o.t.name)+' · '+line(o.p)+'</div><button type="button" class="primary" '+(no?'disabled':'')+' onclick="bmCTBuyGo('+num(o.p.id)+')">'+(full?'정원이 가득 참':no?'예산 부족':'데려오기')+'</button></div>';}).join('')
+        :'<div class="notice" style="margin-top:12px">이번 달에는 돈을 받고 선수를 내줄 구단이 없습니다.</div>')+'<div class="sub" style="margin-top:12px">명단은 달마다 바뀝니다. 몸값이 30억을 넘는 선수와 핵심 유망주는 나오지 않습니다.</div>');
+  };
+  window.bmCTBuyGo=function(id){
+    var x=market().find(function(q){return String(q.i)===String(id);}),t=x&&T1(x.t),p=find(t,id);if(!p||why())return;
+    window.bmConfirmAction('현금 트레이드 확정','<b>'+esc(p.name)+'</b> 선수를 '+esc(t.name)+'에서 데려오고 <b>'+mon(x.v)+'</b>을 보냅니다.\n연봉 '+mon(num(p.salary))+', 남은 계약 '+num(p.years)+'년도 함께 넘어옵니다.\n확정하면 되돌릴 수 없습니다.',function(){
+      var u=me();if(why()||!find(t,id)||num(u.budget)<x.v||org(u)>=68)return;
+      u.budget=r1(num(u.budget)-x.v);t.budget=r1(num(t.budget)+x.v);move(p,t,u);p.morale=Math.max(10,Math.min(100,num(p.morale||70)+(num(u.w)>=num(t.w)?8:-4)));
+      var big=num(p.overall)>=77;if(big&&typeof window.bmShiftTeamMorale==='function')window.bmShiftTeamMorale(u,4,p.name+' 현금 트레이드 영입');
+      fan(big?6:2,'[현금 트레이드] '+p.name+' 영입에 '+mon(x.v)+', 지갑 연 구단');news('[현금 트레이드] '+u.name+', '+t.name+'에 '+mon(x.v)+'을 주고 '+p.name+'(OVR '+num(p.overall)+') 영입',big?'high':'medium');
+      finish({k:'b',i:p.id,n:p.name,o:num(p.overall),t:num(t.id),v:x.v},t);
+    },'확정');
+  };
+  function mine(){var t=me();return (t.players||[]).filter(function(p){return H().free(p,t)&&num(p.years)>0&&num(p.overall)>=62;}).sort(function(a,b){return num(b.overall)-num(a.overall);});}
+  window.bmCTSell=function(id){
+    if(why()){alert(why());return;}var t=me(),L=mine(),p=id!=null&&find(t,id)||null,min=num(window.BM_MIN_ROSTER)||0,low=org(t)<=min,B=p&&!low?bids(p):[];
+    show('<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">CASH TRADE</div><h2>돈 받고 보내기</h2><div class="sub">이번 시즌 '+left()+'번 남음</div>'
+      +(low?'<div class="notice" style="margin-top:12px">선수단이 최소 인원('+min+'명)이라 지금은 보낼 수 없습니다.</div>'
+      :'<label class="field" style="margin-top:12px">보낼 선수<select onchange="bmCTSell(this.value)"><option value="">선수를 고르세요</option>'+L.map(function(q){return '<option value="'+num(q.id)+'"'+(q===p?' selected':'')+'>'+esc(q.name)+' · '+esc(H().pos(q))+' · '+num(q.age)+'세 · OVR '+num(q.overall)+'</option>';}).join('')+'</select></label>'
+      +(p?'<div class="sub">'+line(p)+' · 남은 계약 '+num(p.years)+'년</div>'+(price(p)>MAX&&B.length?'<div class="notice" style="margin-top:10px">이 선수의 몸값은 약 '+mon(price(p))+'으로, 30억 한도 때문에 제값을 받지 못합니다. 선수 맞교환이 더 유리합니다.</div>':'')+(B.length?B.map(function(b){var o=T1(b.t);return '<div class="bm-ct-o"><div class="split"><b>'+esc(o.name)+'</b><span class="bm-ct-v">'+mon(b.v)+'</span></div>'+(window.bmGMLine?window.bmGMLine(o.id,0):'')+'<button type="button" class="primary" onclick="bmCTSellGo('+num(p.id)+','+b.t+')">이 조건으로 보내기</button></div>';}).join(''):'<div class="notice" style="margin-top:12px">이번 달에는 이 선수를 돈으로 사겠다는 구단이 없습니다.</div>'):'')
+      +'<div class="sub" style="margin-top:12px">주전이나 유망주를 돈만 받고 보내면 팬심과 팀 사기가 떨어집니다. 제안은 달마다 바뀌고 한 번에 30억을 넘지 않습니다.</div>'));
+  };
+  window.bmCTSellGo=function(id,tid){
+    var u=me(),p=find(u,id),b=p&&bids(p).find(function(x){return x.t===num(tid);}),t=b&&T1(tid);if(!t||why())return;
+    var star=num(p.overall)>=76||num(p.age)<=24&&num(p.pot)>=82,mid=num(p.overall)>=71;
+    window.bmConfirmAction('현금 트레이드 확정','<b>'+esc(p.name)+'</b> 선수를 '+esc(j(t.name,'으로','로'))+' 보내고 <b>'+mon(b.v)+'</b>을 받습니다.'+(star?'\n핵심 선수라 팬심과 팀 사기가 크게 떨어집니다.':'')+'\n확정하면 되돌릴 수 없습니다.'+(window.bmTradeWarnText?window.bmTradeWarnText([p.id]):''),function(){
+      if(why()||!find(u,id)||org(t)>=68)return;
+      u.budget=r1(num(u.budget)+b.v);t.budget=r1(num(t.budget)-b.v);move(p,u,t);
+      if(star&&typeof window.bmShiftTeamMorale==='function')window.bmShiftTeamMorale(u,-8,p.name+' 현금 트레이드');
+      fan(star?-12:mid?-4:-1,star?'[분노] '+j(p.name,'을','를')+' 돈 받고 보내다니… 팬들 거센 항의':'[현금 트레이드] '+p.name+' 떠나고 '+mon(b.v)+' 남아');
+      news('[현금 트레이드] '+u.name+', '+p.name+'(OVR '+num(p.overall)+') 보내고 '+t.name+'에서 '+mon(b.v)+' 받아',star?'high':'medium');
+      try{if(typeof window.bmEnforceBudgetCeiling==='function')window.bmEnforceBudgetCeiling(u,'현금 트레이드');}catch(e){}
+      finish({k:'s',i:p.id,n:p.name,o:num(p.overall),t:num(t.id),v:b.v},t);
+    },'확정',star);
+  };
+  function card(){
+    var c=$('content');if(!c||$('bmCTCard')||!H())return;var z=st(),w=why(),d=document.createElement('div');d.className='card';d.id='bmCTCard';d.dataset.bmI='1';d.style.marginTop='12px';
+    d.innerHTML='<div class="split"><h3>현금 트레이드</h3><span class="tag">'+sy()+'시즌 '+left()+'번 남음</span></div><div class="sub">선수 맞교환 없이 돈으로 사고팝니다. 한 시즌에 두 번, 한 번에 30억까지입니다.</div>'
+      +(w?'<div class="notice" style="margin-top:10px">'+w+'</div>':'<div class="actions" style="margin-top:10px"><button type="button" class="primary" onclick="bmCTBuy()">돈으로 데려오기</button><button type="button" onclick="bmCTSell()">돈 받고 보내기</button></div>')
+      +(z.L.length?'<details class="bm-ct-h"><summary>지난 현금 트레이드 '+z.L.length+'건 <i aria-hidden="true">›</i></summary>'+z.L.slice().reverse().slice(0,12).map(function(e){var t=T1(e.t);return '<div class="split" style="padding:7px 0;border-top:1px solid rgba(127,127,127,.18)"><span>'+(e.k==='b'?'영입':'이적')+' <b>'+esc(e.n)+'</b> <small>OVR '+e.o+' · '+(t?nick(t):'')+'</small></span><span>'+e.y+'.'+e.m+' · '+(e.k==='b'?'−':'+')+mon(e.v)+'</span></div>';}).join('')+'</details>':'');
+    c.appendChild(d);
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC182/cash',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='trade')try{card();}catch(e){console.error('SEC182',e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  window.__bm182={price:price,market:market,bids:bids,mine:mine,left:left,st:st};
+  var css=document.createElement('style');
+  css.textContent='.bm-ct-o{border:1px solid var(--u-line,rgba(127,127,127,.3));border-radius:12px;padding:12px 14px;margin-top:10px}.bm-ct-o>button{width:100%;min-height:44px;margin-top:10px}.bm-ct-v{font-size:17px;font-weight:800;white-space:nowrap}.bm-ct-h>summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px;margin-top:8px}.bm-ct-h>summary::-webkit-details-marker{display:none}.bm-ct-h>summary i{font-style:normal}.bm-ct-h[open]>summary i{transform:rotate(90deg)}';
   document.head.appendChild(css);
 })();
 
