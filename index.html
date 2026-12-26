@@ -2391,6 +2391,7 @@ function openGuide(){
     ["연속 기록","연속 경기 안타와 연속 이닝 무실점을 달마다 셉니다. 이어지고 있는 기록은 단장실의 기록 카운트다운에, 긴 기록은 기록실에 남습니다. 20경기 연속 안타나 25이닝 연속 무실점을 넘기면 본인 사기와 팬심이 오릅니다. 한 시즌 안에서만 셉니다."],
     ["첫 순간","1군에 처음 나온 선수의 데뷔전, 첫 안타, 첫 홈런, 첫 승, 첫 세이브 날짜와 상대가 선수 상세의 첫 순간에 남습니다. 게임을 시작하기 전에 이미 데뷔한 선수와 외국인 선수는 나오지 않습니다."],
     ["벤치클리어링","아주 드물게 경기 중 충돌로 양 팀 선수단이 모두 뛰어나옵니다. 두 선수가 출장 정지를 받습니다. 우리 팀 일이면 선수단과 함께할지, 공개 사과할지 정합니다."],
+    ["더블헤더와 불\u2060펜 데이","비로 밀린 경기 가운데 일부는 9월에 하루 두 경기로 치릅니다. 이때 야수와 중간 계투의 피로가 더 쌓입니다. 다섯 번째 선발이 약하거나 다쳐서 비면 감독이 알아서 선발 없이 중간 계투만으로 경기를 치릅니다. 선발은 쉬지만 중간 계투가 지칩니다. 전술이 좋은 감독일수록 잘 고릅니다. 결과는 월간 결산의 마운드 운영에 나옵니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -37404,7 +37405,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(window.bmSceneMake)window.bmSceneMake(a.y,a.m);
     return sec('이달의 명장면',window.bmSceneRow?window.bmSceneRow(a.y,a.m):'')+sec('2군에서 눈에 띈 선수',farm?row(who(farm.p)+' <small>'+farm.p.age+'세</small>',farm.t):'')+sec('부진했던 선수',cold?row(who(cold.p),cold.t):'')
       +sec('부상 · 복귀',hu.sort(function(x,y){return num(y.injury)-num(x.injury);}).slice(0,4).map(function(p){var i=p.bmInj||{};return row(who(p),(i.op||i.n||i.name||'부상')+(num(p.injury)?' · 약 '+(num(p.injury)>=45?Math.round(num(p.injury)/30)+'개월':num(p.injury)+'일'):''));}).join('')+(bk.length?row('복귀',names(bk)):'')+(il?'<div class="bm-ms-n">지금 부상자 '+il+'명</div>':''))
-      +sec('우천 취소',window.bmRainRow?window.bmRainRow(a.y,a.m):'')+sec('1군 변동',(up.length?row('콜업',names(up)):'')+(dn.length?row('말소',names(dn)):''));
+      +sec('우천 취소',window.bmRainRow?window.bmRainRow(a.y,a.m):'')+sec('마운드 운영',window.bmBDRow?window.bmBDRow(a.y,a.m):'')+sec('1군 변동',(up.length?row('콜업',names(up)):'')+(dn.length?row('말소',names(dn)):''));
   }
   function winter(t){
     var o=S.bmMS,h='';if(!o||Number(o.u)!==Number(t.id))return '';var now={};(t.players||[]).forEach(function(p){now[p.id]=1;});
@@ -37619,7 +37620,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmRainCard=function(){
     try{
       var m=num(S.month);if(m!==8&&m!==9||!me()||S.monthDone&&m===9)return '';var n=pend(S.user);if(n<3)return '';var g=grade();
-      return '<div class="card bm-rain" style="margin-bottom:13px"><div class="split"><h3>'+(m===9?'이번 달':'9월')+' 잔여 경기 일정</h3><span class="tag '+g[1]+'">선발층 '+g[0]+'</span></div><div>비로 밀린 '+n+'경기까지 9월에 '+(22+n)+'경기'+(m===8?' 이상을':'를')+' 치릅니다. 상대: '+esc(rival())+'</div><div class="sub" style="margin-top:6px">'+(g[1]==='bad'?'다섯 번째 선발 뒤가 약해 승률이 떨어질 수 있습니다. 선발 자원이나 중간 계투를 보강하면 줄어듭니다.':g[1]==='good'?'뒤를 받칠 투수가 많아 밀린 경기가 오히려 유리합니다.':'다른 구단과 비슷한 수준으로 버틸 수 있습니다.')+'</div></div>';
+      return '<div class="card bm-rain" style="margin-bottom:13px"><div class="split"><h3>'+(m===9?'이번 달':'9월')+' 잔여 경기 일정</h3><span class="tag '+g[1]+'">선발층 '+g[0]+'</span></div><div>비로 밀린 '+n+'경기까지 9월에 '+(22+n)+'경기'+(m===8?' 이상을':'를')+' 치릅니다. 상대: '+esc(rival())+'.'+(window.bmDHText?window.bmDHText():'')+'</div><div class="sub" style="margin-top:6px">'+(g[1]==='bad'?'다섯 번째 선발 뒤가 약해 승률이 떨어질 수 있습니다. 선발 자원이나 중간 계투를 보강하면 줄어듭니다.':g[1]==='good'?'뒤를 받칠 투수가 많아 밀린 경기가 오히려 유리합니다.':'다른 구단과 비슷한 수준으로 버틸 수 있습니다.')+'</div></div>';
     }catch(e){return '';}
   };
   /* 리그·시즌 창 */
@@ -39640,6 +39641,73 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
   }
   window.__bm200={brawl:brawl,live:live,st:st};
+})();
+
+</script>
+<script>
+/* ===== SECTION 201: 더블헤더 · 불펜 데이 — 밀린 경기의 일부는 하루 두 경기로, 선발이 모자라면 감독이 알아서 계투진만으로 치른다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec201)return;window.__bmSec201=1;
+  var BP='불\u2060펜 데이';
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|불펜/.test(String(p&&p.pos||''));}
+  function team(id){return (S.teams||[]).find(function(t){return num(t.id)===num(id);});}
+  function me(){return team(S.user);}
+  function nick(id){var t=team(id);return t?String(t.name).split(' ').pop():'';}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function st(){var Y=num(S.year);if(!S.bmBD||S.bmBD.y!==Y)S.bmBD={y:Y,p:{},L:[],D:[],k:{}};return S.bmBD;}
+  function up(p){return p.squad==='1군'&&!p.onIL&&!(num(p.injury)>15)&&!(num(p.disciplineDays)>0);}
+  function sps(t){return (t.players||[]).filter(function(p){return p.pos==='선발'&&up(p);}).sort(function(a,b){return num(b.overall)-num(a.overall);});}
+  function rps(t){return (t.players||[]).filter(function(p){return isPit(p)&&p.pos!=='선발'&&up(p);}).sort(function(a,b){return num(b.overall)-num(a.overall);});}
+  function avg(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:0;}
+  /* 비로 밀린 경기 가운데 하루에 두 경기를 치르는 날 (두 팀에 똑같이 적용) */
+  function dh(id){return S.bmRain&&S.bmRain.y===num(S.year)?S.bmRain.L.filter(function(g){return (g[1]*7+g[2]*3+g[3]*5+g[0])%5<2&&(g[2]===num(id)||g[3]===num(id));}):[];}
+  window.bmDHText=function(){var L=dh(S.user);return L.length?' 이 가운데 '+L.length+'번은 하루 두 경기(더블헤더)입니다.':'';};
+  /* 감독의 판단: 다섯 번째 선발이 약하거나 비었을 때, 계투진이 지치지 않았으면 */
+  function plan(t,m){
+    var z=st(),k=t.id+'-'+m;if(z.p[k])return z.p[k];
+    var A=sps(t),R=rps(t).slice(0,6),five=A[4]?num(A[4].overall):52,q=avg(R.map(function(p){return num(p.overall);})),f=avg(R.map(function(p){return num(p.bmPFatigue);})),n=0;
+    if(R.length>=5){
+      var gap=q-five;n=(A.length<5?2:0)+(gap>=14?2:gap>=9?1:0)+(m===9&&dh(t.id).length>=2?1:0)-(f>=14?2:f>=9?1:0)+(Math.random()<.4?-1:0);var used=0;for(var q0=4;q0<m;q0++)used+=(z.p[t.id+'-'+q0]||[0])[0];n=Math.max(0,Math.min(n,A.length<4?3:2,8-used));
+      /* 전술이 좋은 감독일수록 이득이 되는 날을 고른다 */
+      var c=num(t.id)===num(S.user)&&S.coaching&&S.coaching.manager?num(S.coaching.manager.tactics)||78:78;
+      var g=Math.max(-.06,Math.min(.05,(gap-11)*.006+(c-78)*.003));return z.p[k]=[n,g];
+    }
+    return z.p[k]=[0,0];
+  }
+  var base=window.bmRainAdj;
+  window.bmRainAdj=function(t){var v=base?base(t):0;try{var m=num(S.month);if(m>=4&&m<=9){var p=plan(t,m);v+=p[0]*p[1]/(m===9?25:21);}}catch(e){}return v;};
+  /* 우리 팀의 그달 결과를 경기로 남긴다: 월간 승패를 넘지 않게 */
+  function make(y,m){
+    var z=st(),t=me(),k='g'+m;if(z.k[k]||z.y!==y||m<4||m>9||!t)return;var M=(t.monthly||[])[(t.monthly||[]).length-1];if(!M||num(M.month)!==m)return;z.k[k]=1;
+    var w=num(M.wins),l=num(M.losses),p=z.p[t.id+'-'+m]||[0,0],o=S.teams.filter(function(x){return x!==t;}),win=function(q){if(w<=0&&l<=0)return null;var r=w>0&&(l<=0||Math.random()<q);if(r)w--;else l--;return r?1:0;};
+    var use={};for(var i=0;i<p[0];i++){var d=ri(2,29);while(use[d])d=ri(2,29);use[d]=1;var a=win(.5+p[1]);if(a===null)break;z.L.push({m:m,d:d,o:num(o[ri(0,o.length-1)].id),n:ri(6,8),w:a});}
+    z.L.sort(function(a,b){return a.m-b.m||a.d-b.d;});
+    if(m===9)dh(t.id).forEach(function(g){var d=ri(3,28);while(use[d])d=ri(3,28);use[d]=1;var a=win(.5),b=win(.5);if(a===null||b===null)return;z.D.push({d:d,o:g[2]===num(t.id)?g[3]:g[2],w:a+b});});
+  }
+  function wl(L){var w=L.filter(function(x){return x.w;}).length;return (w?w+'승':'')+(w&&w<L.length?' ':'')+(w<L.length?(L.length-w)+'패':'');}
+  function dhT(x){return nick(x.o)+'전 '+(x.w===2?'두 경기 모두 승리':x.w===1?'1승 1패':'두 경기 모두 패배');}
+  window.bmBDRow=function(y,m){
+    try{make(num(y),num(m));}catch(e){return '';}var z=S.bmBD;if(!z||z.y!==num(y))return '';var L=z.L.filter(function(x){return x.m===num(m);}),h='';
+    if(L.length)h+='<div class="bm-ms-r"><span>'+BP+' '+L.length+'경기 <small>'+wl(L)+'</small></span><em>'+L.map(function(x){return x.d+'일 '+esc(nick(x.o))+'전';}).join(', ')+'</em></div>';
+    if(num(m)===9)z.D.forEach(function(x){h+='<div class="bm-ms-r"><span>더블헤더 <small>9월 '+x.d+'일</small></span><em>'+esc(dhT(x))+'</em></div>';});return h;
+  };
+  window.bmMonthAfter=window.bmMonthAfter||[];
+  window.bmMonthAfter.push(function(a,y,m){
+    if(m<4||m>9)return;make(y,m);var z=st();
+    S.teams.forEach(function(t){
+      var n=(z.p[t.id+'-'+m]||[0])[0],d=m===9?dh(t.id).length:0;if(!n&&!d)return;
+      rps(t).slice(0,7).forEach(function(p){p.bmPFatigue=Math.round(Math.min(40,num(p.bmPFatigue)+n*1.1+d*.7)*10)/10;});
+      if(n)sps(t).slice(0,4).forEach(function(p){p.bmPFatigue=Math.round(Math.max(0,num(p.bmPFatigue)-n*.9)*10)/10;});
+      if(d)(t.players||[]).forEach(function(p){if(!isPit(p)&&up(p)&&num(p.overall)>=70)p.bmFatigue=Math.round((num(p.bmFatigue)+d*.6)*10)/10;});
+    });
+    var L=z.L.filter(function(x){return x.m===m;});if(L.length)news('['+BP+'] 감독이 '+m+'월 '+L.length+'경기를 선발 없이 치렀습니다 ('+wl(L)+')','low');
+    if(m===9&&z.D.length){var s=z.D.reduce(function(v,x){return v+x.w-1;},0);news('[더블헤더] '+z.D.map(dhT).join(', '),'low');if(s&&window.bmShiftTeamMorale)window.bmShiftTeamMorale(me(),s>0?1:-1,'더블헤더 결과');}
+  });
+  window.__bm201={plan:plan,dh:dh,make:make,st:st};
 })();
 
 </script>
