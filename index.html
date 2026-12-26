@@ -2392,6 +2392,7 @@ function openGuide(){
     ["첫 순간","1군에 처음 나온 선수의 데뷔전, 첫 안타, 첫 홈런, 첫 승, 첫 세이브 날짜와 상대가 선수 상세의 첫 순간에 남습니다. 게임을 시작하기 전에 이미 데뷔한 선수와 외국인 선수는 나오지 않습니다."],
     ["벤치클리어링","아주 드물게 경기 중 충돌로 양 팀 선수단이 모두 뛰어나옵니다. 두 선수가 출장 정지를 받습니다. 우리 팀 일이면 선수단과 함께할지, 공개 사과할지 정합니다."],
     ["더블헤더와 불\u2060펜 데이","비로 밀린 경기 가운데 일부는 9월에 하루 두 경기로 치릅니다. 이때 야수와 중간 계투의 피로가 더 쌓입니다. 다섯 번째 선발이 약하거나 다쳐서 비면 감독이 알아서 선발 없이 중간 계투만으로 경기를 치릅니다. 선발은 쉬지만 중간 계투가 지칩니다. 전술이 좋은 감독일수록 잘 고릅니다. 결과는 월간 결산의 마운드 운영에 나옵니다."],
+    ["야구인 2세","아주 드물게 은퇴한 스타의 아들이 신인 드래프트에 나옵니다. 우리 팀에서 뛰었던 선수의 아들을 지명하면 팬심과 본인 사기가 오르고, 다른 팀에 가면 팬들이 아쉬워합니다. 게임 안에서 은퇴한 우리 선수의 아들도 몇 년 뒤 나올 수 있습니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -21245,7 +21246,8 @@ function commitPick(st,team,p,round){
   }
   if(typeof window.bmAssignFate==='function')window.bmAssignFate(p,round);
   (team.players||[]).push(p);
-  st.picks.push({teamId:Number(team.id),teamName:team.name,round,pickNo:st.picks.length+1,id:p.id,name:p.name,pos:p.pos,ovr:p.overall,pot:p.pot,source:src,squad:p.squad,star:!!p.bmStar});
+  st.picks.push({teamId:Number(team.id),teamName:team.name,round,pickNo:st.picks.length+1,id:p.id,name:p.name,pos:p.pos,ovr:p.overall,pot:p.pot,source:src,squad:p.squad,star:!!p.bmStar,son:p.bmSon?1:0});
+  if(p.bmSon&&window.bmSonPick)window.bmSonPick(p,team,round);
   return true;
 }
 
@@ -21386,7 +21388,7 @@ window.bmStartRookieDraft=function(clsYear){
       S.bmDraftState=null;
       S.draftDoneYears[clsYear]=false;
     }
-    const st=buildState(clsYear);
+    const st=buildState(clsYear);if(window.bmSonMake)window.bmSonMake(st);
     S.draftDoneYears[clsYear]=true;
     S.bmDraftState=st;
     const mine=advanceToUser(st);
@@ -21475,7 +21477,7 @@ function drawDraft(st){
   all.forEach(p=>{if(!p.bmDraftPosLocked){if(p.pos==='투수')p.pos=Math.random()<0.55?'선발':'불펜';p.bmDraftPosLocked=true;}});
   const rows=shown.map(function(p){
     if(!p.bmAmStats)p.bmAmStats=makeAmStats(p);
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.22)"><div style="flex:1;min-width:0"><div><b>'+p.name+'</b>'+(p.bmStar?' <span class="tag good">즉전</span>':'')+' <span class="sub">'+dPos(p.pos)+' · '+(p.rookieSource||'')+' · '+p.age+'세</span></div><div class="sub">'+amText(p)+'</div></div>'
+    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.22)"><div style="flex:1;min-width:0"><div><b>'+p.name+'</b>'+(p.bmStar?' <span class="tag good">즉전</span>':'')+(window.bmSonTag?window.bmSonTag(p):'')+' <span class="sub">'+dPos(p.pos)+' · '+(p.rookieSource||'')+' · '+p.age+'세</span></div><div class="sub">'+amText(p)+'</div>'+(window.bmSonLine?window.bmSonLine(p):'')+'</div>'
       +'<div style="text-align:right;min-width:58px"><b style="font-size:17px">'+p.overall+'</b><div class="sub">잠재 '+window.bmPotHTML(p.pot,p)+'</div></div><button class="primary" onclick="bmDraftUserPick(\''+p.id+'\')">지명</button></div>';
   }).join('');
   const mine=st.picks.filter(x=>Number(x.teamId)===Number(S.user));
@@ -38742,6 +38744,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     ((S.bmNk&&S.bmNk.L)||[]).forEach(function(e){if(e.y===y&&num(e.t)===u)add(10.95,'별명',e.n+' ‘'+e.w+'’ ('+e.d+')',34);});
     var rc=(S.bmRaceH||{})[y];if(rc&&num(rc.u)===u)add(9.9,'순위',rc.ok?'마지막 날에 '+(rc.k===1?'정규시즌 우승':rc.k===5?'가을야구 진출':rc.k+'위 이상')+' 확정':'마지막 날에 밀려 '+rc.r+'위',58,!rc.ok);
     ((S.bmFire&&S.bmFire.L)||[]).forEach(function(e){if(e.y===y)add(num(e.m),'경질',e.n+' 감독 경질, '+e.i+' 대행 체제',62,1);});
+    ((S.bmSon&&S.bmSon.L)||[]).forEach(function(e){if(e.c-1===y&&e.to===u)add(9.6,'신인',(e.t===u?'우리 팀에서 뛰었던 ':nick(e.t)+' 출신 ')+e.f+'의 아들 '+e.n+' 지명',e.t===u?72:44);});
     ((S.bmBC&&S.bmBC.L)||[]).forEach(function(e){if(e.y===y&&(e.a===u||e.b===u))add(num(e.m)+.27,'사건',nick(e.a===u?e.b:e.a)+'전 벤치클리어링',64,1);});
     ((S.bmStk&&S.bmStk.L)||[]).forEach(function(e){if(e.y===y&&e.t===u&&e.c>=(e.k==='h'?20:25))add(num(e.m)+.28,'대기록',e.n+' '+e.c+(e.k==='h'?'경기 연속 안타':'이닝 연속 무실점'),44+e.c*.5);});
     ((S.bmMC&&S.bmMC.u===u&&S.bmMC.L)||[]).forEach(function(e){if(e.y===y)add(num(e.m)+.25,e.b?'대기록':'통산',e.n+' 통산 '+String(e.v).replace(/\B(?=(\d{3})+$)/g,',')+e.w,e.b?70:30);});
@@ -39708,6 +39711,72 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(m===9&&z.D.length){var s=z.D.reduce(function(v,x){return v+x.w-1;},0);news('[더블헤더] '+z.D.map(dhT).join(', '),'low');if(s&&window.bmShiftTeamMorale)window.bmShiftTeamMorale(me(),s>0?1:-1,'더블헤더 결과');}
   });
   window.__bm201={plan:plan,dh:dh,make:make,st:st};
+})();
+
+</script>
+<script>
+/* ===== SECTION 202: 야구인 2세 — 은퇴한 스타의 아들이 아주 드물게 드래프트에 나온다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec202)return;window.__bmSec202=1;
+  var REAL=.07,OLD=.04,WAIT=4;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  function wp(a,w){var s=a.reduce(function(x,p){return x+w(p);},0),r=Math.random()*s;for(var i=0;i<a.length;i++){r-=w(a[i]);if(r<=0)return a[i];}return a[a.length-1];}
+  function isPit(s){return /투수|선발|불펜|계투|마무리|셋업/.test(String(s||''));}
+  function pos(s){return s==='불펜'||s==='중간계투'?'중간 계투':s||'';}
+  function nick(id){var t=(S.teams||[]).find(function(x){return num(x.id)===num(id);});return t?String(t.name).split(' ').pop():'';}
+  function mine(id){return num(id)===num(S.user);}
+  function st(){if(!S.bmSon||!Array.isArray(S.bmSon.L))S.bmSon={L:[],u:{}};return S.bmSon;}
+  function news(m,l,y,mo){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  /* 게임에서 은퇴한 선수: 오래 뛰었거나 상을 받은 스타만, 은퇴 뒤 네 해가 지나야 아들이 나온다 */
+  function dads(cls){
+    var u=st().u,seen={},L=[];(S.retiredLegends||[]).map(function(r){return [r,1];}).concat((S.retirementCeremonies||[]).map(function(r){return [r,0];})).forEach(function(x){
+      var r=x[0],k=String(r.playerId!=null?r.playerId:r.name);if(!r||!r.name||seen[k]||u[k]||!/^[가-힣]{2,4}$/.test(r.name)||num(r.year)>cls-1-WAIT)return;
+      if(!(x[1]||num(r.awardsCount)>0||num(r.legendScore)>=.8||num(r.yearsWithClub)>=12&&num(r.ovr)>=70))return;seen[k]=1;L.push({k:k,n:r.name,t:num(r.teamId),p:r.pos,y:num(r.year),l:x[1],w:(mine(r.teamId)?3:1)*(x[1]?2.5:1)});
+    });return L;
+  }
+  function given(pool,no){var a=pool.filter(function(p){return /^[가-힣]{3}$/.test(p.name);}).map(function(p){return p.name.slice(1);}).filter(function(g){return g!==no;});return a.length?pick(a):'';}
+  window.bmSonMake=function(s,force){
+    try{
+      if(!s||!s.pool||s.son)return null;s.son=1;var cls=num(s.cls),L=dads(cls),D=null;
+      if(L.length&&(force||Math.random()<REAL))D=wp(L,function(d){return d.w;});
+      var val=function(p){return num(p.pot)*.72+num(p.overall)*.28;},C=s.pool.filter(function(p){return !p.bmDraftAssigned&&!p.bmOverseas&&/^[가-힣]{3}$/.test(p.name);}).sort(function(a,b){return val(b)-val(a);}).slice(2,28);if(!C.length)return null;
+      if(!D){
+        if(!force&&Math.random()>=OLD)return null;
+        /* 게임이 시작되기 전에 은퇴한 스타 */
+        var T=wp(S.teams,function(t){return mine(t.id)?3:1;}),q=pick(C);D={k:'',n:q.name.charAt(0)+given(s.pool,q.name.slice(1)),t:num(T.id),p:Math.random()<.45?'선발':pick(['포수','유격수','1루수','3루수','중견수']),y:0,l:0};
+      }
+      var same=C.filter(function(p){return isPit(p.pos)===isPit(D.p);}),p=same.length&&Math.random()<.72?pick(same):pick(C),sur=D.n.charAt(0),names={};s.pool.forEach(function(x){names[x.name]=1;});(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(x){names[x.name]=1;});});
+      var nm=p.name;if(nm.charAt(0)!==sur||nm===D.n){for(var i=0;i<40;i++){nm=sur+given(s.pool,D.n.slice(1));if(nm.length===3&&!names[nm]&&nm!==D.n)break;}}if(nm.length!==3||nm===D.n)return null;
+      p.name=nm;p.pot=Math.min(96,num(p.pot)+2);p.bmSon={f:D.n,t:D.t,p:pos(D.p),y:D.y,l:D.l};if(D.k)st().u[D.k]=1;
+      st().L.push({c:cls,n:nm,f:D.n,t:D.t});news('[야구인 2세] '+cls+' 신인 드래프트에 '+nick(D.t)+'에서 뛰었던 '+D.n+'의 아들 '+nm+'('+pos(p.pos)+', '+(p.rookieSource||'고교')+') 선수가 나왔습니다',mine(D.t)?'high':'medium');return p;
+    }catch(e){console.error('SEC202',e);return null;}
+  };
+  /* 지명 직후 */
+  window.bmSonPick=function(p,team,round){
+    try{
+      var b=p&&p.bmSon;if(!b)return;var home=mine(b.t),to=mine(team.id),e=st().L.find(function(x){return x.n===p.name&&x.f===b.f;});if(e){e.to=num(team.id);e.i=p.id;e.r=round;}
+      if(to){
+        p.morale=Math.min(100,num(p.morale==null?70:p.morale)+(home?12:5));if(window.bmAddFanReaction)window.bmAddFanReaction(home?5:2,home?'[대를 이어] '+b.f+'의 아들 '+p.name+', 아버지의 팀으로':'[드래프트] 야구인 2세 '+p.name+' 지명에 기대감','야구인 2세');
+        news('[야구인 2세] 구단이 '+(home?'우리 팀에서 뛰었던 ':nick(b.t)+' 출신 ')+b.f+'의 아들 '+p.name+' 선수를 '+round+'라운드에 지명했습니다','high');
+      }else if(home){if(window.bmAddFanReaction)window.bmAddFanReaction(-2,'[아쉬움] '+b.f+'의 아들 '+p.name+', '+nick(team.id)+' 유니폼','야구인 2세');news('[야구인 2세] 우리 팀에서 뛰었던 '+b.f+'의 아들 '+p.name+' 선수는 '+nick(team.id)+'의 지명을 받았습니다','medium');}
+      if(p.bmFin!=null&&Math.random()<.5)p.bmFin=num(p.bmFin)+1+Math.floor(Math.random()*3);
+    }catch(x){console.error('SEC202',x);}
+  };
+  window.bmSonTag=function(p){return p&&p.bmSon?' <span class="tag gold">야구인 2세</span>':'';};
+  window.bmSonLine=function(p){var b=p&&p.bmSon;return b?'<div class="sub">아버지 '+esc(b.f)+' · '+(mine(b.t)?'우리 팀':esc(nick(b.t)))+' '+esc(b.p)+' 출신'+(b.l?' · 영구결번':'')+'</div>':'';};
+  if(typeof window.profile==='function'){
+    var _pf=window.profile;
+    window.profile=function(id){
+      var r=_pf.apply(this,arguments);
+      try{var p=window.bmProfilePlayer,m=document.getElementById('modal'),h=m&&m.querySelector('h2');if(p&&p.bmSon&&h&&String(p.id)===String(id)&&!m.querySelector('.bm-son')){var d=document.createElement('div');d.className='bm-son';d.style.margin='4px 0 6px';d.innerHTML='<span class="tag gold">야구인 2세</span> '+window.bmSonLine(p).replace('<div class="sub">','<span class="sub">').replace('</div>','</span>');h.parentNode.insertBefore(d,h.nextSibling);}}catch(e){}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  window.__bm202={dads:dads,st:st};
 })();
 
 </script>
