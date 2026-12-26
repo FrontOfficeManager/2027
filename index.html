@@ -1643,7 +1643,42 @@ if (typeof define === 'function' && define.amd) {
 } else if( typeof module !== 'undefined' && module != null ) {
   module.exports = LZString
 }
-  window.__bmLZ=LZString;
+  window.__bmLZ=LZString;LZString.__slowC=LZString.compressToUTF16;
+  /* 저장본 압축 고속화: LZString.compressToUTF16과 결과가 같다. 백그라운드 압축에도 이 함수를 그대로 옮겨 쓴다 */
+  LZString.compressToUTF16=function(z){
+    if(z==null)return '';
+    var N=z.length,one=new Int32Array(65536),mk=new Uint8Array(65536),cap=1<<18,mask=cap-1,hk=new Int32Array(cap),hc=new Uint16Array(cap),hv=new Int32Array(cap),cnt=0;
+    var out=new Uint16Array(Math.max(1024,N>>3)),op=0,acc=0,nb=0,ds=3,num=2,enl=2,w=-1,ws=-1;
+    function put(v,n){while(n-->0){acc=(acc<<1)|(v&1);v>>>=1;if(++nb===15){if(op>=out.length){var o=new Uint16Array(out.length*2);o.set(out);out=o;}out[op++]=acc+32;acc=0;nb=0;}}}
+    function step(){if(--enl===0){enl=Math.pow(2,num);num++;}}
+    function emit(){
+      if(ws>=0&&mk[ws]){if(ws<256){put(0,num);put(ws,8);}else{put(1,num);put(ws,16);}step();mk[ws]=0;}
+      else put(w,num);
+      step();
+    }
+    function grow(){
+      var a=hk,b=hc,c=hv,m=cap;cap*=2;mask=cap-1;hk=new Int32Array(cap);hc=new Uint16Array(cap);hv=new Int32Array(cap);
+      for(var i=0;i<m;i++)if(c[i]){var h=(Math.imul(a[i],-1640531535)^Math.imul(b[i],40503))>>>7&mask;while(hv[h])h=(h+1)&mask;hk[h]=a[i];hc[h]=b[i];hv[h]=c[i];}
+    }
+    for(var i=0;i<N;i++){
+      var c=z.charCodeAt(i);
+      if(!one[c]){one[c]=ds++;mk[c]=1;}
+      if(w<0){w=one[c];ws=c;continue;}
+      var h=(Math.imul(w,-1640531535)^Math.imul(c,40503))>>>7&mask,v;
+      while((v=hv[h])&&(hk[h]!==w||hc[h]!==c))h=(h+1)&mask;
+      if(v){w=v;ws=-1;continue;}
+      emit();
+      hk[h]=w;hc[h]=c;hv[h]=ds++;if(++cnt*2>cap)grow();
+      w=one[c];ws=c;
+    }
+    if(w>=0)emit();
+    put(2,num);
+    do{put(0,1);}while(nb!==0);
+    var u=out.subarray(0,op),r='';
+    if(typeof TextDecoder!=='undefined')r=new TextDecoder('utf-16le',{ignoreBOM:true}).decode(u);
+    else for(var x=0;x<op;x+=8192)r+=String.fromCharCode.apply(null,u.subarray(x,x+8192));
+    return r+' ';
+  };
   var PREFIX='BMS1:';
   window.bmPackSave=function(raw){
     if(typeof raw!=='string'||!raw)return raw;
@@ -1821,7 +1856,10 @@ window.bmSaveMain=function(state){
   }
   __bmSavePending=st;
   if(__bmSaveTimer)clearTimeout(__bmSaveTimer);
-  __bmSaveTimer=setTimeout(__bmFlushAsync,700);
+  __bmSaveTimer=setTimeout(function(){
+    if(!window.requestIdleCallback){__bmFlushAsync();return;}
+    requestIdleCallback(function(){if(__bmSavePending&&!__bmSaveTimer)__bmFlushAsync();},{timeout:2500});__bmSaveTimer=null;
+  },700);
   return true;
 };
 /* 저장 키를 읽기 전에는 대기 중인 저장을 먼저 기록하고, 저장 키에 직접 쓰면(슬롯 불러오기 등) 대기 저장을 취소한다.
@@ -17558,17 +17596,18 @@ select#bmTradeReceive,select#bmTradeGive{display:none!important}
   }
   window.bmSaveSlot=function(i){
     i=Number(i);if(!S||SLOT_KEYS.indexOf(i)<0)return;
-    var raw;try{raw=bmCompactSavePayload(S);if(typeof window.bmPackSave==='function')raw=window.bmPackSave(raw);}catch(e){return alert('현재 게임을 저장할 수 없습니다.');}
-    var write=function(){
+    var doWrite=function(){
+      var raw;try{raw=bmCompactSavePayload(S);if(typeof window.bmPackSave==='function')raw=window.bmPackSave(raw);}catch(e){return alert('현재 게임을 저장할 수 없습니다.');}
       try{
         localStorage.setItem(slotKey(i),raw);
-        var m=loadSlotMeta(),sm=summaryOf(raw);sm.savedAt=Date.now();m[i]=sm;saveSlotMeta(m);
+        var m=loadSlotMeta(),me=(S.teams||[]).find(function(x){return Number(x.id)===Number(S.user);})||{},sm={teamName:me.name||'?',year:n(S.year),month:n(S.month),w:n(me.w),l:n(me.l),difficulty:S.difficulty||'normal',scenario:S.scenario||'standard'};sm.savedAt=Date.now();m[i]=sm;saveSlotMeta(m);
         if(typeof render==='function')render('save');
         alert('슬롯 '+i+'에 저장했습니다.');
       }catch(e){
         alert('저장 공간이 부족합니다. 다른 슬롯을 삭제하거나 파일로 내보낸 뒤 다시 시도해 주세요.');
       }
     };
+    var write=function(){var ev=window.event;if(ev&&ev.isTrusted&&typeof window.bmWithLoader==='function')window.bmWithLoader('슬롯 '+i+'에 저장 중',doWrite,'현재 진행 상황을 기록하고 있어요');else doWrite();};
     var exists=false;try{exists=!!localStorage.getItem(slotKey(i));}catch(e){}
     if(exists&&typeof window.bmConfirmAction==='function')window.bmConfirmAction('슬롯 덮어쓰기','슬롯 '+i+'의 기존 저장을 현재 진행 상황으로 덮어쓸까요?',write,'덮어쓰기',false);
     else write();
@@ -23453,7 +23492,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
   var modalObs=null;
   function watchModal(){
     if(modalObs)return;var m=$('modal');if(!m||typeof MutationObserver==='undefined')return;
-    var t=null;modalObs=new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){neutralize(m);},20);});
+    var t=null;modalObs=new MutationObserver(function(){try{neutralize(m);}catch(e){}clearTimeout(t);t=setTimeout(function(){neutralize(m);},60);});
     modalObs.observe(m,{childList:true,subtree:true});
   }
 
@@ -23635,10 +23674,11 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
       var c=document.getElementById('content'),key=null,same=false,pos=[];
       try{key=(typeof pg==='string'?pg:lastPg)+'|'+(typeof S!=='undefined'&&S?S.year*100+S.month:'');same=key===lastPg0;if(same)pos=boxes(c).map(function(x){return [x.scrollLeft,x.scrollTop];});}catch(e){}
       var moved=typeof pg==='string'&&lastPg!==null&&pg!==lastPg;if(typeof pg==='string')lastPg=pg;lastPg0=key;
+      try{if(moved&&window.pageYOffset>0)window.scrollTo(0,0);}catch(e){}
       var r=_prev.apply(this,arguments);
       try{
         if(c&&same){c.classList.remove('bm-u-enter','bm-u-enter2');if(pos.some(function(p){return p[0]||p[1];})){var b=boxes(c);if(b.length===pos.length)b.forEach(function(x,i){if(pos[i][0])x.scrollLeft=pos[i][0];if(pos[i][1])x.scrollTop=pos[i][1];});}}
-        else if(c){var e2=c.classList.contains('bm-u-enter');c.classList.toggle('bm-u-enter',!e2);c.classList.toggle('bm-u-enter2',e2);if(window.bmUHold)window.bmUHold(c);if(moved&&window.pageYOffset>0)window.scrollTo(0,0);}
+        else if(c){var e2=c.classList.contains('bm-u-enter');c.classList.toggle('bm-u-enter',!e2);c.classList.toggle('bm-u-enter2',e2);if(window.bmUHold)window.bmUHold(c);}
         toast();
       }catch(e){}
       return r;
@@ -23693,7 +23733,7 @@ body.bm-light .bm-u-confirm-row{background:linear-gradient(180deg,transparent,#f
       var n=parseInt(m[1],16),ch=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
       var L=.2126*ch[0]+.7152*ch[1]+.0722*ch[2];
       /* 흰 글자 대비가 3.2:1 이하이면 검은 글자 */
-      document.documentElement.style.setProperty('--club-on',(1.05/(L+.05))<3.2?'#10141a':'#ffffff');
+      var on=(1.05/(L+.05))<3.2?'#10141a':'#ffffff';if(document.documentElement.style.getPropertyValue('--club-on')!==on)document.documentElement.style.setProperty('--club-on',on);
     }catch(e){}
   }
   window.bmUIClubOn=onColor;
@@ -40790,5 +40830,17 @@ document.addEventListener('click',function(e){
   var s=e.target&&e.target.closest&&e.target.closest('summary'),d=s&&s.parentNode;if(!d||d.nodeName!=='DETAILS')return;
   if(d.open)d.classList.remove('bm-u-open');else{d.classList.add('bm-u-open');setTimeout(function(){d.classList.remove('bm-u-open');},300);}
 },true);
+</script>
+<script>
+/* ===== SECTION 217: 화면 정리를 보이기 전에 끝내 뒤늦게 밀리지 않게 ===== */
+(function(){
+  if(typeof window.bmHook!=='function')return;
+  window.bmHook('render','SEC217/settle',function(prev){return function(){
+    var r=prev.apply(this,arguments);
+    try{if(window.bmTidyPage)window.bmTidyPage();if(window.bmUINeutralize)window.bmUINeutralize(document.getElementById('content'));}catch(e){console.error('SEC217',e);}
+    return r;
+  };});
+  try{(0,eval)('render=window.render');}catch(e){}
+})();
 </script>
 </body></html>
