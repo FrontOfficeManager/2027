@@ -2395,6 +2395,7 @@ function openGuide(){
     ["야구인 2세","아주 드물게 은퇴한 스타의 아들이 신인 드래프트에 나옵니다. 우리 팀에서 뛰었던 선수의 아들을 지명하면 팬심과 본인 사기가 오르고, 다른 팀에 가면 팬들이 아쉬워합니다. 게임 안에서 은퇴한 우리 선수의 아들도 몇 년 뒤 나올 수 있습니다."],
     ["선수 메모","선수 상세의 이름 아래에서 꼬리표와 짧은 메모를 남길 수 있습니다. 알림 달을 정하면 그달 단장실의 추천 업무에 나옵니다. 메모는 즐겨찾기 화면 위쪽에 모이고, 목록에서는 이름 뒤에 파란 점이 붙습니다."],
     ["시구 행사","4월부터 9월까지 한 달에 한 번, 한 시즌에 세 번 재정 창에서 열 수 있습니다. 은퇴한 우리 스타, 시민 영웅, 인기 연예인, 어린이 팬 가운데 고릅니다. 팬심이 높을수록 관중 수입이 많고, 행사가 잦거나 같은 손님을 또 부르면 효과가 줄어듭니다."],
+    ["구단 다큐멘터리","몇 시즌에 한 번, 2월에 한 시즌을 촬영하고 싶다는 제안이 옵니다. 허락하면 촬영비를 받지만 부진한 달에는 선수단이 부담을 느껴 팀 사기가 떨어집니다. 시즌이 끝나면 공개되고, 성적이 좋거나 명장면이 많을수록 흥행해 팬심과 수익이 늘어납니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -34870,6 +34871,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(window.bmMCCard&&!document.getElementById('bmMCCard')){var mc=window.bmMCCard();if(mc){c.insertBefore(mc,hero);cards.unshift(mc);}}
     if(window.bmPECard&&!document.getElementById('bmPECard')){var pe=window.bmPECard();if(pe){c.insertBefore(pe,hero);cards.unshift(pe);}}
     if(window.bmBCCard&&!document.getElementById('bmBCCard')){var bc=window.bmBCCard();if(bc){c.insertBefore(bc,hero);cards.unshift(bc);}}
+    if(window.bmDocCard&&!document.getElementById('bmDocCard')){var dc=window.bmDocCard();if(dc){c.insertBefore(dc,hero);cards.unshift(dc);}}
     if(window.bmIncCard&&!document.getElementById('bmIncCard')){var ic=window.bmIncCard();if(ic){c.insertBefore(ic,hero);cards.unshift(ic);}}
     var g=c.querySelector(':scope > .bm-hm-ask');
     var ask=function(k,name,sum,el){
@@ -34878,7 +34880,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
     cards.forEach(function(e){
       var h=tx(e.querySelector('h3')),n;
-      if(e.id==='bmBCCard'){hideTitle(e);ask('bc','벤치클리어링','<em class="w">'+esc(tx(e.querySelector('.bm-bc-n')))+'</em>',e);}
+      if(e.id==='bmDocCard'){hideTitle(e);ask('dc','구단 다큐멘터리','<em class="w">촬영 제안</em>',e);}
+      else if(e.id==='bmBCCard'){hideTitle(e);ask('bc','벤치클리어링','<em class="w">'+esc(tx(e.querySelector('.bm-bc-n')))+'</em>',e);}
       else if(e.id==='bmPECard'){hideTitle(e);ask('pe','가을야구 엔트리','<em class="w">의견 낼 수 있음</em>',e);}
       else if(e.id==='bmMCCard'){n=[].map.call(e.querySelectorAll('.bm-mc-n'),tx);hideTitle(e);ask('mc','대기록 기념행사','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmRQCard'){n=[].map.call(e.querySelectorAll('.bm-rq-n'),tx);hideTitle(e);ask('rq','선수의 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
@@ -38746,6 +38749,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     ((S.bmNk&&S.bmNk.L)||[]).forEach(function(e){if(e.y===y&&num(e.t)===u)add(10.95,'별명',e.n+' ‘'+e.w+'’ ('+e.d+')',34);});
     var rc=(S.bmRaceH||{})[y];if(rc&&num(rc.u)===u)add(9.9,'순위',rc.ok?'마지막 날에 '+(rc.k===1?'정규시즌 우승':rc.k===5?'가을야구 진출':rc.k+'위 이상')+' 확정':'마지막 날에 밀려 '+rc.r+'위',58,!rc.ok);
     ((S.bmFire&&S.bmFire.L)||[]).forEach(function(e){if(e.y===y)add(num(e.m),'경질',e.n+' 감독 경질, '+e.i+' 대행 체제',62,1);});
+    ((S.bmDoc&&S.bmDoc.L)||[]).forEach(function(e){if(e.y===y&&e.end)add(10.98,'다큐',e.y+'시즌 다큐멘터리 공개 ('+e.g+')',46);});
     ((S.bmSon&&S.bmSon.L)||[]).forEach(function(e){if(e.c-1===y&&e.to===u)add(9.6,'신인',(e.t===u?'우리 팀에서 뛰었던 ':nick(e.t)+' 출신 ')+e.f+'의 아들 '+e.n+' 지명',e.t===u?72:44);});
     ((S.bmBC&&S.bmBC.L)||[]).forEach(function(e){if(e.y===y&&(e.a===u||e.b===u))add(num(e.m)+.27,'사건',nick(e.a===u?e.b:e.a)+'전 벤치클리어링',64,1);});
     ((S.bmStk&&S.bmStk.L)||[]).forEach(function(e){if(e.y===y&&e.t===u&&e.c>=(e.k==='h'?20:25))add(num(e.m)+.28,'대기록',e.n+' '+e.c+(e.k==='h'?'경기 연속 안타':'이닝 연속 무실점'),44+e.c*.5);});
@@ -39935,6 +39939,94 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('render=window.render');}catch(e){}
   }
   window.__bm204={plan:plan,star:star,st:st};
+})();
+
+</script>
+<script>
+/* ===== SECTION 205: 구단 다큐멘터리 — 몇 시즌에 한 번 오는 촬영 제안. 한 시즌을 담아 겨울에 공개된다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec205)return;window.__bmSec205=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function mon(v){return typeof money==='function'?money(Math.round(v*10)/10):Math.round(v*10)/10+'억';}
+  function r1(v){return Math.round(v*10)/10;}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function rank(){var A=typeof window.bmStandingsSort==='function'?window.bmStandingsSort(S.teams):S.teams;return A.indexOf(me())+1;}
+  function st(){if(!S.bmDoc||num(S.bmDoc.u)!==num(S.user))S.bmDoc={u:num(S.user),L:[],o:null,last:0};return S.bmDoc;}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function pay(v){var t=me();t.budget=r1(num(t.budget)+v);}
+  function fan(n,h){if(n&&window.bmAddFanReaction)window.bmAddFanReaction(n,h,'구단 다큐멘터리');}
+  function team(n){if(n&&window.bmShiftTeamMorale)window.bmShiftTeamMorale(me(),n,'다큐멘터리 촬영');}
+  function live(){var z=S&&S.bmDoc&&st(),e=z&&z.L[z.L.length-1];return e&&e.y===num(S.year)&&!e.end?e:null;}
+  /* 2월: 한 번 찍으면 두 시즌은 다시 오지 않는다 */
+  function ask(){
+    var z=st(),y=num(S.year);if(z.o||y<2028||y-z.last<3)return;if(Math.random()>=.42)return;
+    var v=Math.max(.75,Math.min(1.35,1+(num(S.fanMood||60)-60)*.009));z.o={y:y,a:r1(5.5*v),b:r1(2.5*v)};z.last=y;
+    news('[구단 다큐멘터리] 한 제작사가 '+y+'시즌 우리 선수단을 촬영하고 싶다고 제안했습니다','medium');
+  }
+  function open(){var z=S&&S.bmDoc&&st();return !!(z&&z.o&&z.o.y===num(S.year)&&num(S.month)>=2&&num(S.month)<=3);}
+  window.bmDocCard=function(){
+    if(!S||!S.teams)return null;var e=live(),d;
+    if(!open())return null;d=document.createElement('div');d.className='card';d.id='bmDocCard';
+    d.innerHTML='<h3>구단 다큐멘터리</h3><div class="bm-mc-q"><div><b>한 시즌 촬영 제안</b><div class="sub">개막 달인 3월까지 답해야 합니다.</div></div><button type="button" class="primary" onclick="bmDocOpen()">보기</button></div>';return d;
+  };
+  function opt(k,t,s,c){return '<div class="card" style="margin-top:10px"><b>'+t+'</b><div class="sub" style="margin:4px 0 10px">'+s+'</div><button type="button" class="'+c+'" style="width:100%" onclick="bmDocDo(\''+k+'\')">'+t+'</button></div>';}
+  window.bmDocOpen=function(){
+    var z=st(),o=z.o,m=document.getElementById('modal');if(!open()||!m)return;
+    m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">DOCUMENTARY</div><h2>'+o.y+'시즌을 카메라에</h2><div class="sub">시즌이 끝나면 공개됩니다. 성적이 좋거나 명장면이 많을수록 흥행하고, 촬영비와 별도로 수익을 나눠 받습니다.</div>'
+      +opt('all','모두 공개하기','지금 '+mon(o.a)+'을 받습니다. 부진한 달에는 선수단이 부담을 느껴 팀 사기가 2 떨어지고, 잘 나가는 달에는 팬심이 1 오릅니다. 흥행 수익도 큽니다.','primary')
+      +opt('part','경기 날만 촬영하기','지금 '+mon(o.b)+'을 받습니다. 부진한 달에 팀 사기가 1 떨어지고, 흥행 수익은 절반입니다.','')
+      +opt('no','거절하기','선수단이 시즌에만 집중합니다. 아무 변화가 없습니다.','');
+    document.getElementById('modalback').style.display='flex';m.scrollTop=0;
+  };
+  window.bmDocDo=function(k){
+    if(!open())return;var z=st(),o=z.o;z.o=null;
+    if(k!=='no'){var v=k==='all'?o.a:o.b;pay(v);z.L.push({y:o.y,k:k,v:v,dn:0,up:0});if(z.L.length>8)z.L.shift();fan(2,'[촬영 시작] 우리 팀의 한 시즌이 다큐멘터리로');news('[구단 다큐멘터리] '+(k==='all'?'모두 공개하는':'경기 날만 찍는')+' 조건으로 촬영을 허락했습니다 · 촬영비 '+mon(v),'medium');}
+    else news('[구단 다큐멘터리] 구단이 촬영 제안을 거절했습니다','low');
+    if(window.bmSaveMain)try{window.bmSaveMain();}catch(e){}if(typeof closeModal==='function')closeModal();if(typeof render==='function')render('home');if(window.bmToast)window.bmToast(k==='no'?'촬영 제안을 거절했습니다.':'촬영을 허락했습니다.','t-ok');
+  };
+  window.bmMonthAfter=window.bmMonthAfter||[];
+  window.bmMonthAfter.push(function(a,y,m){
+    var e=live();if(!e||m<4)return;var M=(me().monthly||[])[(me().monthly||[]).length-1];if(!M||num(M.month)!==m)return;var w=num(M.wins),l=num(M.losses),p=w/Math.max(1,w+l);
+    if(p<.42){e.dn++;team(e.k==='all'?-2:-1);news('[구단 다큐멘터리] 부진한 '+m+'월, 카메라 앞에서 선수단이 부담을 느낍니다 (팀 사기 하락)','low');}else if(p>=.58){e.up++;if(e.k==='all')fan(1,'[예고편] 뜨거웠던 '+m+'월, 카메라에 담기다');}
+  });
+  /* 이 시즌에 담긴 장면 */
+  function scenes(y){
+    var u=num(S.user),A=[];((S.bmSC&&S.bmSC.L)||[]).filter(function(e){return e.y===y;}).sort(function(a,b){return num(b.s)-num(a.s);}).slice(0,3).forEach(function(e){A.push(e.n+' '+e.t);});
+    ((S.bmStk&&S.bmStk.L)||[]).forEach(function(e){if(e.y===y&&e.t===u&&e.c>=(e.k==='h'?20:25))A.push(e.n+' '+e.c+(e.k==='h'?'경기 연속 안타':'이닝 연속 무실점'));});
+    ((S.bmMC&&S.bmMC.L)||[]).forEach(function(e){if(e.y===y&&e.b)A.push(e.n+' 통산 '+e.v+e.w);});
+    ((S.bmBC&&S.bmBC.L)||[]).forEach(function(e){if(e.y===y&&(e.a===u||e.b===u))A.push('벤치클리어링');});
+    if(((S.bmFire&&S.bmFire.L)||[]).some(function(e){return e.y===y;}))A.push('시즌 중 감독 경질');
+    var r=(S.bmRaceH||{})[y];if(r&&num(r.u)===u)A.push(r.ok?'마지막 날의 확정':'마지막 날의 눈물');return A;
+  }
+  function release(e,rk,champ){
+    var A=scenes(e.y),s=(champ?6:rk<=2?4:rk<=5?2.5:rk>=9?1.2:.5)+Math.min(4,A.length*.7)+Math.random()*1.5,G=s>=7.5?['대흥행',5,1]:s>=4.5?['흥행',3,.6]:s>=2.6?['잔잔한 호평',1,.3]:['조용한 공개',0,.1],v=r1(G[2]*(e.k==='all'?7:3.5)*(.85+Math.random()*.3));
+    e.end=1;e.g=G[0];e.r=v;e.s=A.slice(0,5);e.rk=rk;pay(v);
+    fan(G[1],'[다큐멘터리 공개] '+(champ?'우승의 모든 순간':rk<=5?'가을까지 달린 한 해':rk>=9?'꼴찌권의 겨울, 그래도 내년을':'우리가 몰랐던 라커룸'));
+    news('[구단 다큐멘터리] '+e.y+'시즌 다큐멘터리 공개: '+G[0]+' · 흥행 수익 '+mon(v)+(A.length?' · 담긴 장면 '+A.slice(0,2).join(', ')+(A.length>2?' 외 '+(A.length-2)+'개':''):''),'high');
+  }
+  /* 재정 창: 촬영 중이거나 지난 작품 */
+  function card(){
+    var c=document.getElementById('content'),a=document.getElementById('bmFPCard')||document.getElementById('bmSPCard');if(!a||document.getElementById('bmDocPage')||!S.bmDoc||!st().L.length)return;
+    var d=document.createElement('div'),e=live();d.className='card';d.id='bmDocPage';d.dataset.bmI='1';d.style.marginTop='12px';
+    d.innerHTML='<div class="split"><h3>구단 다큐멘터리</h3>'+(e?'<span class="tag good">촬영 중</span>':'')+'</div>'+(e?'<div>'+(e.k==='all'?'모두 공개':'경기 날만')+' · 촬영비 '+mon(e.v)+'</div><div class="sub">지금까지 담긴 장면 '+scenes(e.y).length+'개. 시즌이 끝나면 공개됩니다.</div>':'')
+      +st().L.filter(function(x){return x.end;}).slice().reverse().map(function(x){return '<div style="padding:8px 0;border-top:1px solid rgba(127,127,127,.18);margin-top:8px"><div class="split"><b>'+x.y+'시즌 · '+x.g+'</b><span>'+mon(r1(x.v+x.r))+'</span></div>'+(x.s&&x.s.length?'<div class="sub">'+x.s.map(esc).join(' · ')+'</div>':'')+'</div>';}).join('');
+    a.parentNode.insertBefore(d,a.nextSibling);
+  }
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC205/doc',function(prev){return function(){
+      var m=S?num(S.month):0,y=S?num(S.year):0,rk=0;if(S&&S.teams&&m===11)try{rk=rank();}catch(e){}
+      var r=prev.apply(this,arguments);
+      try{if(S&&S.teams&&num(S.month)!==m){
+        if(num(S.month)===2)ask();if(num(S.month)===4&&S.bmDoc&&st().o)st().o=null;
+        if(m===11&&S.bmDoc){var e=st().L[st().L.length-1],h=(S.postseasonHistory||{})[y];if(e&&!e.end&&e.y===y)release(e,rk||6,!!(h&&h.championId!=null&&num(h.championId)===num(S.user)));}
+      }}catch(e){console.error('SEC205',e);}return r;
+    };});
+    window.bmHook('render','SEC205/card',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='finance')try{card();}catch(e){console.error('SEC205',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
+  }
+  window.__bm205={st:st,ask:ask,release:release,scenes:scenes};
 })();
 
 </script>
