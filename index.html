@@ -8042,11 +8042,13 @@ window.overseas=function(){
 if(window.pages)pages.overseas=window.overseas;
 
 // UI-only wording normalization: preserve internal baseball role keys and simulation logic.
-function normalizeVisibleText(s){return String(s).replace(/불펜투수/g,'중간 계투').replace(/불펜 투수/g,'중간 계투').replace(/불펜진/g,'중간 계투진').replace(/불펜 운용/g,'중간 계투 운용').replace(/불펜 성적/g,'중간 계투 성적').replace(/불펜진/g,'중간 계투진').replace(/불펜/g,'중간 계투');}
+function normalizeVisibleText(s){return bmJosa(s).replace(/불펜투수/g,'중간 계투').replace(/불펜 투수/g,'중간 계투').replace(/불펜진/g,'중간 계투진').replace(/불펜 운용/g,'중간 계투 운용').replace(/불펜 성적/g,'중간 계투 성적').replace(/불펜진/g,'중간 계투진').replace(/불펜/g,'중간 계투');}
+function bmJosa(t){return String(t).replace(/((?:\([^()]*\))?)([을이은와]\([를가는과]\))/g,function(all,par,jo,at,src){var c=src.slice(0,at).replace(/[\s'"’”」』\]]+$/,'').slice(-1)||par.slice(-2,-1);if(!c)return all;var k=c.charCodeAt(0),b=k>=0xAC00&&k<=0xD7A3?(k-0xAC00)%28>0:/[013678LMNRlmnr]/.test(c);return par+(b?jo.charAt(0)==='와'?'과':jo.charAt(0):jo.charAt(0)==='와'?'와':jo.charAt(2));});}
+window.bmJosa=bmJosa;try{const cf=window.confirm;window.confirm=function(m){return cf.call(window,m===undefined?m:bmJosa(m));};}catch(e){}
 const nativeRender=window.render;
-if(typeof nativeRender==='function')bmHook('render','SEC18/6',function(_prev){return function(page){const r=nativeRender.apply(this,arguments);const content=$('content');if(content){const walk=node=>{if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){for(let A=node.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)node.setAttribute(a.name,normalizeVisibleText(a.value));node.childNodes.forEach(walk);}};walk(content);}return r;};});
+if(typeof nativeRender==='function')bmHook('render',"SEC18/6",function(_prev){return function(page){const r=nativeRender.apply(this,arguments);const content=$('content');if(content){const walk=node=>{if(node.nodeType===3&&/불펜|[을이은와]\([를가는과]\)/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){for(let A=node.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)node.setAttribute(a.name,normalizeVisibleText(a.value));node.childNodes.forEach(walk);}};walk(content);}return r;};});
 const __bmCodeNode=n=>{const e=n&&(n.nodeType===1?n:n.parentNode);return !!(e&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(e.nodeName));};
-const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData'&&!__bmCodeNode(rec.target)&&/불펜/.test(rec.target.nodeValue))rec.target.nodeValue=normalizeVisibleText(rec.target.nodeValue);for(const node of rec.addedNodes||[]){if(__bmCodeNode(node))continue;if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){const walk=n=>{if(__bmCodeNode(n))return;if(n.nodeType===3&&/불펜/.test(n.nodeValue))n.nodeValue=normalizeVisibleText(n.nodeValue);else if(n.nodeType===1){for(let A=n.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)n.setAttribute(a.name,normalizeVisibleText(a.value));n.childNodes.forEach(walk);}};walk(node);}}}});
+const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData'&&!__bmCodeNode(rec.target)&&/불펜|[을이은와]\([를가는과]\)/.test(rec.target.nodeValue))rec.target.nodeValue=normalizeVisibleText(rec.target.nodeValue);for(const node of rec.addedNodes||[]){if(__bmCodeNode(node))continue;if(node.nodeType===3&&/불펜|[을이은와]\([를가는과]\)/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){const walk=n=>{if(__bmCodeNode(n))return;if(n.nodeType===3&&/불펜|[을이은와]\([를가는과]\)/.test(n.nodeValue))n.nodeValue=normalizeVisibleText(n.nodeValue);else if(n.nodeType===1){for(let A=n.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)n.setAttribute(a.name,normalizeVisibleText(a.value));n.childNodes.forEach(walk);}};walk(node);}}}});
 if(document.body)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
 
 // Apply the already-configurable draft plan to AI teams as well, without forcing exact ratios.
@@ -8841,7 +8843,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       const r = _lg22.apply(this, arguments);
       try{
         bmSanitizeReentryBlocks();
-        if(typeof S!=='undefined' && S && Array.isArray(S.teams)) S.teams.forEach(t => bmBalanceFirstTeam(t, S.month));
+        if(typeof S!=='undefined' && S && Array.isArray(S.teams)) S.teams.forEach(t => {
+          const f=(t.players||[]).filter(p=>p.squad==='1군'&&p.militaryStatus!=='sangmu'),mx=Number(S.month)===9||Number(S.month)===10?34:29,pn=f.filter(p=>/선발|불펜|계투|셋업|마무리|투수/.test(String(p.pos))).length;
+          if(f.length<26||f.length>mx||pn<11||f.length-pn<12||!f.some(p=>p.pos==='포수'))bmBalanceFirstTeam(t, S.month);
+        });
       }catch(e){console.error(e);}
       return r;
     };
@@ -8873,8 +8878,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   }
   function getStatObj(p,yr){
     if(p.stats?.seasonByYear&&p.stats.seasonByYear[yr])return p.stats.seasonByYear[yr];
-    if(Number(yr)===2026&&p.stats?.priorSeason&&Object.keys(p.stats.priorSeason).length)return p.stats.priorSeason;
-    return p.stats?.season||{};
+    if(Number(yr)===2026&&Number(S.year)<=2027&&p.stats?.priorSeason&&Object.keys(p.stats.priorSeason).length)return p.stats.priorSeason;
+    return Number(yr)===Number(S.year)&&p.stats?.season||{};
   }
   function pickTop(arr,scoreFn,filterFn){
     const cand=arr.filter(x=>!filterFn||filterFn(x));
@@ -9221,12 +9226,12 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       const lineOuts=l=>n(l?.outs)||Math.round(n(l?.ip)*3);
       Object.keys(by).forEach(k=>{if(Number(k)<yr){pa+=n(by[k]?.pa);outs+=lineOuts(by[k]);}});
       /* 게임 시작 전(2026) 기록은 priorSeason/season2026에만 있을 수 있다 */
-      if(yr>2026&&!by[2026]){const l26=st.season2026||st.priorSeason;pa+=n(l26?.pa);outs+=lineOuts(l26);}
+      if(yr>2026&&!by[2026]){const l26=st.season2026||(Number(S.year)<=2027?st.priorSeason:null);pa+=n(l26?.pa);outs+=lineOuts(l26);}
       /* 게임 이전 경력 포함 통산: 시즌 종료 직전 스냅샷(SECTION 63b)이 있으면 그대로, 없으면 통산에서 yr 이후 시즌을 뺀다 */
       const cs=p.careerStats||{},pre=p.bmCareerPre;
       if(pre&&Number(pre.year)===yr){pa=Math.max(pa,n(pre.pa));outs=Math.max(outs,n(pre.outs));}
       else if(cs&&(cs.pa!==undefined||cs.outs!==undefined)){
-        const line=y=>by[y]||(y===2026?(st.season2026||st.priorSeason):null)||(y===Number(S.year)?st.season:null);
+        const line=y=>by[y]||(y===2026?(st.season2026||(Number(S.year)<=2027?st.priorSeason:null)):null)||(y===Number(S.year)?st.season:null);
         let subPa=0,subOuts=0;const last=Number(S.year)-(Number(S.month)>=11?0:1);
         for(let y=yr;y<=last;y++){const l=line(y);subPa+=n(l?.pa);subOuts+=lineOuts(l);}
         pa=Math.max(pa,n(cs.pa)-subPa);outs=Math.max(outs,n(cs.outs)-subOuts);
@@ -12269,12 +12274,6 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     if(p.careerStats && typeof p.careerStats==='object'){
       const wrongShape=pitNow?(p.careerStats.outs===undefined||p.careerStats.ab!==undefined):(p.careerStats.ab===undefined||p.careerStats.outs!==undefined);
       if(!wrongShape){
-        // 기존 세이브에서 1시즌 투수 이닝이 2배로 저장된 경우 자동 보정
-        const ss0=p.stats?.season;
-        if(pitNow&&p.careerStats.seasons===1&&ss0){
-          const realOuts=seasonTotalOuts(ss0);
-          if(realOuts>0&&p.careerStats.outs>realOuts*1.5){p.careerStats.outs=realOuts;p.careerStats.er=Number(ss0.er)||p.careerStats.er;}
-        }
         if(!pitNow)careerBattingComponents(p.careerStats);
         return p.careerStats;
       }
@@ -18552,6 +18551,12 @@ if(typeof window.bmComputeSeasonAwards==='function'&&typeof S!=='undefined'&&S){
     const allHit=S.teams.flatMap(t=>(t.players||[]).map(p=>({t,p}))).filter(({p})=>p&&!PIT.includes(p.pos)&&!p.released&&p.squad==='1군'&&p.militaryStatus!=='sangmu');
     const goodDH=allHit.filter(({p})=>p.pos==='지명타자'&&Number(p.overall)>=79&&(Number(p.stats?.season?.ops||0)>=0.800||!regenStats));
     if(goodDH.length>=2)return;
+    if(!regenStats){
+      const have=allHit.filter(({p})=>p.pos==='지명타자').length;if(have>=2)return;
+      allHit.filter(({t,p})=>Number(t.id)!==Number(S.user)&&!isRealProt(p)&&!p.foreign&&p.pos!=='지명타자'&&p.pos!=='포수'&&Number(p.age)>=31&&Number(p.overall)>=70&&Number(p.defense||99)<=64&&Number(p.power||0)>=70)
+        .sort((a,b)=>Number(b.p.power)-Number(a.p.power)).slice(0,2-have).forEach(({p})=>{const o=Number(p.overall);p.pos='지명타자';p.dhEligible=true;if(typeof window.bmAlignOverall==='function')window.bmAlignOverall(p,o);p.overall=o;});
+      return;
+    }
 
     const existingDH=allHit.filter(({p})=>p.pos==='지명타자'&&!isRealProt(p)).sort((a,b)=>Number(b.p.overall)-Number(a.p.overall));
     const candidates=[...existingDH];
@@ -19650,7 +19655,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
   function buildGrowthSVG(p){
     const rawByY=p?.stats?.seasonByYear||{};
     const byY={...rawByY};
-    if(!byY[2026]&&p?.stats?.priorSeason&&((Number(p.stats.priorSeason.g)||0)>0||(Number(p.stats.priorSeason.ip)||0)>0||(Number(p.stats.priorSeason.pa)||0)>0)){
+    if(!byY[2026]&&Number(S.year)<=2027&&p?.stats?.priorSeason&&((Number(p.stats.priorSeason.g)||0)>0||(Number(p.stats.priorSeason.ip)||0)>0||(Number(p.stats.priorSeason.pa)||0)>0)){
       byY[2026]=p.stats.priorSeason;
     }
     const yrs=Object.keys(byY).map(Number).filter(y=>Number.isFinite(y)&&y>=2026).sort((a,b)=>a-b);
@@ -21743,9 +21748,10 @@ if(S&&S.teams){
   var PIT=['선발','불펜','중간계투','중간 계투','마무리','마무리 투수','셋업','투수'];
   function isPit(p){return !!p&&PIT.indexOf(p.pos)>=0;}
   function n(v){return Number(v)||0;}
+  function num2027(){return Number(S&&S.year)<=2027;}
   function statOf(p,yr){
     if(p&&p.stats&&p.stats.seasonByYear&&p.stats.seasonByYear[yr])return p.stats.seasonByYear[yr];
-    if(Number(yr)===2026&&p&&p.stats&&p.stats.priorSeason&&Object.keys(p.stats.priorSeason).length)return p.stats.priorSeason;
+    if(Number(yr)===2026&&num2027()&&p&&p.stats&&p.stats.priorSeason&&Object.keys(p.stats.priorSeason).length)return p.stats.priorSeason;
     return null;
   }
   function gamesOf(yr){
@@ -22016,8 +22022,9 @@ if(S&&S.teams){
     return m;
   }
   function teamSnap(){return (S.teams||[]).map(function(t){return {id:t.id,w:n(t.w),l:n(t.l),d:n(t.d),rf:n(t.rf),ra:n(t.ra)};});}
+  function num0(v){v=Number(v);return isFinite(v)?v:0;}
   function setLine(p,before,d){
-    var s=p.stats.season;
+    var s=p.stats.season;if(d.g!==undefined&&num0(before.v.g)+d.g>144)d.g=Math.max(0,144-num0(before.v.g));
     Object.keys(d).forEach(function(k){s[k]=before.v[k]+d[k];});
     var mon=p.stats.monthly,last=mon&&mon.length?mon[mon.length-1]:null;
     if(last&&last!==before.lastMonth)Object.keys(d).forEach(function(k){if(k in last||d[k])last[k]=d[k];});
@@ -22198,9 +22205,12 @@ if(S&&S.teams){
           return out;}
         var ws=split(dw,0.59+Math.random()*0.06,function(r){return Math.max(0,r.d.w)+0.001*r.d.outs+0.0001;},function(r){return Math.max(0,r.d.w)*0.5+0.04*r.d.outs/3+0.0001;});
         var ls=split(dl,0.63+Math.random()*0.06,function(r){return Math.max(0,r.d.l)+0.001*r.d.outs+0.0001;},function(r){return Math.max(0,r.d.l)*0.5+0.04*r.d.outs/3+0.0001;});
+        var gp=pit.map(function(r){return Math.max(n(r.d.g),r.d.outs>0?1:0);}),no=pit.map(function(){return 0;});
+        function fitG(a,u){a.forEach(function(v,i){while(a[i]>0&&a[i]+u[i]>gp[i]){var k=-1,bs=-1,si=stI.indexOf(i)>=0;pit.forEach(function(r,j){if(j===i||gp[j]-a[j]-u[j]<1)return;var sc=((stI.indexOf(j)>=0)===si?1e4:0)+Math.max(0,r.d.outs)/(1+3*a[j]);if(sc>bs){bs=sc;k=j;}});if(k<0)break;a[i]--;a[k]++;}});}
+        fitG(ws,no);fitG(ls,ws);
         /* 세이브 총량 = 팀 승의 44~50% (실제 KBO 수준) */
         var svSum=pit.reduce(function(a,r){return a+Math.max(0,r.d.sv);},0),svCap=Math.min(dw,Math.round(dw*(0.44+Math.random()*0.06)));
-        var svs=svSum>svCap?apportion(pit.map(function(r){return Math.max(0,r.d.sv);}),svCap):pit.map(function(r){return Math.max(0,r.d.sv);});if(window.bmSvBoost)window.bmSvBoost(pit,svs,ws,ls,dw);
+        var svs=svSum>svCap?apportion(pit.map(function(r){return Math.max(0,r.d.sv);}),svCap):pit.map(function(r){return Math.max(0,r.d.sv);});if(window.bmSvBoost)window.bmSvBoost(pit,svs,ws,ls,dw);pit.forEach(function(r,i){var m=Math.max(0,45-n(r.b.v.sv));if(svs[i]>m)svs[i]=m;});
         /* 자책점 합계 = 팀 실점 증가분 × 비자책 제외 비율 (실점의 약 92%가 자책) */
         var raD=Math.max(0,n(t.ra)-n(e.bt.ra));
         var tEr=0,tOut=0;pit.forEach(function(r){tEr+=Math.max(0,r.d.er);tOut+=Math.max(0,r.d.outs);});var tRate=(tEr+1)/(tOut+6);
@@ -25517,7 +25527,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   function seasonStat(p,y){
     var st=p.stats||{};
     if(st.seasonByYear&&st.seasonByYear[y])return st.seasonByYear[y];
-    if(y===2026)return st.season2026||st.priorSeason||null;
+    if(y===2026)return (num(S.year)<=2027&&st.priorSeason)||st.season2026||null;
     if(y===num(S.year)&&num(S.month)>=11&&st.season&&ptOf(p,st.season)>0)return st.season;
     if(y===num(S.year)-1&&st.priorSeason&&num(S.month)<11&&ptOf(p,st.priorSeason)>0)return st.priorSeason;
     return null;
@@ -27371,7 +27381,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmCoachClose=function(){close(false);};
   function rectOf(el){var r=el.getBoundingClientRect();var p=8;return {x:r.left-p,y:r.top-p,w:r.width+p*2,h:r.height+p*2};}
   function layout(){
-    if(!st)return;var s=st.list[st.i],R=root();
+    if(!st)return;var s=st.list[st.i],R=root();if(!R.firstElementChild){R.remove();return;}
     var hole=R.querySelector('.cc-hole'),dim=R.querySelector('.cc-dim'),fin=R.querySelector('.cc-finger'),wrap=R.querySelector('.cc-wrap'),blocks=R.querySelectorAll('.cc-block');
     var el=s.el&&document.body.contains(s.el)?s.el:null;
     var vw=window.innerWidth,vh=window.innerHeight;
@@ -31839,7 +31849,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var st=p.stats||{},by=st.seasonByYear||{},Y=num(S.year),inSeason=num(S.month)>=3&&num(S.month)<=10,seen={},list=[];
     [Y,Y-1,Y-2,Y-3].forEach(function(y){if(y===Y&&inSeason)return;if(by[y]){seen[y]=1;list.push(by[y]);}});
     /* 게임 시작 직후: 실제 지난 시즌 기록은 다른 칸에 있다 */
-    [st.season&&!inSeason?st.season:null,p.lastSeasonStats,st.priorSeason].forEach(function(s){if(!s||!(num(s.g)>0))return;var y=num(s.year)||0;if(y&&seen[y])return;if(y)seen[y]=1;if(list.indexOf(s)<0)list.push(s);});
+    [st.season&&!inSeason?st.season:null,p.lastSeasonStats,st.priorSeason].forEach(function(s){if(!s||!(num(s.g)>0)||list.some(function(q){return num(q.g)===num(s.g)&&num(q.pa)===num(s.pa)&&num(q.outs)===num(s.outs);}))return;var y=num(s.year)||0;if(y&&seen[y])return;if(y)seen[y]=1;if(list.indexOf(s)<0)list.push(s);});
     var cnt=0;
     list.slice(0,3).forEach(function(s){
       var ok=k==='sp'?(Math.max(num(s.gs),num(s.starts))>=20||(num(s.outs)>=360&&num(s.g)>0&&num(s.outs)/3/num(s.g)>=4.5)):(num(s.pa)>=400||num(s.ab)>=350);
@@ -40592,6 +40602,51 @@ body.bm-light .bm-nt-r span{color:#59606b}body.bm-light .bm-nt-r.me span{color:#
     return r;
   };});
   try{(0,eval)('render=window.render;advanceMonth=window.advanceMonth;nextMonth=window.nextMonth;loadGame=window.loadGame');}catch(e){}
+})();
+
+</script>
+<script>
+/* ===== SECTION 214: 지난 시즌 기록 보관 바로잡기 =====
+   2026년 기록이 2028년 1월에 사라져 2027년 기록이 그 자리에 들어가던 문제와,
+   '지난 시즌 기록' 사본(lastSeasonStats)이 2026년 값에서 갱신되지 않던 문제를 고친다. */
+(function(){
+  'use strict';
+  if(window.__bmSec214)return;window.__bmSec214=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function on(s){return !!s&&(num(s.g)>0||num(s.pa)>0||num(s.outs)>0);}
+  function cp(s){return JSON.parse(JSON.stringify(s));}
+  function each(f){if(!S)return;(S.teams||[]).forEach(function(t){(t.players||[]).forEach(f);});['fa','sangmuPool','releasedMarket'].forEach(function(k){(S[k]||[]).forEach(function(p){p=p&&p.player&&p.player.stats?p.player:p;if(p&&p.stats)f(p);});});}
+  /* 2027년이 끝날 때: 새 시즌 준비로 지워지기 전에 2026년 기록을 연도별 기록으로 옮긴다 */
+  function keep(){each(function(p){var s=p.stats;if(!s||!on(s.priorSeason))return;s.seasonByYear=s.seasonByYear||{};if(!on(s.seasonByYear[2026]))s.seasonByYear[2026]=cp(s.priorSeason);});S.bm26=1;}
+  /* 이미 2028년을 넘긴 저장본: 갱신되지 않던 사본에 2026년 기록이 남아 있다 */
+  function restore(){
+    if(S.bm26||num(S.year)<2028)return;S.bm26=1;
+    each(function(p){var s=p.stats,l=p.lastSeasonStats;if(!s||!on(l)||p.foreign||p.asianQuota||num(p.draftYear||p.bmDraftYear)>2026||num(p.age)-(num(S.year)-2026)<18)return;
+      var by=s.seasonByYear=s.seasonByYear||{};if(on(by[2026]))return;
+      if(Object.keys(by).some(function(y){var b=by[y];return on(b)&&num(b.g)===num(l.g)&&num(b.pa)===num(l.pa)&&num(b.outs)===num(l.outs);}))return;
+      by[2026]=cp(l);});
+  }
+  /* 지난해 1군 기록이 없으면 그보다 오래된 기록을 '지난 시즌'으로 쓰지 않는다 */
+  function sync(){
+    var Y=num(S.year);if(Y<2028)return;
+    each(function(p){var s=p.stats,by=s&&s.seasonByYear||{},b=by[Y-1];if(!s||p.foreign||p.asianQuota)return;
+      if(on(b)){if(!on(s.priorSeason))s.priorSeason=cp(b);p.lastSeasonStats=cp(b);}
+      else{if(on(s.priorSeason))s.priorSeason=null;if(p.lastSeasonStats)delete p.lastSeasonStats;}});
+  }
+  /* 올해 이닝으로 덮여 줄어든 통산 이닝·자책점: 연도별 기록의 합보다 작을 수 없다 */
+  function career(){each(function(p){var c=p.careerStats,by=p.stats&&p.stats.seasonByYear;if(!c||!by||c.outs===undefined)return;var o=0,e=0;Object.keys(by).forEach(function(y){var q=by[y];if(!q||num(y)>=num(S.year))return;o+=num(q.outs)||Math.round(num(q.ip)*3);e+=num(q.er);});if(o>num(c.outs)){c.outs=o;c.er=Math.max(num(c.er),e);if(c.ip!==undefined)c.ip=Math.floor(o/3)+(o%3)/10;}});}
+  /* 같은 구단에 같은 등번호가 둘이면 한 명만 새 번호를 받는다 */
+  function jersey(ts){ts.forEach(function(t){var u={},d=false;(t.players||[]).forEach(function(p){var n=num(p.jerseyNo);if(n>0){if(u[n])d=true;u[n]=1;}});if(d&&window.bmAssignTeamJerseys)window.bmAssignTeamJerseys(t);});}
+  function fix(){if(!S||!S.teams)return;restore();career();sync();}
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC214/line',function(prev){return function(){
+      var y=S?num(S.year):0;try{if(S&&S.teams&&y===2027&&num(S.month)===12)keep();}catch(e){console.error('SEC214',e);}
+      var r=prev.apply(this,arguments);try{if(S&&num(S.year)!==y)fix();if(S&&S.teams)jersey(S.teams);}catch(e){console.error('SEC214',e);}return r;};});
+    window.bmHook('loadGame','SEC214/load',function(prev){return function(){var r=prev.apply(this,arguments);try{fix();}catch(e){console.error('SEC214',e);}return r;};});
+    window.bmHook('render','SEC214/no',function(prev){return function(){try{if(S&&S.teams)jersey(S.teams.filter(function(t){return num(t.id)===num(S.user);}));}catch(e){}return prev.apply(this,arguments);};});
+    try{(0,eval)('render=window.render;nextMonth=window.nextMonth;loadGame=window.loadGame');}catch(e){}
+  }
+  window.__bm214={fix:fix};
 })();
 
 </script>
