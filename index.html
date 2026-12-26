@@ -1637,17 +1637,64 @@ if (typeof define === 'function' && define.amd) {
       return (c&&c.length<raw.length)?PREFIX+c:raw;
     }catch(e){return raw;}
   };
+/* ===== SECTION 208: 저장본 풀기 고속화 (LZString.decompressFromUTF16과 결과 동일) ===== */
+(function(){
+  var L=window.__bmLZ;if(!L||L.__bmFast)return;L.__bmFast=1;var slow=L.decompressFromUTF16;
+  var R=new Uint8Array(256);for(var i=0;i<256;i++){var v=0;for(var b=0;b<8;b++)if(i&(1<<b))v|=1<<(7-b);R[i]=v;}
+  function fast(z){
+    var pos=0,N=z.length,acc=0,nb=0,bad=false;
+    function bits(n){
+      var out=0,sh=0;
+      while(n>0){var k=n>8?8:n;
+        while(nb<k){if(pos>=N){bad=true;return 0;}acc=(acc<<15)|((z.charCodeAt(pos++)-32)&32767);nb+=15;}
+        nb-=k;out|=(R[(acc>>>nb)&((1<<k)-1)]>>(8-k))<<sh;acc&=(1<<nb)-1;sh+=k;n-=k;}
+      return out;
+    }
+    var cap=Math.max(4096,N*12),o=new Uint16Array(cap),op=0,ds=4,num=3,enl=4,dc=65536,st=new Int32Array(dc),ln=new Int32Array(dc);
+    var c=bits(2);if(c===2)return '';if(c>1)return null;
+    o[0]=bits(c?16:8);op=1;st[3]=0;ln[3]=1;var ps=0,pl=1;
+    for(;;){
+      c=bits(num);if(bad)return null;
+      if(c===2)break;
+      if(ds+2>=dc){dc*=2;var a=new Int32Array(dc);a.set(st);st=a;a=new Int32Array(dc);a.set(ln);ln=a;}
+      if(c<2){var ch=bits(c?16:8);if(bad)return null;if(op+1>=cap){cap*=2;var q=new Uint16Array(cap);q.set(o);o=q;}
+        o[op]=ch;st[ds]=op;ln[ds]=1;ds++;enl--;if(enl===0){enl=1<<num;num++;}
+        st[ds]=ps;ln[ds]=pl+1;ds++;ps=op;pl=1;op++;
+      }else{
+        var s,l;if(c<ds){s=st[c];l=ln[c];}else if(c===ds){s=ps;l=pl+1;}else return null;
+        if(op+l>=cap){while(op+l>=cap)cap*=2;var q2=new Uint16Array(cap);q2.set(o);o=q2;}
+        for(var j=0;j<l;j++)o[op+j]=o[s+j];
+        st[ds]=ps;ln[ds]=pl+1;ds++;ps=op;pl=l;op+=l;
+      }
+      enl--;if(enl===0){enl=1<<num;num++;}
+    }
+    var u=o.subarray(0,op);
+    if(typeof TextDecoder!=='undefined')return new TextDecoder('utf-16le',{ignoreBOM:true}).decode(u);
+    var r='';for(var x=0;x<op;x+=8192)r+=String.fromCharCode.apply(null,u.subarray(x,x+8192));return r;
+  }
+  L.__bmSlowUTF16=slow;
+  L.decompressFromUTF16=function(z){
+    if(z==null)return '';if(z==='')return null;
+    try{var d=fast(z);if(d!==null)return d;}catch(e){}
+    return slow.call(L,z);
+  };
+})();
+
   window.bmUnpackSave=function(raw){
     return __bmUnpackRaw(raw);
   };
+  /* 첫 화면·불러오기·클라우드 비교가 같은 저장본을 여러 번 풀지 않게 최근 2개를 잠시 기억 */
+  var uc=[],ut=null;
   function __bmUnpackRaw(raw){
     if(typeof raw!=='string'||raw.slice(0,PREFIX.length)!==PREFIX)return raw;
+    for(var i=0;i<uc.length;i++)if(uc[i][0]===raw)return uc[i][1];
     try{
       var d=LZString.decompressFromUTF16(raw.slice(PREFIX.length));
-      if(typeof d==='string'&&d.charAt(0)==='{')return d;
+      if(typeof d==='string'&&d.charAt(0)==='{'){uc.unshift([raw,d]);uc.length=Math.min(2,uc.length);if(ut)clearTimeout(ut);ut=setTimeout(function(){uc=[];ut=null;},90000);return d;}
     }catch(e){}
     return raw;
   }
+  window.bmUnpackBase=__bmUnpackRaw;
   window.bmScheduleCompact=function(plain){
     if(typeof plain!=='string'||!plain)return;
     try{if(window.__bmCompactTimer)clearTimeout(window.__bmCompactTimer);}catch(e){}
@@ -1714,26 +1761,27 @@ var __bmJob=null,__bmWk=null,__bmWkBad=false,__bmJobNo=0;
 function __bmWorker(){
   if(__bmWk||__bmWkBad)return __bmWk;
   try{
-    const L=window.__bmLZ,src='var f=String.fromCharCode;var LZString={compressToUTF16:'+L.compressToUTF16.toString()+',_compress:'+L._compress.toString()+'};onmessage=function(e){var c=null;try{c=LZString.compressToUTF16(e.data.d);}catch(x){}postMessage({n:e.data.n,c:c});};';
+    const L=window.__bmLZ,src='var f=String.fromCharCode;var LZString={compressToUTF16:'+L.compressToUTF16.toString()+',_compress:'+L._compress.toString()+'};var Q='+(window.__bmSqueezeJSON?window.__bmSqueezeJSON.toString():'null')+';onmessage=function(e){var c=null;try{c=LZString.compressToUTF16(Q&&e.data.q?Q(e.data.d):e.data.d);}catch(x){}postMessage({n:e.data.n,c:c});};';
     const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
     __bmWk=new Worker(u);
-    __bmWk.onerror=function(){__bmWkBad=true;__bmWk=null;const j=__bmJob;__bmJob=null;if(j&&typeof S!=='undefined'&&S===j.st)__bmWriteSave(j.data);};
+    __bmWk.onerror=function(){__bmWkBad=true;__bmWk=null;const j=__bmJob;__bmJob=null;if(j&&typeof S!=='undefined'&&S===j.st)__bmWriteSave(__bmJobData(j));};
     __bmWk.onmessage=function(e){
       const j=__bmJob;if(!j||e.data.n!==j.n)return;__bmJob=null;
       if(typeof S==='undefined'||S!==j.st)return;   /* 그사이 다른 저장을 불러왔으면 버린다 */
-      const c=e.data.c;__bmWriteSave(c&&c.length<j.data.length?'BMS1:'+c:j.data);
+      const c=e.data.c;__bmWriteSave(c&&c.length<j.data.length?'BMS1:'+c:__bmJobData(j));
     };
   }catch(e){__bmWkBad=true;__bmWk=null;}
   return __bmWk;
 }
 /* 돌고 있는 압축이 있으면 그 자리에서 끝낸다 */
-function __bmJobNow(){const j=__bmJob;if(!j||__bmSaveFlushing)return false;__bmJob=null;return __bmWriteSave(j.data);}
+function __bmJobData(j){return j.q?window.__bmSqueezeJSON(j.data):j.data;}
+function __bmJobNow(){const j=__bmJob;if(!j||__bmSaveFlushing)return false;__bmJob=null;return __bmWriteSave(__bmJobData(j));}
 function __bmFlushAsync(){
   __bmSaveTimer=null;if(!__bmSavePending||__bmSaveFlushing)return;
   const w=__bmWorker();if(!w){window.bmFlushSave();return;}
-  const st=__bmSavePending;__bmSavePending=null;let data;try{data=bmCompactSavePayload(st);}catch(e){return;}
-  __bmJob={n:++__bmJobNo,st:st,data:data};
-  try{w.postMessage({n:__bmJob.n,d:data});}catch(e){__bmJobNow();}
+  const st=__bmSavePending;__bmSavePending=null;const q=!!(window.__bmCompactRaw&&window.__bmSqueezeJSON);let data;try{data=q?window.__bmCompactRaw(st):bmCompactSavePayload(st);}catch(e){return;}
+  __bmJob={n:++__bmJobNo,st:st,data:data,q:q};
+  try{w.postMessage({n:__bmJob.n,d:data,q:q});}catch(e){__bmJobNow();}
 }
 window.bmFlushSave=function(){
   if(__bmSaveTimer){clearTimeout(__bmSaveTimer);__bmSaveTimer=null;}
@@ -1807,7 +1855,7 @@ function saveGame(){
   if(window.bmSaveMain(S))alert("저장했습니다.");
   else alert("브라우저 저장 공간이 부족합니다. [파일로 내보내기 (.json)]를 이용해 주세요.");
 }
-function loadGame(){let x=localStorage.getItem("bm2027_v3")||localStorage.getItem("bm2027_autosave_season");if(!x){alert("저장 데이터가 없습니다.");return}if(typeof window.bmUnpackSave==='function')x=window.bmUnpackSave(x);S=JSON.parse(x);document.getElementById("setup")?.classList.add("hidden");document.getElementById("game")?.classList.remove("hidden");S.monthlyChecklist=S.monthlyChecklist||{};S.monthlyMVPs=S.monthlyMVPs||[];S.allStarHistory=S.allStarHistory||{};S.retiredLegends=S.retiredLegends||[];S.sangmuPool=S.sangmuPool||[];S.tiebreakerHistory=S.tiebreakerHistory||{};S.secondDraftHistory=S.secondDraftHistory||{};S.secondDraftDone=S.secondDraftDone||{};if(typeof bmSalaryCapForYear==='function'&&!S.salaryCap)S.salaryCap=bmSalaryCapForYear(S.year);S.teams.forEach(t=>{t.salaryCap=t.salaryCap||S.salaryCap||BASE_SALARY_CAP_2027;t.franchiseExceptionId=t.franchiseExceptionId||null;t.players.forEach(p=>{if(p.teamServiceSeasons===undefined)p.teamServiceSeasons=0;});t.players.forEach((p,i)=>{p.squad=p.squad||((i<29)?"1군":"2군");p.secondaryPos=p.secondaryPos||[]})});S.releaseStageDone=S.releaseStageDone||false;S.releaseReview=S.releaseReview||null;S.news=S.news||[];S.managerNeeds=S.managerNeeds||[];S.teams.forEach(t=>t.players.forEach(p=>{p.releaseProtected=!!p.releaseProtected;p.retirementProtected=!!p.retirementProtected}));S.camp=S.camp||null;S.campYear=S.campYear||0;if(S.month===12&&typeof bmSettleCompetitiveBalance==='function')bmSettleCompetitiveBalance();alert("불러왔습니다.");render("home")}
+function loadGame(){let x=localStorage.getItem("bm2027_v3")||localStorage.getItem("bm2027_autosave_season");if(!x){alert("저장 데이터가 없습니다.");return}S=window.bmParseSave(x);document.getElementById("setup")?.classList.add("hidden");document.getElementById("game")?.classList.remove("hidden");S.monthlyChecklist=S.monthlyChecklist||{};S.monthlyMVPs=S.monthlyMVPs||[];S.allStarHistory=S.allStarHistory||{};S.retiredLegends=S.retiredLegends||[];S.sangmuPool=S.sangmuPool||[];S.tiebreakerHistory=S.tiebreakerHistory||{};S.secondDraftHistory=S.secondDraftHistory||{};S.secondDraftDone=S.secondDraftDone||{};if(typeof bmSalaryCapForYear==='function'&&!S.salaryCap)S.salaryCap=bmSalaryCapForYear(S.year);S.teams.forEach(t=>{t.salaryCap=t.salaryCap||S.salaryCap||BASE_SALARY_CAP_2027;t.franchiseExceptionId=t.franchiseExceptionId||null;t.players.forEach(p=>{if(p.teamServiceSeasons===undefined)p.teamServiceSeasons=0;});t.players.forEach((p,i)=>{p.squad=p.squad||((i<29)?"1군":"2군");p.secondaryPos=p.secondaryPos||[]})});S.releaseStageDone=S.releaseStageDone||false;S.releaseReview=S.releaseReview||null;S.news=S.news||[];S.managerNeeds=S.managerNeeds||[];S.teams.forEach(t=>t.players.forEach(p=>{p.releaseProtected=!!p.releaseProtected;p.retirementProtected=!!p.retirementProtected}));S.camp=S.camp||null;S.campYear=S.campYear||0;if(S.month===12&&typeof bmSettleCompetitiveBalance==='function')bmSettleCompetitiveBalance();alert("불러왔습니다.");render("home")}
 function jumpMonth(){return;}
 function render(page){document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.getElementById("content").innerHTML=pages[page]();document.getElementById("topmeta").textContent=`${T().name} · ${S.year}년 ${S.month}월 · ${phaseName()}`}
 let pages={home,roster,league,operations,trade,fa:()=>'',overseas,draft,finance,contracts,camp,save};
@@ -5732,8 +5780,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   };
   function summarizePitchGroup(arr){
     const p={n:0,g:0,ip:0,outs:0,er:0,h:0,bb:0,hr:0,k:0,w:0,l:0,sv:0,hold:0,qs:0,war:0};
-    arr.forEach(pl=>{
-      const s=ensureStats(pl);
+    arr.forEach(s=>{
       if(n(s.ip)>0||n(s.g)>0){
         p.n++; p.g+=n(s.g); p.ip+=n(s.ip); p.outs+=Math.round(n(s.outs)||n(s.ip)*3);
         p.er+=n(s.er); p.h+=n(s.hitsAllowed); p.bb+=n(s.bbAllowed); p.hr+=n(s.hrAllowed);
@@ -5749,27 +5796,33 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       per:{G:p.g/pn,IP:p.ip/pn,K:p.k/pn,HR:p.hr/pn,W:p.w/pn,L:p.l/pn,QS:p.qs/pn,SV:p.sv/pn,HLD:p.hold/pn,WAR:p.war/pn}
     };
   }
-  let _la=null,_laS=null,_lak='',_lan=0,_lat=0;
+  let _la=null,_laS=null,_lak='',_lan=0,_lat=0,_gl=null,_glk='',_gls=null;
+  function ghostList(all){
+    if(typeof window.bmGhostPlayers!=='function')return [];
+    let k=S.year+'.'+S.month+'.'+all.length;for(let i=0;i<S.teams.length;i++)k+=','+(S.teams[i].players||[]).length;
+    if(_gl&&_gls===S&&_glk===k&&_lat)return _gl;
+    _gl=window.bmGhostPlayers();_gls=S;_glk=k;return _gl;
+  }
   function leagueAverages(){
     const k=S?S.year+'.'+S.month:'';
     if(_la&&_laS===S&&k===_lak&&_lan++<30)return _la;
     _la=leagueAverages0();_laS=S;_lak=k;_lan=0;
-    if(!_lat)_lat=setTimeout(()=>{_lat=0;_la=null;_laS=null;},0);
+    if(!_lat)_lat=setTimeout(()=>{_lat=0;_la=null;_laS=null;_gl=null;_gls=null;},0);
     return _la;
   }
-  window.bmLeagueAvgReset=function(){_la=null;_laS=null;};
+  window.bmLeagueAvgReset=function(){_la=null;_laS=null;_gl=null;};
   function leagueAverages0(){
-    const players=(S?.teams||[]).flatMap(t=>t.players||[]).concat(typeof window.bmGhostPlayers==='function'?window.bmGhostPlayers():[]);
+    const _all=(S?.teams||[]).flatMap(t=>t.players||[]),players=S?_all.concat(ghostList(_all)):_all;
     let h={n:0,g:0,pa:0,ab:0,h:0,bb:0,hbp:0,sf:0,tb:0,hr:0,r:0,rbi:0,sb:0,so:0,doubles:0,triples:0,war:0,e:0,dinn:0,oaa:0};
     const posMap={}, allP=[], starters=[], relievers=[];
     players.forEach(pl=>{
       const s=ensureStats(pl);
       if(isPitcher(pl)){
-        allP.push(pl);
-        if(pl.pos==='선발')starters.push(pl);else relievers.push(pl);
+        allP.push(s);
+        if(pl.pos==='선발')starters.push(s);else relievers.push(s);
       }else if(n(s.pa)>0||n(s.g)>0){
         h.n++;
-        ['g','pa','ab','h','bb','hbp','sf','tb','hr','r','rbi','sb','so','doubles','triples','war','e','dinn','oaa'].forEach(k=>h[k]+=n(s[k]));
+        h.g+=n(s.g);h.pa+=n(s.pa);h.ab+=n(s.ab);h.h+=n(s.h);h.bb+=n(s.bb);h.hbp+=n(s.hbp);h.sf+=n(s.sf);h.tb+=n(s.tb);h.hr+=n(s.hr);h.r+=n(s.r);h.rbi+=n(s.rbi);h.sb+=n(s.sb);h.so+=n(s.so);h.doubles+=n(s.doubles);h.triples+=n(s.triples);h.war+=n(s.war);h.e+=n(s.e);h.dinn+=n(s.dinn);h.oaa+=n(s.oaa);
         if(pl.pos&&pl.pos!=='지명타자'){
           const pm=posMap[pl.pos]||(posMap[pl.pos]={n:0,e:0,dinn:0,oaa:0});
           pm.n++; pm.e+=n(s.e); pm.dinn+=n(s.dinn); pm.oaa+=n(s.oaa);
@@ -7981,9 +8034,9 @@ if(window.pages)pages.overseas=window.overseas;
 // UI-only wording normalization: preserve internal baseball role keys and simulation logic.
 function normalizeVisibleText(s){return String(s).replace(/불펜투수/g,'중간 계투').replace(/불펜 투수/g,'중간 계투').replace(/불펜진/g,'중간 계투진').replace(/불펜 운용/g,'중간 계투 운용').replace(/불펜 성적/g,'중간 계투 성적').replace(/불펜진/g,'중간 계투진').replace(/불펜/g,'중간 계투');}
 const nativeRender=window.render;
-if(typeof nativeRender==='function')bmHook('render','SEC18/6',function(_prev){return function(page){const r=nativeRender.apply(this,arguments);const content=$('content');if(content){const walk=node=>{if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){for(const a of [...node.attributes])if(/불펜/.test(a.value))node.setAttribute(a.name,normalizeVisibleText(a.value));node.childNodes.forEach(walk);}};walk(content);}return r;};});
+if(typeof nativeRender==='function')bmHook('render','SEC18/6',function(_prev){return function(page){const r=nativeRender.apply(this,arguments);const content=$('content');if(content){const walk=node=>{if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){for(let A=node.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)node.setAttribute(a.name,normalizeVisibleText(a.value));node.childNodes.forEach(walk);}};walk(content);}return r;};});
 const __bmCodeNode=n=>{const e=n&&(n.nodeType===1?n:n.parentNode);return !!(e&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(e.nodeName));};
-const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData'&&!__bmCodeNode(rec.target)&&/불펜/.test(rec.target.nodeValue))rec.target.nodeValue=normalizeVisibleText(rec.target.nodeValue);for(const node of rec.addedNodes||[]){if(__bmCodeNode(node))continue;if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){const walk=n=>{if(__bmCodeNode(n))return;if(n.nodeType===3&&/불펜/.test(n.nodeValue))n.nodeValue=normalizeVisibleText(n.nodeValue);else if(n.nodeType===1){for(const a of [...n.attributes])if(/불펜/.test(a.value))n.setAttribute(a.name,normalizeVisibleText(a.value));n.childNodes.forEach(walk);}};walk(node);}}}});
+const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData'&&!__bmCodeNode(rec.target)&&/불펜/.test(rec.target.nodeValue))rec.target.nodeValue=normalizeVisibleText(rec.target.nodeValue);for(const node of rec.addedNodes||[]){if(__bmCodeNode(node))continue;if(node.nodeType===3&&/불펜/.test(node.nodeValue))node.nodeValue=normalizeVisibleText(node.nodeValue);else if(node.nodeType===1){const walk=n=>{if(__bmCodeNode(n))return;if(n.nodeType===3&&/불펜/.test(n.nodeValue))n.nodeValue=normalizeVisibleText(n.nodeValue);else if(n.nodeType===1){for(let A=n.attributes,i=0,a;i<A.length;i++)if((a=A[i]).value.indexOf('불펜')>=0)n.setAttribute(a.name,normalizeVisibleText(a.value));n.childNodes.forEach(walk);}};walk(node);}}}});
 if(document.body)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
 
 // Apply the already-configurable draft plan to AI teams as well, without forcing exact ratios.
@@ -17472,7 +17525,7 @@ select#bmTradeReceive,select#bmTradeGive{display:none!important}
   }
   function saveSlotMeta(m){try{localStorage.setItem('bm2027_slotmeta',JSON.stringify(m));}catch(e){}}
   function summaryOf(raw){
-    var d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+    var d=window.bmParseSave(raw);
     var t=(d.teams||[]).find(function(x){return Number(x.id)===Number(d.user);})||{};
     return {teamName:t.name||'?',year:n(d.year),month:n(d.month),w:n(t.w),l:n(t.l),difficulty:d.difficulty||'normal',scenario:d.scenario||'standard',savedAt:Date.now()};
   }
@@ -19320,6 +19373,7 @@ details.bm-fold[open] summary::after{content:'접기 ▴'}
     }
   });
 
+  function bmTrAt(h,i){for(;(i=h.indexOf('<tr',i))>=0;i++)if(h.indexOf('>',i)>=0)return i;return -1;}
   const _origRosterH=(typeof pages!=='undefined'&&pages.roster)?pages.roster:window.roster;
   if(typeof _origRosterH==='function'){
     const wrappedRosterH=function(){
@@ -19331,9 +19385,19 @@ details.bm-fold[open] summary::after{content:'접기 ▴'}
           team.players.forEach(p=>{
             if(!p)return;
             const hand=window.bmPlayerHand(p);
-            const escName=String(p.name||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-            const re=new RegExp(`(<tr[^>]*>[\\s\\S]*?${escName}</b>)((?:(?!</tr>)[\\s\\S])*?profile\\(${p.id}[,)])`,`g`);
-            h=h.replace(re,(m,a,b)=>a.includes(hand)||b.includes(hand)?m:`${a}<span class="tag" style="margin-left:4px;font-size:10px;padding:1px 5px">${hand}</span>${b}`);
+            const key=String(p.name||'')+'</b>',pf='profile('+p.id;let at=0,out='',last=0;
+            for(;;){
+              const tr=bmTrAt(h,at);if(tr<0)break;
+              let k=h.indexOf('>',tr)+1,hit=-1,end=-1;
+              while((k=h.indexOf(key,k))>=0){const ks=k+key.length,te=h.indexOf('</tr>',ks);let q=ks;
+                while((q=h.indexOf(pf,q))>=0){const c=h.charAt(q+pf.length);if(c===','||c===')')break;q++;}
+                if(q<0)break;if(te<0||q<te){hit=ks;end=q+pf.length+1;break;}k++;}
+              if(hit<0)break;
+              if(h.slice(tr,hit).includes(hand)||h.slice(hit,end).includes(hand))out+=h.slice(last,end);
+              else out+=h.slice(last,hit)+`<span class="tag" style="margin-left:4px;font-size:10px;padding:1px 5px">${hand}</span>`+h.slice(hit,end);
+              last=at=end;
+            }
+            if(last)h=out+h.slice(last);
           });
         }
       }catch(e){}
@@ -19897,7 +19961,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
     try{
       const raw=localStorage.getItem('bm2027_v3')||localStorage.getItem('bm2027_autosave_season');
       if(!raw) return null;
-      const d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+      const d=window.bmParseSave(raw);
       const s=(d&&d.S)?d.S:d;
       if(!s||!Array.isArray(s.teams)) return null;
       const t=(s.teams||[]).find(x=>Number(x.id)===Number(s.user))||{};
@@ -19926,7 +19990,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
 
   function bmSaveRank(raw){
     try{
-      const o=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+      const o=window.bmParseSave(raw);
       return {t:Number(o&&o.bmSavedAt)||0,s:(Number(o&&o.year)||0)*100+(Number(o&&o.month)||0)};
     }catch(e){ return {t:0,s:0}; }
   }
@@ -20267,7 +20331,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
       try{
         const raw=localStorage.getItem('bm2027_slot_'+i);
         if(raw){
-          const d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);
+          const d=window.bmParseSave(raw);
           const s=(d&&d.S)?d.S:d;
           const t=(s.teams||[]).find(function(x){return Number(x.id)===Number(s.user);});
           label='슬롯 '+i+' · '+(t?t.name:'?')+' '+(Number(s.year)||'')+'년 '+(Number(s.month)||'')+'월';
@@ -20543,7 +20607,7 @@ function readSave(){
   try{
     var raw=localStorage.getItem('bm2027_v3')||localStorage.getItem('bm2027_autosave_season');
     if(!raw) return null;
-    var d=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw); var s=(d&&d.S)?d.S:d;
+    var d=window.bmParseSave(raw); var s=(d&&d.S)?d.S:d;
     if(!s||!Array.isArray(s.teams)||typeof s.user==='undefined') return null;
     return s;
   }catch(e){ return null; }
@@ -23238,13 +23302,13 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
     var t=team();if(!t)return;
     var kids=[].slice.call(c.children);
     var head=c.querySelector(':scope > .head');
-    var tenure=kids.find(function(e){return e.classList.contains('card')&&/임기/.test(e.innerText||'')&&/신임|단장 입지/.test(e.innerText||'');});
+    var tenure=kids.find(function(e){return e.classList.contains('card')&&/임기/.test(e.textContent||'')&&/신임|단장 입지/.test(e.textContent||'');});
     var dash=c.querySelector(':scope > .bm-dash-grid'),tl=c.querySelector(':scope > .bm-timeline'),mission=c.querySelector(':scope > .bm-mission-card');
-    var fan=kids.find(function(e){return e.classList.contains('card')&&/팬 여론/.test(e.innerText||'');});
+    var fan=kids.find(function(e){return e.classList.contains('card')&&/팬 여론/.test(e.textContent||'');});
     var oldStats=c.querySelector(':scope > .grid.stats'),two=c.querySelector(':scope > .grid.two');
-    var sec=kids.find(function(e){return e.classList.contains('section')&&/운영 달력/.test(e.innerText||'');});
+    var sec=kids.find(function(e){return e.classList.contains('section')&&/운영 달력/.test(e.textContent||'');});
     var cal=sec?sec.nextElementSibling:null;
-    var tenureTxt=tenure?(tenure.innerText||''):'',dashTxt=dash?(dash.innerText||''):'';
+    var TX=function(e){var w=document.createTreeWalker(e,4),a=[],x;while(x=w.nextNode())a.push(x.nodeValue);return a.join(' ');};var tenureTxt=tenure?TX(tenure):'',dashTxt=dash?TX(dash):'';
     var tenureBtns=tenure?[].slice.call(tenure.querySelectorAll('button')):[];
     /* 할 일 */
     var its=items().map(function(i){return {i:i,d:done(i),req:i.level==='req'};});
@@ -23309,7 +23373,8 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
 
 
   /* ---------- 예전 네이비 색 정리: 화면에 그려진 뒤 계산된 색을 기준으로 중립 회색으로 바꾼다 ---------- */
-  function parseRGB(s){var m=String(s||'').match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\s*\)/);return m?{r:+m[1],g:+m[2],b:+m[3],a:m[4]===undefined?1:+m[4]}:null;}
+  var RC=new Map();function parseRGB(s){var c=RC.get(s);if(c===undefined){c=parseRGB0(s);if(RC.size>3000)RC.clear();RC.set(s,c);}return c;}
+  function parseRGB0(s){var m=String(s||'').match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\s*\)/);return m?{r:+m[1],g:+m[2],b:+m[3],a:m[4]===undefined?1:+m[4]}:null;}
   function isNavy(c){if(!c||c.a<=0.02)return false;var L=0.299*c.r+0.587*c.g+0.114*c.b;return L<95&&c.b-c.r>=10&&c.b>=c.g-4;}
   function toNeutral(c){var L=Math.round(0.299*c.r+0.587*c.g+0.114*c.b),v=Math.max(10,Math.min(70,Math.round(L*1.04)));return 'rgba('+v+','+(v+1)+','+(v+4)+','+c.a+')';}
   function isBlueGrayText(c){if(!c)return false;var L=0.299*c.r+0.587*c.g+0.114*c.b,mx=Math.max(c.r,c.g,c.b),mn=Math.min(c.r,c.g,c.b);return L>110&&L<215&&c.b-c.r>=18&&(mx-mn)<75;}
@@ -23317,16 +23382,16 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
   function neutralize(root){
     if(!root||document.body.classList.contains('bm-light'))return;
     var els=root.querySelectorAll('*');if(els.length>6000)return;
-    var W=[],put=function(e,k,v){W.push([e,k,v]);},D=[];
+    var W=[],put=function(e,k,v){W.push([e,k,v]);},D=[],SD=['Top','Right','Bottom','Left'];
     for(var i=0;i<els.length;i++){
       var el=els[i];if(el.dataset&&el.dataset.bmUN)continue;
       var cl=typeof el.className==='string'?el.className:'';
-      if(/\bbm-u-/.test(cl)||/\bprimary\b/.test(cl)||/bm-diamond|bm-pos-|bm-field|bm-u-ovr/.test(cl)||el.tagName==='svg'||el.closest('svg'))continue;
+      if(/\bbm-u-/.test(cl)||/\bprimary\b/.test(cl)||/bm-diamond|bm-pos-|bm-field|bm-u-ovr/.test(cl)||el.ownerSVGElement!==undefined)continue;
       var cs=getComputedStyle(el),bg=parseRGB(cs.backgroundColor);
       if(isNavy(bg))put(el,'background-color',toNeutral(bg));
       var bi=cs.backgroundImage;
       if(bi&&bi!=='none'&&/gradient/.test(bi)){var nb=bi.replace(/rgba?\([^)]*\)/g,function(x){var c=parseRGB(x);return isNavy(c)?toNeutral(c):x;});if(nb!==bi)put(el,'background-image',nb);}
-      ['Top','Right','Bottom','Left'].forEach(function(sd){var w=parseFloat(cs['border'+sd+'Width']);if(!w)return;var bc=parseRGB(cs['border'+sd+'Color']);if(isNavy(bc)||(bc&&bc.b-bc.r>=12&&0.299*bc.r+0.587*bc.g+0.114*bc.b<120&&bc.b>bc.g))put(el,'border-'+sd.toLowerCase()+'-color','rgba(255,255,255,'+(w>1?0.12:0.08)+')');});
+      if(cs.borderWidth!=='0px')SD.forEach(function(sd){var w=parseFloat(cs['border'+sd+'Width']);if(!w)return;var bc=parseRGB(cs['border'+sd+'Color']);if(isNavy(bc)||(bc&&bc.b-bc.r>=12&&0.299*bc.r+0.587*bc.g+0.114*bc.b<120&&bc.b>bc.g))put(el,'border-'+sd.toLowerCase()+'-color','rgba(255,255,255,'+(w>1?0.12:0.08)+')');});
       var tc=parseRGB(cs.color);if(isBlueGrayText(tc)){var v=Math.round(0.299*tc.r+0.587*tc.g+0.114*tc.b);put(el,'color','rgb('+(v-4)+','+(v)+','+(v+6)+')');}
       if(el.dataset)D.push(el);
     }
@@ -23459,11 +23524,13 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
 .bm-u-ghost .modal{animation:bmUSink .2s ease-in both!important}
 /* 화면 전환 */
 #content.bm-u-enter{animation:bmUPage .24s ease-out both}
+#content.bm-u-enter2{animation:bmUPage2 .24s ease-out both}
+@keyframes bmUPage2{from{opacity:.0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
 /* 월 전환 안내 */
 .bm-u-toast{position:fixed;top:74px;left:50%;z-index:10060;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:var(--u-panel2);border:1px solid var(--u-line2);box-shadow:0 14px 34px rgba(0,0,0,.4);color:var(--u-txt);font-size:14px;font-weight:800;pointer-events:none;animation:bmUToast 1.8s ease-in-out both;white-space:nowrap}
 .bm-u-toast small{font-size:12px;color:var(--u-muted);font-weight:650}
 .bm-u-toast i{width:8px;height:8px;border-radius:50%;background:var(--u-acc)}
-@media(prefers-reduced-motion:reduce){.bm-u-simback,.bm-u-simback .bm-u-simcard,#modalback[style*="flex"],#modalback[style*="flex"] .modal,#content.bm-u-enter,.bm-u-toast,.bm-u-ghost{animation-duration:.01s!important}.bm-u-simbar i{animation:none}}
+@media(prefers-reduced-motion:reduce){.bm-u-simback,.bm-u-simback .bm-u-simcard,#modalback[style*="flex"],#modalback[style*="flex"] .modal,#content.bm-u-enter,#content.bm-u-enter2,.bm-u-toast,.bm-u-ghost{animation-duration:.01s!important}.bm-u-simbar i{animation:none}}
 
 </style>
 <script>
@@ -23522,7 +23589,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
   if(typeof window.bmHook==='function'){
     window.bmHook('render','SEC70/page-enter',function(_prev){return function(){
       var r=_prev.apply(this,arguments);
-      try{var c=document.getElementById('content');if(c){c.classList.remove('bm-u-enter');void c.offsetWidth;c.classList.add('bm-u-enter');}toast();}catch(e){}
+      try{var c=document.getElementById('content');if(c){var e2=c.classList.contains('bm-u-enter');c.classList.toggle('bm-u-enter',!e2);c.classList.toggle('bm-u-enter2',e2);}toast();}catch(e){}
       return r;
     };});
     window.bmHook('loadGame','SEC70/reset',function(_prev){return function(){var r=_prev.apply(this,arguments);try{lastYM=S?S.year*100+S.month:null;}catch(e){}return r;};});
@@ -24321,7 +24388,7 @@ body:not(.bm-light) #bmTutorialOverlay div[style*="background"]:not(#bmTutorialO
 
   /* 5) 와일드카드 점수: 4위 어드밴티지 1승이 포함된 숫자임을 표기 */
   function annotateWC(root){
-    if(!root)return;
+    if(!root||(root.textContent||'').indexOf('와일드카드')<0)return;
     var els=root.querySelectorAll('div,li,td,span,b');
     for(var i=0;i<els.length;i++){
       var el=els[i];
@@ -26066,12 +26133,27 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
 /* (4) 저장 용량 관리: 저장본에서만 기록의 0 값을 빼고 저장(불러올 때 그대로 복원) · 소수 축약 · 저장 공간 표시 */
 (function(){
   if(window.__bmSec82Save)return;window.__bmSec82Save=1;
+  /* Worker에도 그대로 넘기므로 바깥 변수를 쓰지 않는다 */
+  window.__bmSqueezeJSON=function(json){
   var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
   function squeeze(s){
     if(!s||typeof s!=='object'||Array.isArray(s)||s._z)return 0;
     var z=[];Object.keys(s).forEach(function(k){if(s[k]===0){z.push(k);delete s[k];}});
     s._z=z.length?z:1;return 1;
   }
+  var round=function(k,v){return (typeof v==='number'&&!Number.isInteger(v))?Math.round(v*10000)/10000:v;};
+  function eachHist(st,fn,old){
+    var y=num(st.year),seen=new Set();
+    var visit=function(p){if(!p||typeof p!=='object'||!p.stats||seen.has(p.stats))return;seen.add(p.stats);var st2=p.stats;
+      ['season','priorSeason','career'].forEach(function(k){if(st2[k])fn(st2[k]);});if(p.lastSeasonStats)fn(p.lastSeasonStats);if(p.careerStats&&!Array.isArray(p.careerStats))fn(p.careerStats);
+      var by=st2.seasonByYear;if(by&&typeof by==='object')Object.keys(by).forEach(function(yr){fn(by[yr]);});};
+    (st.teams||[]).forEach(function(t){(t.players||[]).forEach(visit);});
+    Object.keys(st).forEach(function(k){if(k!=='teams'&&Array.isArray(st[k]))st[k].forEach(visit);});
+    var sp=st.bmSeasonPool;if(sp&&typeof sp==='object')Object.keys(sp).forEach(function(yr){if(Array.isArray(sp[yr]))sp[yr].forEach(function(r){if(r&&r.stat)fn(r.stat);});});
+  }
+  try{var o=JSON.parse(json);eachHist(o,squeeze);return JSON.stringify(o,round);}catch(e){return json;}
+  };
+  var num=function(v,d){v=Number(v);return isFinite(v)?v:(d||0);};
   function unsqueeze(s){
     if(!s||typeof s!=='object'||!s._z)return;
     var z=Array.isArray(s._z)?s._z:[];z.forEach(function(k){if(s[k]===undefined)s[k]=0;});delete s._z;
@@ -26085,13 +26167,10 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
     Object.keys(st).forEach(function(k){if(k!=='teams'&&Array.isArray(st[k]))st[k].forEach(visit);});
     var sp=st.bmSeasonPool;if(sp&&typeof sp==='object')Object.keys(sp).forEach(function(yr){if(Array.isArray(sp[yr]))sp[yr].forEach(function(r){if(r&&r.stat)fn(r.stat);});});
   }
-  var round=function(k,v){return (typeof v==='number'&&!Number.isInteger(v))?Math.round(v*10000)/10000:v;};
   if(typeof bmCompactSavePayload==='function'){
-    var origCompact=bmCompactSavePayload;
+    var origCompact=bmCompactSavePayload;window.__bmCompactRaw=origCompact;
     window.bmCompactSavePayload=function(st){
-      var json=origCompact.apply(this,arguments);
-      try{var o=JSON.parse(json);var n=0;eachHist(o,function(s){n+=squeeze(s);},true);window.__bmLastSqueezed=n;return JSON.stringify(o,round);}
-      catch(e){return json;}
+      return window.__bmSqueezeJSON(origCompact.apply(this,arguments));
     };
     try{(0,eval)('bmCompactSavePayload=window.bmCompactSavePayload');}catch(e){}
   }
@@ -26103,6 +26182,8 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
       try{var o=JSON.parse(d);eachHist(o,unsqueeze,false);return JSON.stringify(o);}catch(e){return d;}
     };
   }
+  /* 풀기+복원을 한 번에: 예전에는 복원 뒤 문자열로 되돌렸다가 다시 해석했다 */
+  window.bmParseSave=function(raw){var d=window.bmUnpackBase(raw),o=JSON.parse(d);if(typeof d==='string'&&d.indexOf('"_z":')>=0)eachHist(o,unsqueeze,false);return o;};
   /* 파일로 내보낸 저장본(.json)을 다시 불러올 때도 복원되도록, JSON.parse 결과를 한 번 더 확인 */
   window.bmRestoreSqueezed=function(o){try{if(o&&o.teams)eachHist(o,unsqueeze,false);}catch(e){}return o;};
   if(typeof window.bmHook==='function'){
@@ -26272,13 +26353,13 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
 
   /* ---------- 세이브 비교·업로드·다운로드 ---------- */
   function scoped(u,k){return 'bm2027_acc_'+u+'__'+k;}
-  function rank(raw){try{var o=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);return {t:Number(o&&o.bmSavedAt)||0,s:(Number(o&&o.year)||0)*100+(Number(o&&o.month)||0)};}catch(e){return {t:0,s:0};}}
+  function rank(raw){try{var o=window.bmParseSave(raw);return {t:Number(o&&o.bmSavedAt)||0,s:(Number(o&&o.year)||0)*100+(Number(o&&o.month)||0)};}catch(e){return {t:0,s:0};}}
   function newer(a,b){var A=rank(a),B=rank(b);if(A.t&&B.t)return A.t>B.t?1:(A.t<B.t?-1:0);return A.s>B.s?1:(A.s<B.s?-1:0);}
   function syncLog(u){try{return JSON.parse(localStorage.getItem(scoped(u,'cloudsync'))||'{}')||{};}catch(e){return {};}}
   function writeSyncLog(u,o){try{localStorage.setItem(scoped(u,'cloudsync'),JSON.stringify(o));}catch(e){}}
   function metaOf(k,raw){
     if(k==='bm2027_slotmeta')return {};
-    try{var o=JSON.parse(typeof window.bmUnpackSave==='function'?window.bmUnpackSave(raw):raw);var t=(o.teams||[]).find(function(x){return Number(x.id)===Number(o.user);})||{};
+    try{var o=window.bmParseSave(raw);var t=(o.teams||[]).find(function(x){return Number(x.id)===Number(o.user);})||{};
       return {team:t.name||'',year:Number(o.year)||0,month:Number(o.month)||0,w:Number(t.w)||0,l:Number(t.l)||0,savedAt:Number(o.bmSavedAt)||0};}catch(e){return {};}
   }
   var pending={},timer=null,uploading=false;
