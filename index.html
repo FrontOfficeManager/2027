@@ -444,7 +444,7 @@ function bmFAServiceYears(p){
   const debut=Number(p.bmDebutAge)||fallback;
   const age=Number(p.age)||debut;
   const maxByAge=Math.max(0,age-debut);
-  return Number(p.bmDebutAge)>0?maxByAge:Math.min(Math.max(team,fa),maxByAge);
+  return Math.max(0,(Number(p.bmDebutAge)>0?maxByAge:Math.min(Math.max(team,fa),maxByAge))-(Number(p.bmSvLost)||0));
 }
 function bmFARequiredSeasons(p){
   if(!p)return 8;
@@ -2463,6 +2463,7 @@ function openGuide(){
     ["주장 · 멘토","선수단 창에서 겨울마다 주장을 뽑습니다. 리더십이 좋은 주장은 사기와 어린 선수의 성장을 조금 돕고, 주장을 트레이드하면 팀 사기가 떨어집니다. 멘토는 32세 이상 베테랑과 24세 이하 유망주를 두 쌍까지 묶는 기능입니다. 잘 맞으면 시즌이 끝날 때 유망주의 잠재력이나 구종이 좋아집니다."],
     ["우승 반지 · 결산 이미지","우승하면 겨울에 단장실에서 반지 디자인을 고르고, 다음 시즌 3월에 수여식을 엽니다. 반지와 우승 멤버는 구단 역사관에 남습니다. 시즌이 끝나면 결산 창이나 구단 역사관에서 한 장짜리 결산 이미지를 저장하거나 보낼 수 있습니다."],
     ["영입 평가","구단 역사관에서 내가 한 트레이드와 FA 계약을 최대 3시즌 동안 평가합니다. FA는 WAR 1을 얻는 데 든 돈, 트레이드는 보낸 선수와의 WAR 차이에 어린 선수의 성장을 더해 봅니다. 보낸 선수의 성적과 지금 소속도 볼 수 있습니다."],
+    ["FA 등록일수 · 국가대표 보상일수","1군 등록 145일을 채운 해만 FA 한 시즌으로 인정됩니다. 부상자 명단에 있는 날도 등록일수에 들어갑니다. 145일이 안 되는 해끼리는 날짜를 합치고, 합쳐도 모자라면 국가대표 보상일수로 채웁니다. 보상일수만 145일이 모이면 한 시즌을 더 인정받습니다. 대회별 보상은 WBC 참가 10일 · 8강 20일 · 4강 30일 · 준우승 40일 · 우승 60일, 올림픽 참가 10일 · 동 30일 · 은 40일 · 금 60일, 아시안게임 참가 10일 · 금 25일, APBC 참가 10일 · 우승 20일입니다. 올림픽에서 병역 특례를 받은 선수는 그 대회 보상일수를 받지 않습니다. 선수 창의 FA 등록일수에서 확인할 수 있습니다."],
     ["대기록 경기 · 은퇴 투어","노히트노런, 사이클링 히트, 10경기 이상 연승과 연패는 신문과 기록실에 남습니다. 퍼펙트게임은 리그 최정상급 선발만, 수십 시즌에 한 번 나올까 말까 합니다. 오래 뛴 간판 선수가 은퇴 의사를 밝히면 은퇴 투어를 제안할 수 있고, 그 시즌에는 관중과 팬심이 오릅니다."],
     ["업적","조건을 채우면 구단 지원금이나 커스텀 선수 제작권을 받습니다. 목록과 진행 상황은 기록실의 [업적]에서 볼 수 있습니다."],
     ["좌우 상성","타자는 같은 손 투수에게 약하고(좌타자는 좌투수에게 특히 약함), 투수는 같은 손 타자에게 강합니다. 리그에 우완이 많아 좌타자가 조금 유리하고, 좌완 투수는 희소 가치가 있습니다. 선수마다 좌우 편차도 다릅니다. 선수 상세의 좌우 기록에서 상대 좌투·우투 타율, 좌타·우타 피안타율을 확인하세요."],
@@ -13874,10 +13875,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       const r=_origAdv145.apply(this,arguments);
       try{
         const ran=S?.monthDone||S?.lastReport!==prevRep||(S?.year+'-'+S?.month)!==prevYM;
-        if(ran&&simM>=4&&simM<=9){
+        if(ran&&simM>=3&&simM<=9){
           (S?.teams||[]).forEach(t=>(t.players||[]).forEach(p=>{
             if(p.squad==='1군'||p.onIL){
-              p.seasonRegDays=(Number(p.seasonRegDays)||0)+28;
+              p.seasonRegDays=(Number(p.seasonRegDays)||0)+(simM===3?5:30);
             }
           }));
         }
@@ -13890,29 +13891,12 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   if(typeof _origNext145==='function'){
     bmHook('nextMonth','SEC44/24',function(_prev){return function(){
       const pm=Number(S?.month);
-      const regSnap=new Map();
-      if(pm===12&&S?.teams){
-        S.teams.forEach(t=>(t.players||[]).forEach(p=>regSnap.set(p.id,Number(p.seasonRegDays)||0)));
-      }
+      const regSnap=pm===12&&S?.teams?window.bmRegSnap():null,regY=Number(S?.year);
       const r=_origNext145.apply(this,arguments);
       try{
         if(pm===12&&Number(S?.month)===1&&S?.teams){
-          S.teams.forEach(t=>(t.players||[]).forEach(p=>{
-            ensureContractPersonality(p);
-            const days=regSnap.get(p.id)||0;
-            if(!p.foreign&&!p.asianQuota&&!p.rookie){
-              // 145일 미달 시에도 p.years(계약기간)는 줄이지 않고, 누적 일수 145일 달성 시에만 서비스타임 1년 인정
-              if(days>0&&days<145){
-                p.carryRegDays=(Number(p.carryRegDays)||0)+days;
-                if(p.carryRegDays>=145){
-                  p.carryRegDays-=145;
-                }else if(Number(p.teamServiceSeasons||0)>0){
-                  p.teamServiceSeasons=Math.max(0,Number(p.teamServiceSeasons)-1);
-                }
-              }
-            }
-            p.seasonRegDays=0;
-          }));
+          S.teams.forEach(t=>(t.players||[]).forEach(p=>ensureContractPersonality(p)));
+          window.bmRegClose(regSnap,regY);
         }
       }catch(e){if(window.bmDebug)console.error(e)}
       return r;
@@ -14420,19 +14404,20 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       gold=pick==='금메달'; medal=gold||pick==='은메달'||pick==='동메달';
       outcome=gold?'금메달':(pick==='은메달'?'은메달':(pick==='동메달'?'동메달':'조별/토너먼트 탈락 (노메달)'));
     }else{
-      const pick=pickOutcome([['우승',15],['준우승',20],['4강',25],['탈락',40]]);
+      const pick=pickOutcome([['우승',15],['준우승',20],['4강',25],['8강',20],['탈락',20]]);
       gold=pick==='우승'; medal=gold||pick==='준우승'||pick==='4강';
-      outcome=gold?'우승':(pick==='준우승'?'준우승':(pick==='4강'?'4강 진출':'8강/조별 탈락'));
+      outcome=gold?'우승':(pick==='준우승'?'준우승':(pick==='4강'?'4강 진출':pick==='8강'?'8강 진출':'조별 탈락'));
     }
 
     // 병역 특례 처리 (올림픽 메달만 · 아시안게임 특례는 폐지)
-    let exemptCount=0;
+    let exemptCount=0;const exIds=[];
     if(isOly&&medal){
       const eligFn=typeof isSangmuFn==='function'?isSangmuFn:(p=>!p.foreign&&!p.asianQuota&&!p.militaryExempt&&!p.militaryDone);
       finalRoster.forEach(({p})=>{
-        if(eligFn(p)&&Number(p.age)<=26){p.militaryExempt=true;p.militaryDone=true;exemptCount++;}
+        if(eligFn(p)&&Number(p.age)<=26){p.militaryExempt=true;p.militaryDone=true;exemptCount++;exIds.push(p.id);}
       });
     }
+    const ntAw=window.bmNTAward(finalRoster,type,outcome,exIds);
 
     // 대표팀 주요 활약 선수 3명 + 대회 MVP 선정
     const stars=[...finalRoster].sort((a,b)=>((Number(b.p.overall)||70)+Math.random()*12)-((Number(a.p.overall)||70)+Math.random()*12)).slice(0,3);
@@ -14458,11 +14443,11 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       }
     }
 
-    const msg=`🇰🇷 [${year} ${type}] 결과: ${outcome}${exemptCount?` · 미필 대표 ${exemptCount}명 병역 특례`:''}${userReps.length?` · 우리 구단 차출 ${userReps.length}명`:''}`;
+    const msg=`🇰🇷 [${year} ${type}] 결과: ${outcome}${exemptCount?` · 미필 대표 ${exemptCount}명 병역 특례`:''}${ntAw.n?` · FA 보상일수 ${ntAw.v}일`:''}${userReps.length?` · 우리 구단 차출 ${userReps.length}명`:''}`;
     S.news=S.news||[];S.news.push({text:msg,level:(gold||userStars.length)?'high':'medium',year,month});
     if(typeof addlog==='function')addlog(msg);
 
-    S.ntArchive.unshift({year,month,type,outcome,gold,medal,exemptCount,rosterCount:finalRoster.length,userCount:userReps.length,userNames:userReps.map(x=>x.p.name),stars:starRecs});
+    S.ntArchive.unshift({year,month,type,outcome,gold,medal,exemptCount,pt:ntAw.v,rosterCount:finalRoster.length,userCount:userReps.length,userNames:userReps.map(x=>x.p.name),stars:starRecs});
     if(S.ntArchive.length>15)S.ntArchive=S.ntArchive.slice(0,15);
   };
 
@@ -14476,7 +14461,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
           const rows=list.map(it=>`<div style="padding:8px 0;border-bottom:1px solid #22344f">
             <div class="split"><b>🇰🇷 ${it.year} ${it.type} (${it.month}월)</b><span class="tag ${it.gold?'good':it.medal?'warn':''}">${it.outcome}</span></div>
             <div class="sub" style="margin-top:4px">주요 활약: ${it.stars.map(s=>`<b>${s.name}</b>(${s.teamName} · ${s.stat})`).join(' / ')}</div>
-            <div class="sub">우리 구단 차출: ${it.userCount?`${it.userCount}명 (${it.userNames.join(', ')})`:'없음'}${it.exemptCount?` · 병역 특례 ${it.exemptCount}명`:''}</div>
+            <div class="sub">우리 구단 차출: ${it.userCount?`${it.userCount}명 (${it.userNames.join(', ')})`:'없음'}${it.exemptCount?` · 병역 특례 ${it.exemptCount}명`:''}${it.pt?` · FA 보상일수 ${it.pt}일`:''}</div>
           </div>`).join('');
           html+=`<div class="card" style="margin-top:12px"><h3>🇰🇷 국가대표 국제대회 기록</h3>${rows}</div>`;
         }
@@ -40448,6 +40433,81 @@ body.bm-light .bm-ss-c{background:#fff!important;border-color:#e2e4e8!important;
     var r=prev.apply(this,arguments);if(!S.monthDone){last=Date.now();try{if(window.bmNormalizeFAControl)window.bmNormalizeFAControl();}catch(e){}sync();}return r;
   };});
   try{(0,eval)('advanceMonth=window.advanceMonth;nextMonth=window.nextMonth');}catch(e){}
+})();
+
+</script>
+<script>
+/* ===== SECTION 212: FA 등록일수 · 국가대표 보상일수 =====
+   1군 등록 145일 = 한 시즌. 모자란 해끼리는 합치고(이월), 그래도 모자라면 국가대표 포인트(1점=1일)로 채운다. 포인트만 145점이면 한 시즌이 더 인정된다.
+   인정받지 못한 시즌은 p.bmSvLost에 쌓이고 bmFAServiceYears가 그만큼 뺀다. FA 자격을 한 번 채운 선수는 더 줄지 않는다. */
+(function(){
+  if(window.__bmSec212)return;window.__bmSec212=1;
+  var FULL=145;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function dom(p){return !!p&&!p.foreign&&!p.asianQuota;}
+  function sv(p){return num(window.bmFAServiceYears(p));}
+  function need(p){return num(window.bmFARequiredSeasons(p));}
+  function got(p){return num(p.faCount)>0||!!p.faSigned;}
+  function mine(t){return t&&num(t.id)===num(S.user);}
+  function say(m,l){S.news=S.news||[];S.news.push({text:m,level:l||'low',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  /* 대회 성적별 보상 (KBO 국가대표 포인트: 참가 10 + 성적) */
+  var PT={'WBC':[['우승',60],['준우승',40],['4강',30],['8강',20]],'올림픽':[['금메달',60],['은메달',40],['동메달',30]],'아시안게임':[['금메달',25]],'APBC':[['준우승',10],['우승',20]]};
+  window.bmNTPoint=function(type,out){var L=PT[type]||[];for(var i=0;i<L.length;i++)if(String(out).indexOf(L[i][0])===0)return L[i][1];return 10;};
+  /* 대회가 끝난 뒤: 이번 대회로 병역 특례를 받은 선수는 제외 */
+  window.bmNTAward=function(list,type,out,ex){
+    var v=window.bmNTPoint(type,out),n=0;list.forEach(function(x){if(ex.indexOf(x.p.id)>=0||!dom(x.p))return;x.p.bmNTPt=num(x.p.bmNTPt)+v;x.p.bmNTAll=num(x.p.bmNTAll)+v;n++;});
+    return {v:v,n:n};
+  };
+  /* 한 시즌을 마감한다 (1월, 나이가 오른 뒤). prev = 마감 전 인정 시즌 */
+  function close(p,days,t,y,before){
+    p.seasonRegDays=0;if(!dom(p)||p.rookie)return;
+    if(got(p)||before>=need(p)){p.carryRegDays=0;return;}
+    var c=num(p.carryRegDays),pt=num(p.bmNTPt),ok=days>=FULL,used=0;
+    if(!ok){
+      if(c+days>=FULL){p.carryRegDays=c+days-FULL;ok=true;}
+      else if(pt>0&&c+days+pt>=FULL){used=FULL-c-days;p.bmNTPt=pt-used;p.carryRegDays=0;ok=true;}
+      else p.carryRegDays=c+days;
+    }
+    if(!ok){
+      p.bmSvLost=num(p.bmSvLost)+1;if(num(p.bmCareerService)>0)p.bmCareerService--;if(days>0&&num(p.teamServiceSeasons)>0)p.teamServiceSeasons--;
+      if(!p.nonFAMultiYear){var k=need(p)-sv(p);if(num(p.years)<k)p.years=k;}
+      return;
+    }
+    if(used&&mine(t))say('[등록일수] '+p.name+', 국가대표 보상일수 '+used+'일을 더해 '+y+' 시즌 등록 '+FULL+'일을 채웠습니다. (남은 보상일수 '+num(p.bmNTPt)+'일)','medium');
+    if(num(p.bmNTPt)>=FULL&&sv(p)<need(p)){
+      p.bmNTPt-=FULL;p.bmSvLost=num(p.bmSvLost)-1;if(num(p.bmCareerService)>0)p.bmCareerService++;
+      if(!p.nonFAMultiYear&&num(p.years)>1)p.years=Math.max(1,Math.min(num(p.years),need(p)-sv(p)));
+      if(mine(t))say('[등록일수] '+p.name+', 국가대표 보상일수 '+FULL+'일로 한 시즌을 더 인정받았습니다. FA 자격이 한 해 빨라집니다.','high');
+    }
+  }
+  window.bmRegSnap=function(){var m=new Map();S.teams.forEach(function(t){(t.players||[]).forEach(function(p){if(dom(p))m.set(p.id,[num(p.seasonRegDays),sv(p)]);});});return m;};
+  window.bmRegClose=function(m,y){
+    S.teams.forEach(function(t){(t.players||[]).forEach(function(p){var e=m.get(p.id);if(e)close(p,e[0],t,y,e[1]);else p.seasonRegDays=0;});});
+    ['fa','releasedMarket','sangmuPool'].forEach(function(k){(S[k]||[]).forEach(function(p){if(p&&p.seasonRegDays)p.seasonRegDays=0;});});
+  };
+  /* ---------- 선수 창 ---------- */
+  function row(a,b){return '<div class="split" style="padding:6px 0;gap:12px"><span class="sub" style="margin:0">'+a+'</span><b style="text-align:right">'+b+'</b></div>';}
+  function card(p){
+    if(!S||!dom(p))return '';var pt=num(p.bmNTPt),all=num(p.bmNTAll),done=got(p)||sv(p)>=need(p),left=need(p)-sv(p);if(done&&!all)return '';
+    var d=num(p.seasonRegDays),c=num(p.carryRegDays),h='';
+    if(!done){h+=row('FA 자격까지',left+'시즌')+row('올해 1군 등록',d+'일 / '+FULL+'일')+(c?row('모자란 해에서 이월',c+'일'):'');}
+    h+=row('국가대표 보상일수',pt+'일'+(all>pt?' <span class="sub">(받은 '+all+'일)</span>':''));
+    return '<details class="bm-fold bm-rg"><summary><span class="bm-fold-ar">▸</span><span>FA 등록일수</span><span class="bm-fold-hint">'+(done?'FA 자격 충족':'FA까지 '+left+'시즌')+(pt?' · 보상 '+pt+'일':'')+'</span></summary><div class="bm-fold-body"><div class="card" style="margin:0">'+h+(done?'':'<div class="sub" style="margin-top:6px">한 해에 '+FULL+'일을 채우면 한 시즌으로 인정됩니다. 모자란 해끼리는 합쳐지고, 그래도 모자라면 국가대표 보상일수로 채웁니다.</div>')+'</div></div></details>';
+  }
+  window.bmRegCard=card;
+  if(typeof window.profile==='function'){
+    var pf=window.profile;
+    window.profile=function(id){
+      var r=pf.apply(this,arguments);
+      try{
+        var m=document.getElementById('modal'),p=null;S.teams.some(function(t){return p=(t.players||[]).find(function(x){return String(x.id)===String(id);});});
+        if(!p)p=(S.fa||[]).find(function(x){return String(x.id)===String(id);});
+        if(m&&p&&!m.querySelector('.bm-rg')){var h=card(p);if(h){var a=m.querySelector('details.bm-fold');if(a)a.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h);}}
+      }catch(e){console.error('SEC212',e);}
+      return r;
+    };
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
 })();
 
 </script>
