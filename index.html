@@ -34878,8 +34878,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(!g){g=document.createElement('div');g.className='card bm-ro-group bm-hm-ask';g.innerHTML='<h3>답을 기다리는 일</h3>';c.insertBefore(g,hero);}
       row(g,k+num(S.year)*12+num(S.month),name,sum,el);
     };
+    var lowG=c.querySelector(':scope > .bm-ro-group[data-g="home"]');
     cards.forEach(function(e){
       var h=tx(e.querySelector('h3')),n;
+      if(/은퇴 의사를 밝힌/.test(h)){n=tx(e.querySelector('.split .tag'));if(e.firstElementChild)e.firstElementChild.style.display='none';ask('wi','은퇴 의사를 밝힌 선수','<em class="w">'+esc(n)+'</em>',e);return;}
+      if(e.classList.contains('bm-mgr-card')){hideTitle(e);ask('mg','감독과의 의견 차이','<em class="w">'+esc(tx(e.querySelector('.demand-row b')))+'</em>',e);return;}
+      if(e.id==='bmDevRec'){n=[].map.call(e.querySelectorAll('.split b'),tx);hideTitle(e);ask('dv','정식선수 전환 추천','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);return;}
+      if(e.classList.contains('bm-as-card')){n=/결과 보기/.test(e.textContent);if(!n){hideTitle(e);ask('as','올스타 주간','<em class="w">열 수 있음</em>',e);return;}if(lowG){hideTitle(e);row(lowG,'as2','올스타 주간','결과',e,true);return;}}
+      if(e.classList.contains('bm-rain')&&lowG){n=e.querySelector('.tag');row(lowG,'rain',h.replace(/\s*i$/,''),(n&&n.classList.contains('bad')?'<em class="w">':'<em>')+esc(tx(n))+'</em>',e,true);if(e.firstElementChild)e.firstElementChild.style.display='none';return;}
       if(e.id==='bmDocCard'){hideTitle(e);ask('dc','구단 다큐멘터리','<em class="w">촬영 제안</em>',e);}
       else if(e.id==='bmBCCard'){hideTitle(e);ask('bc','벤치클리어링','<em class="w">'+esc(tx(e.querySelector('.bm-bc-n')))+'</em>',e);}
       else if(e.id==='bmPECard'){hideTitle(e);ask('pe','가을야구 엔트리','<em class="w">의견 낼 수 있음</em>',e);}
@@ -34900,11 +34906,16 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       else if(e.querySelector('button[onclick]:not([disabled])')&&(hero.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))c.insertBefore(e,g||hero);   /* 그 밖의 결정 카드도 위로 */
     });
     if(g&&!g.querySelector('.bm-ro-fold'))g.remove();
+    /* 기한이 있거나 무거운 일부터 */
+    var have={};if(g&&g.parentNode){var om=g.querySelector(':scope > .bm-hm-more');if(om){[].slice.call(om.querySelectorAll(':scope > .bm-ro-fold')).forEach(function(d){g.insertBefore(d,om);});om.remove();}var OD=['wi','fr','ic','bc','pe','rk','rq','tr','dl','tb','dc','mc','mg','dv','as','up','pr','no','ne','nk'],F=[].slice.call(g.querySelectorAll(':scope > .bm-ro-fold')),kk=function(d){return String(d.dataset.k).replace(/\d+$/,'');},ix=function(d){var i=OD.indexOf(kk(d));return i<0?99:i;};F.slice().sort(function(a,b){return ix(a)-ix(b)||F.indexOf(a)-F.indexOf(b);}).forEach(function(d){have[kk(d)]=1;g.appendChild(d);});
+      /* 일이 몰리는 달: 앞의 네 줄만 보이고 나머지는 한 줄로 */
+      if(!coaching()){F=[].slice.call(g.querySelectorAll(':scope > .bm-ro-fold'));if(F.length>5){var rs=F.slice(4),mo=row(g,'more','그 밖의 일',esc(tx(rs[0].querySelector('summary b')))+' 외 <em>'+(rs.length-1)+'</em>건',null);mo.classList.add('bm-hm-more');rs.forEach(function(d){mo.appendChild(d);});}}}
     /* 2) 추천 업무는 한 줄로. 필수는 항상 보인다 */
     var H=hero.querySelector('.bm-u-hero');
     if(H&&!H.querySelector('.bm-hm-rec')){
-      var T=[].slice.call(H.querySelectorAll('.bm-u-todo')),rec=T.filter(function(t){return !t.classList.contains('req')&&!t.classList.contains('bm-u-moretodo');}),left=rec.filter(function(t){return !t.classList.contains('done');}).length;
-      T.forEach(function(t){if(t.classList.contains('bm-u-moretodo'))t.remove();else if(t.classList.contains('bm-u-extra'))t.style.removeProperty('display');});
+      var T=[].slice.call(H.querySelectorAll('.bm-u-todo')),SAME={playerReq:'rq',mgrFire:'fr',mgrTalk:'mg',allstar:'as',press:'pr',rookieNo:'no',noEv:'ne',psEntry:'pe',tradeReq:'tr',nickname:'nk',rookieBonus:'rk',incident:'ic',devDecide:'dv'},dup=T.filter(function(t){var k=SAME[t.dataset.tid];return k&&have[k]&&!t.classList.contains('req');}),rec=T.filter(function(t){return !t.classList.contains('req')&&!t.classList.contains('bm-u-moretodo')&&dup.indexOf(t)<0;}),left=rec.filter(function(t){return !t.classList.contains('done');}).length;
+      dup.forEach(function(t){t.remove();});if(dup.length){var cs=H.querySelector('.bm-u-cs');if(cs)cs.textContent=cs.textContent.replace(/남은 추천 업무 \d+건/,left?'남은 추천 업무 '+left+'건':'추천 업무도 모두 끝');}
+      T.forEach(function(t){if(dup.indexOf(t)>=0)return;if(t.classList.contains('bm-u-moretodo'))t.remove();else if(t.classList.contains('bm-u-extra'))t.style.removeProperty('display');});
       if(rec.length){
         var w=document.createElement('div');w.className='bm-hm-rec';rec[0].parentNode.insertBefore(w,rec[0]);
         var d=row(w,'rec','추천 업무',left?'<em>'+left+'</em>건 남음':'모두 끝남');rec.forEach(function(t){d.appendChild(t);});
@@ -39255,7 +39266,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var L=list(),D=st().L.filter(function(e){return e.y===num(S.year);});var K=window.bmStkHTML?window.bmStkHTML():'',Kh=K&&window.bmStkHint();if(!L.length&&!D.length&&!K)return;
     var d=document.createElement('details');d.className='bm-ro-fold';d.id='bmMCFold';d.dataset.k='mc';d.open=open===undefined?coaching():open;
     d.innerHTML='<summary><b>기록 카운트다운</b><span>'+(Kh?Kh:L.length?esc(L[0].p.name)+' <em>'+L[0].g+'</em>'+L[0].u+' 남음':D.length?'올해 '+D.length+'건 달성':'이어지는 기록')+'</span><i aria-hidden="true">›</i></summary><div class="card">'+K+(L.length||!K?L.slice(0,5).map(row).join(''):'<div class="sub" style="margin-top:4px">지금은 없습니다.</div>')
-      +(D.length?'<div class="sub" style="margin-top:12px">올해 달성</div>'+D.map(function(e){return '<div style="padding:5px 0"><b>'+esc(e.n)+'</b> 통산 '+com(e.v)+e.w+' <span class="sub">'+e.m+'월</span></div>';}).join(''):'')+'</div>';
+      +(D.length?'<div class="sub" style="margin-top:12px">올해 달성'+(D.length>5?' '+D.length+'건 가운데':'')+'</div>'+D.slice().sort(function(a,b){return b.b-a.b||b.m-a.m;}).slice(0,5).map(function(e){return '<div style="padding:5px 0"><b>'+esc(e.n)+'</b> 통산 '+com(e.v)+e.w+' <span class="sub">'+e.m+'월</span></div>';}).join(''):'')+'</div>';
     d.addEventListener('toggle',function(){if(!coaching())open=d.open;});g.insertBefore(d,g.firstChild);
   }
   /* ---------- 달성 확인: 한 달을 치르기 전과 뒤를 견준다 ---------- */
