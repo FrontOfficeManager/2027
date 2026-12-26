@@ -2393,6 +2393,7 @@ function openGuide(){
     ["벤치클리어링","아주 드물게 경기 중 충돌로 양 팀 선수단이 모두 뛰어나옵니다. 두 선수가 출장 정지를 받습니다. 우리 팀 일이면 선수단과 함께할지, 공개 사과할지 정합니다."],
     ["더블헤더와 불\u2060펜 데이","비로 밀린 경기 가운데 일부는 9월에 하루 두 경기로 치릅니다. 이때 야수와 중간 계투의 피로가 더 쌓입니다. 다섯 번째 선발이 약하거나 다쳐서 비면 감독이 알아서 선발 없이 중간 계투만으로 경기를 치릅니다. 선발은 쉬지만 중간 계투가 지칩니다. 전술이 좋은 감독일수록 잘 고릅니다. 결과는 월간 결산의 마운드 운영에 나옵니다."],
     ["야구인 2세","아주 드물게 은퇴한 스타의 아들이 신인 드래프트에 나옵니다. 우리 팀에서 뛰었던 선수의 아들을 지명하면 팬심과 본인 사기가 오르고, 다른 팀에 가면 팬들이 아쉬워합니다. 게임 안에서 은퇴한 우리 선수의 아들도 몇 년 뒤 나올 수 있습니다."],
+    ["선수 메모","선수 상세의 이름 아래에서 꼬리표와 짧은 메모를 남길 수 있습니다. 알림 달을 정하면 그달 단장실의 추천 업무에 나옵니다. 메모는 즐겨찾기 화면 위쪽에 모이고, 목록에서는 이름 뒤에 파란 점이 붙습니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -36067,7 +36068,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     salary:function(){return h(/선수단 연봉 계약 대상/);},contractReview:function(){return h(/선수단 연봉 계약 대상/);},capOk:function(){return h(/선수단 연봉 계약 대상/);},budget:function(){return q('.stats');},
     faCompManualReq:function(){return h(/직접 선택 대기/);},camp:function(){return q('.bm-cp');},managerContract:function(){return h(/감독 계약|차기 감독|감독 선임/)||h(/감독/);},
     devSign:function(){return q('#bmDevCand');},devCustom:function(){return q('#bmCustomCard');},devDecide:function(){return h(/정식 전환|정식선수/)||q('#bmDevMine');},
-    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);},sponsor:function(){return q('#bmSPCard');},psEntry:function(){var e=q('#bmPECard');return e&&(e.closest('.bm-ro-fold')||e);},playerReq:function(){var e=q('#bmRQCard');return e&&(e.closest('.bm-ro-fold')||e);},mgrFire:function(){var e=q('#bmFireCard');return e&&(e.closest('.bm-ro-fold')||e);},rookieBonus:function(){var e=q('#bmRkCard');return e&&(e.closest('.bm-ro-fold')||e);},nickname:function(){var e=q('#bmNickCard');return e&&(e.closest('.bm-ro-fold')||e);},incident:function(){var e=q('#bmIncCard');return e&&(e.closest('.bm-ro-fold')||e);}
+    retireWill:function(){return h(/은퇴 의사/);},tradeReq:function(){return q('#bmTRCard')||h(/트레이드 요청/);},sponsor:function(){return q('#bmSPCard');},memo:function(){return q('#bmMemoCard');},psEntry:function(){var e=q('#bmPECard');return e&&(e.closest('.bm-ro-fold')||e);},playerReq:function(){var e=q('#bmRQCard');return e&&(e.closest('.bm-ro-fold')||e);},mgrFire:function(){var e=q('#bmFireCard');return e&&(e.closest('.bm-ro-fold')||e);},rookieBonus:function(){var e=q('#bmRkCard');return e&&(e.closest('.bm-ro-fold')||e);},nickname:function(){var e=q('#bmNickCard');return e&&(e.closest('.bm-ro-fold')||e);},incident:function(){var e=q('#bmIncCard');return e&&(e.closest('.bm-ro-fold')||e);}
   };
   var PAGE={
     fa:function(){return h(/FA 검색/);},trade:function(){return h(/트레이드 방식/);},finance:function(){return q('.stats');},contracts:function(){return h(/선수단 연봉 계약 대상/);},
@@ -39777,6 +39778,97 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('profile=window.profile');}catch(e){}
   }
   window.__bm202={dads:dads,st:st};
+})();
+
+</script>
+<script>
+/* ===== SECTION 203: 선수 메모 — 선수마다 짧은 메모와 꼬리표, 정한 달에 단장실에서 다시 알려 준다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec203)return;window.__bmSec203=1;
+  var MAX=60,LEN=60,TAG=['트레이드 후보','재계약','키울 선수','방출 검토','영입 관심','지켜보기'],REM=[['','알리지 않기'],['next','다음 달'],['5','5월'],['7','7월 (트레이드 마감)'],['11','11월 (재계약 · FA)'],['12','12월'],['1','1월 (연봉 협상)'],['3','3월 (개막)']],ed=null;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function k(){return num(S.year)*12+num(S.month)-1;}
+  function st(){if(!S.bmMemo||!Array.isArray(S.bmMemo.L))S.bmMemo={L:[]};return S.bmMemo;}
+  function find(id){return S&&S.bmMemo?st().L.find(function(e){return String(e.id)===String(id);}):null;}
+  function who(e){
+    var r=null;(S.teams||[]).some(function(t){var p=(t.players||[]).find(function(x){return String(x.id)===String(e.id)&&x.name===e.n;});if(p)r={p:p,t:t};return !!p;});
+    if(!r){var p=typeof getP==='function'?getP(e.id):null;if(p&&p.name===e.n)r={p:p,t:null};}
+    /* 다른 구단과 새로 계약하면 번호가 바뀐다 */
+    if(!r)(S.teams||[]).some(function(t){var q=(t.players||[]).find(function(x){return x.name===e.n&&num(x.age)===num(e.a)+num(S.year)-num(e.y);});if(q){e.id=q.id;r={p:q,t:t};}return !!q;});
+    return r;
+  }
+  function save(){try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}}
+  function remT(e){if(!e.r)return '';var y=Math.floor(e.r/12),m=e.r%12+1;return e.r<=k()?'지금 확인할 때':(y===num(S.year)?'':y+'년 ')+m+'월에 알림';}
+  function when(v){if(!v)return 0;if(v==='next')return k()+1;var m=num(v)-1,r=num(S.year)*12+m;return r<=k()?r+12:r;}
+  function due(){return S&&S.bmMemo?st().L.filter(function(e){return e.r&&e.r<=k()&&who(e);}):[];}
+  function pos(p){return p.pos==='불펜'||p.pos==='중간계투'?'중간 계투':p.pos||'';}
+  /* ---------- 선수 상세 ---------- */
+  function box(p){
+    var e=find(p.id),h='';
+    if(ed&&String(ed.id)===String(p.id)){
+      h='<div class="bm-mm-e"><div class="bm-mm-t">'+TAG.map(function(t,i){return '<button type="button" class="'+(ed.t===t?'primary':'')+'" aria-pressed="'+(ed.t===t)+'" onclick="bmMemoTag('+i+')">'+t+'</button>';}).join('')+'</div>'
+        +'<input id="bmMemoX" type="text" maxlength="'+LEN+'" placeholder="메모 ('+LEN+'자까지)" value="'+esc(ed.x)+'" aria-label="메모 내용"><label class="sub" for="bmMemoR">다시 알림</label><select id="bmMemoR">'+(ed.r?'<option value="keep">'+esc(remT(ed))+' (그대로)</option>':'')+REM.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>';}).join('')+'</select>'
+        +'<div class="bm-mm-a">'+(e?'<button type="button" onclick="bmMemoDel(\''+esc(p.id)+'\')">지우기</button>':'')+'<button type="button" onclick="bmMemoEdit(null)">취소</button><button type="button" class="primary" onclick="bmMemoSave()">저장</button></div></div>';
+    }else if(e)h='<div class="bm-mm-v"><div>'+(e.t?'<span class="tag" data-bt="b">'+esc(e.t)+'</span> ':'')+(e.x?'<span>'+esc(e.x)+'</span>':'')+(e.r?'<div class="sub">'+remT(e)+'</div>':'')+'</div><button type="button" onclick="bmMemoEdit(\''+esc(p.id)+'\')">고치기</button></div>';
+    else h='<button type="button" class="bm-mm-n" onclick="bmMemoEdit(\''+esc(p.id)+'\')">＋ 메모</button>';
+    return h;
+  }
+  function draw(){var m=document.getElementById('modal'),p=window.bmProfilePlayer,d=m&&m.querySelector('.bm-mm');if(d&&p)d.innerHTML=box(p);}
+  function keepX(){var i=document.getElementById('bmMemoX');if(ed&&i)ed.x=i.value;}
+  window.bmMemoEdit=function(id){if(id==null)ed=null;else{var e=find(id);ed={id:id,t:e?e.t:'',x:e?e.x:'',r:e?e.r:0};}draw();var i=document.getElementById('bmMemoX');if(i&&!('ontouchstart' in window))i.focus();};
+  window.bmMemoTag=function(i){if(!ed)return;var R=document.getElementById('bmMemoR'),v=R&&R.value;keepX();ed.t=ed.t===TAG[i]?'':TAG[i];draw();R=document.getElementById('bmMemoR');if(R&&v!=null)R.value=v;};
+  window.bmMemoSave=function(){
+    var p=window.bmProfilePlayer;if(!ed||!p||String(p.id)!==String(ed.id))return;keepX();var x=String(ed.x||'').replace(/\s+/g,' ').trim().slice(0,LEN),R=document.getElementById('bmMemoR').value;
+    if(!x&&!ed.t){if(window.bmToast)window.bmToast('꼬리표를 고르거나 메모를 적어 주세요.','t-warn');return;}
+    var L=st().L,e=find(p.id);if(!e){if(L.length>=MAX){if(window.bmToast)window.bmToast('메모는 '+MAX+'개까지 남길 수 있습니다.','t-warn');return;}e={id:p.id};L.push(e);}
+    e.n=p.name;e.a=num(p.age);e.y=num(S.year);e.t=ed.t;e.x=x;e.r=R==='keep'?ed.r:when(R);e.k=k();ed=null;save();draw();mark();if(window.bmToast)window.bmToast('메모를 저장했습니다.','t-ok');
+  };
+  function drop(id){st().L=st().L.filter(function(e){return String(e.id)!==String(id);});ed=null;save();}
+  window.bmMemoDel=function(id){drop(id);draw();mark();if(window.bmToast)window.bmToast('메모를 지웠습니다.','t-ok');};
+  window.bmMemoOk=function(id){var e=find(id);if(e){e.r=0;save();}window.render('favorites');};
+  window.bmMemoRm=function(id){drop(id);window.render('favorites');};
+  if(typeof window.profile==='function'){
+    var _pf=window.profile;
+    window.profile=function(id){
+      var r=_pf.apply(this,arguments);
+      try{var p=window.bmProfilePlayer,m=document.getElementById('modal'),h=m&&m.querySelector('h2');if(ed&&(!p||String(ed.id)!==String(p.id)))ed=null;if(p&&h&&h.textContent.indexOf(p.name)>=0&&!m.querySelector('.bm-mm')){var d=document.createElement('div');d.className='bm-mm';d.innerHTML=box(p);h.parentNode.insertBefore(d,h.nextSibling);}}catch(e){}
+      return r;
+    };
+    window.openProfile=window.profile;try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  /* ---------- 즐겨찾기 화면 위쪽 ---------- */
+  function card(){
+    var c=document.getElementById('content');if(!c||document.getElementById('bmMemoCard')||!S)return;
+    var L=S.bmMemo?st().L.map(function(e){return {e:e,w:who(e)};}):[],now=k(),d=document.createElement('div');d.className='card';d.id='bmMemoCard';d.style.marginBottom='12px';
+    L.sort(function(a,b){var x=function(q){return q.e.r&&q.e.r<=now?0:q.e.r?1:2;};return x(a)-x(b)||b.e.k-a.e.k;});
+    d.innerHTML='<div class="split"><h3>선수 메모</h3><span class="tag">'+L.length+'/'+MAX+'</span></div>'+(L.length?L.map(function(q){var e=q.e,p=q.w&&q.w.p,on=e.r&&e.r<=now,id=esc(e.id);
+      return '<div class="bm-mm-r'+(on?' on':'')+'"><div class="split"><span>'+(p?'<b class="bm-fav-name" onclick="profile('+num(e.id)+')">'+esc(e.n)+'</b> <span class="sub">'+esc(pos(p))+' · OVR '+num(p.overall)+(q.w.t&&num(q.w.t.id)!==num(S.user)?' · '+esc(String(q.w.t.name).split(' ').pop()):'')+'</span>':'<b>'+esc(e.n)+'</b> <span class="sub">지금은 리그에 없습니다</span>')+'</span>'+(e.t?'<span class="tag" data-bt="b">'+esc(e.t)+'</span>':'')+'</div>'
+        +(e.x?'<div class="bm-mm-x">'+esc(e.x)+'</div>':'')+'<div class="split"><span class="sub">'+(e.r?remT(e):'')+'</span><span class="bm-mm-a">'+(on?'<button type="button" class="primary" onclick="bmMemoOk(\''+id+'\')">확인했음</button>':'')+'<button type="button" onclick="bmMemoRm(\''+id+'\')">지우기</button></span></div></div>';}).join('')
+      :'<div class="sub">선수 상세의 이름 아래 [＋ 메모]를 누르면 꼬리표와 짧은 메모를 남길 수 있습니다. 알림 달을 정하면 그달 단장실에서 알려 드립니다.</div>');
+    var h=c.querySelector(':scope > .head, :scope > .page-head');if(h)c.insertBefore(d,h.nextSibling);else c.insertBefore(d,c.firstChild);
+  }
+  /* 목록의 선수 이름 뒤에 작은 표시 */
+  var cur='';
+  function mark(){
+    var c=document.getElementById('content');if(!c||cur==='favorites'||!S||!S.bmMemo)return;[].forEach.call(c.querySelectorAll('.bm-mm-m'),function(x){x.classList.remove('bm-mm-m');});if(!st().L.length)return;
+    var by={};st().L.forEach(function(e){by[e.n]=String(e.id);});
+    [].forEach.call(c.querySelectorAll('[data-pid],[onclick*="profile("],[ondblclick*="profile("]'),function(a){
+      var id=a.dataset.pid||(/profile\(['"]?(-?\d+)/.exec((a.getAttribute('onclick')||'')+(a.getAttribute('ondblclick')||''))||[])[1];if(!id)return;
+      var w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var t=n.nodeValue.trim();if(by.hasOwnProperty(t)&&by[t]===String(id)&&n.parentNode.textContent.trim().indexOf(t)===0){n.parentNode.classList.add('bm-mm-m');break;}}
+    });
+  }
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){try{var L=due();return L.length?{id:'memo',level:'rec',label:'메모 확인: '+L[0].n+(L.length>1?' 외 '+(L.length-1)+'명':''),done:false,go:'favorites',detail:(L[0].t||'')+(L[0].t&&L[0].x?' · ':'')+(L[0].x||'')}:null;}catch(e){return null;}});
+  if(typeof window.bmHook==='function'){
+    window.bmHook('render','SEC203/memo',function(prev){return function(pg){if(typeof pg==='string')cur=pg;var r=prev.apply(this,arguments);try{if(pg==='favorites')card();else mark();}catch(e){console.error('SEC203',e);}return r;};});
+    try{(0,eval)('render=window.render');}catch(e){}
+  }
+  window.__bm203={st:st,due:due,find:find};
+  var css=document.createElement('style');
+  css.textContent='.bm-mm{margin:6px 0 10px}.bm-mm-v{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(127,127,127,.1);line-height:1.6}.bm-mm-v>div{min-width:0;overflow-wrap:anywhere}.bm-mm-v>button{flex:none;min-height:40px}.bm-mm-n{min-height:38px;padding:0 12px}.bm-mm-e{padding:12px;border-radius:10px;background:rgba(127,127,127,.1);display:grid;gap:8px}.bm-mm-t{display:flex;flex-wrap:wrap;gap:6px}.bm-mm-t button{min-height:40px;padding:0 11px;font-size:13.5px}.bm-mm-e input,.bm-mm-e select{width:100%;min-height:44px;box-sizing:border-box;font-size:16px}.bm-mm-a{display:flex;gap:8px;justify-content:flex-end}.bm-mm-a button{min-height:42px}.bm-mm-r{padding:11px 0;border-bottom:1px solid rgba(127,127,127,.2)}.bm-mm-r:last-child{border-bottom:0}.bm-mm-r.on{background:rgba(217,162,27,.13);border-radius:8px;padding:11px 10px}.bm-mm-r .split>.tag{flex:none}.bm-mm-x{padding:4px 0;overflow-wrap:anywhere;line-height:1.55}.bm-mm-m::after{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:#4c8bf5;margin-left:5px;vertical-align:middle}';
+  document.head.appendChild(css);
 })();
 
 </script>
