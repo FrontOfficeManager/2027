@@ -40073,4 +40073,45 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 })();
 
 </script>
+<script>
+/* ===== SECTION 207: 지난 시즌 기록이 올해 기록으로 다시 들어가던 문제 — 팀을 떠난 선수의 묵은 기록을 정리하고, 이미 섞인 기록도 걸러 낸다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec207)return;window.__bmSec207=1;
+  var K=['g','pa','ab','h','hr','bb','so','outs','er','k','w','sv'];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function same(a,b){return !!a&&!!b&&num(a.g)>0&&(num(a.pa)>0||num(a.outs)>0)&&K.every(function(k){return num(a[k])===num(b[k]);});}
+  /* 지금 '올해 기록'이 예전 어느 해의 기록과 한 글자도 다르지 않으면 묵은 기록이다 */
+  function stale(p,y){var s=p&&p.stats,b=s&&s.seasonByYear;if(!b||!s.season)return 0;return Object.keys(b).filter(function(k){return num(k)<y&&b[k]!==s.season&&same(s.season,b[k]);}).map(Number).sort()[0]||0;}
+  function wipe(p,y){
+    var k=stale(p,y);if(!k)return 0;var s=p.stats,by=s.seasonByYear;s.priorSeason=JSON.parse(JSON.stringify(s.season));
+    Object.keys(by).forEach(function(q){if(num(q)>k&&same(by[q],by[k]))delete by[q];});   /* 해마다 복사돼 쌓인 줄 */
+    s.season={g:0,ab:0,h:0,hr:0,rbi:0,avg:'.000',ip:0,k:0,w:0,sv:0};s.monthly=[];return 1;
+  }
+  /* 개막 달을 치르기 전인데 올해 기록이 있으면 이력이 끊긴 채 돌아온 선수의 묵은 기록이다 */
+  function early(p){var s=p&&p.stats;if(!s||!s.season||!(num(s.season.g)>0))return 0;s.priorSeason=s.season;s.season={g:0,ab:0,h:0,hr:0,rbi:0,avg:'.000',ip:0,k:0,w:0,sv:0};s.monthly=[];return 1;}
+  window.bmStaleStats=function(all){
+    if(!S||!S.teams)return 0;var y=num(S.year),n=0,op=num(S.month)===3&&!S.monthDone&&S.teams.every(function(t){return num(t.w)+num(t.l)+num(t.d)===0;});S.teams.forEach(function(t){(t.players||[]).forEach(function(p){n+=wipe(p,y)||(op?early(p):0);});});
+    if(all)[S.fa,S.sangmuPool,S.foreignDeparted,S.releasedMarket].forEach(function(L){(L||[]).forEach(function(p){n+=wipe(p,y);});});return n;
+  };
+  /* 저장된 시즌 기록 모음과 구단 단일 시즌 기록에서 되풀이된 줄을 뺀다 */
+  window.bmStaleClean=function(){
+    var P=S&&S.bmSeasonPool,n=0;if(!P)return 0;
+    Object.keys(P).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){
+      var q=P[y-1];if(!Array.isArray(P[y])||!Array.isArray(q))return;var key=function(r){return r.name+'|'+K.map(function(k){return num(r.stat&&r.stat[k]);}).join();},by={},nm={},me={};q.forEach(function(r){by[r.id]=r.stat;nm[key(r)]=1;});
+      /* 다시 계약해 번호가 바뀐 선수는 이름과 기록이 모두 같은지로 가린다 */
+      var gone={},L=P[y].filter(function(r){var t=r.stat||{},k=key(r),big=num(t.pa)>=20||num(t.outs)>=20;if(!same(t,by[r.id])&&!(big&&(nm[k]||me[k]))){me[k]=1;return true;}gone[r.id]=1;return false;});if(L.length===P[y].length)return;n+=P[y].length-L.length;P[y]=L;
+      var T=S.bmClubRec&&S.bmClubRec.t;if(T)Object.keys(T).forEach(function(t){Object.keys(T[t]||{}).forEach(function(c){if(Array.isArray(T[t][c]))T[t][c]=T[t][c].filter(function(e){return !(e&&num(e.y)===y&&gone[e.i]);});});});
+    });return n;
+  };
+  if(typeof window.bmHook==='function'){
+    window.bmHook('advanceMonth','SEC207/stale',function(prev){return function(){try{var m=S?num(S.month):0;if(S&&S.teams&&!S.monthDone&&m>=3&&m<=10)window.bmStaleStats(m>=9);}catch(e){console.error('SEC207',e);}return prev.apply(this,arguments);};});
+    window.bmHook('nextMonth','SEC207/pool',function(prev){return function(){var m=S?num(S.month):0;try{if(S&&S.teams&&m===10)window.bmStaleStats(true);}catch(e){console.error('SEC207',e);}var r=prev.apply(this,arguments);try{if(S&&S.teams&&m===10&&num(S.month)===11)window.bmStaleClean();}catch(e){console.error('SEC207',e);}return r;};});
+    window.bmHook('loadGame','SEC207/load',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams){window.bmStaleClean();var m=num(S.month);if(m>=3&&m<=10)window.bmStaleStats(m>=9);}}catch(e){console.error('SEC207',e);}return r;};});
+    try{(0,eval)('advanceMonth=window.advanceMonth;nextMonth=window.nextMonth;loadGame=window.loadGame');}catch(e){}
+  }
+  window.__bm207={stale:stale,same:same};
+})();
+
+</script>
 </body></html>
