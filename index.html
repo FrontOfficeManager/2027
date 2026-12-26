@@ -35405,6 +35405,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function streak(t,w,l,m){
     var F=st(),k=Number(t.id),Y=num(S.year),s=F.s[k];if(!s||s.y!==Y)s=F.s[k]={y:Y,n:0,w:0,l:0};
     var a=[];while(w-->0)a.push(1);while(l-->0)a.push(-1);for(var i=a.length-1;i>0;i--){var j=ri(0,i),x=a[i];a[i]=a[j];a[j]=x;}
+    if(k===Number(S.user))window.bmLastRun={y:Y,m:m,a:a.slice(),n0:s.n};
     var hit=null;
     a.forEach(function(v){
       if(s.n*v>0)s.n+=v;else{s.n=v;s.e=0;}
@@ -40252,6 +40253,129 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     c.style.setProperty('--ec',col);c.style.setProperty('--ep',v.id===1?'#ED2024':'#ffffff');
     c.innerHTML='<i class="bm-ent-t"></i><div class="bm-ent-m">'+window.bmTeamLogo(v.name,116)+'</div><div class="bm-ent-n">'+esc(v.name)+'</div><div class="bm-ent-l">'+esc(v.line)+'</div><div class="bm-ent-b"><i></i></div><div class="bm-ent-s">'+esc(/구단 준비 중$/.test(text)?'구단 준비 중':text)+'</div><i class="bm-ent-t bot"></i>';
     o.classList.add('full');return r;
+  };
+})();
+
+</script>
+<style id="bm-sec209">
+/* SECTION 209: 월간 스코어 띠 */
+.bm-ss{z-index:10070;background:rgba(8,9,11,.975)!important;-webkit-tap-highlight-color:transparent}
+body.bm-light .bm-ss{background:rgba(232,235,240,.98)!important}
+.bm-ss.on{cursor:pointer}
+.bm-ss-c{width:100%;max-width:420px;padding:20px 18px 14px;color:var(--u-txt,#e9ebee)}
+body.bm-light .bm-ss-c{background:#fff!important;border-color:#e2e4e8!important;color:#111}
+.bm-ss-h,.bm-ss-i>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.bm-ss-h b{font-size:17px}.bm-ss-h .g{font-size:13px;color:var(--ssm);font-variant-numeric:tabular-nums}
+.bm-ss{--ssm:#a9afb9;--ssf:#2a2e35;--ssn:#5b616c}body.bm-light .bm-ss{--ssm:#59606b;--ssf:#e6e9ed;--ssn:#aab0ba}
+.bm-ss-r{display:flex;align-items:baseline;gap:10px;margin:10px 0 12px}.bm-ss-r .w{font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bm-ss-r .s{font-size:14px;font-weight:700;color:var(--ssm)}.bm-ss-r .s.up{color:inherit}
+.bm-ss-g{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}
+.bm-ss-g i{height:27px;border-radius:6px;background:var(--ssf);font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.bm-ss-g i.w{background:var(--sc);color:var(--so)}.bm-ss-g i.l,.bm-ss-g i.d{background:none;border:1px solid var(--ssn);color:var(--ssm)}.bm-ss-g i.d{border-style:dashed}
+.bm-ss-g i.now{transform:scale(1.16)}
+.bm-ss-l{font-size:12.5px;color:var(--ssm);margin:16px 0 6px}
+.bm-ss-k{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--ssf)}
+.bm-ss-k span{flex:1;text-align:center;font-size:12.5px;padding:5px 0;border-radius:7px;color:var(--ssm)}
+.bm-ss-k span.on{background:var(--sc);color:var(--so);font-weight:800}
+.bm-ss-i{border-top:1px solid var(--ssf);margin-top:16px;padding-top:10px;font-size:13.5px;line-height:1.95}.bm-ss-i:empty{display:none}
+.bm-ss-i span{color:var(--ssm);flex:none}.bm-ss-i b{font-weight:700;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-ss-t{text-align:center;font-size:12.5px;color:var(--ssm);margin-top:12px;min-height:18px}
+.bm-ss:not(.on) .bm-ss-t{visibility:hidden}
+</style>
+<script>
+/* ===== SECTION 209: 월간 스코어 띠 — 3~9월 진행 창. 확정된 한 달 성적을 경기 순서대로 채워 보여 주며 결과는 바꾸지 않는다 ===== */
+(function(){
+  var prev=window.bmBuildSimBriefingHTML,oldEnd=window.bmUISimEnd;if(typeof prev!=='function'||typeof oldEnd!=='function'||window.__bmSec209)return;window.__bmSec209=1;
+  var STEP=130,HOLD=420,snap=null,live=0;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function sorted(){return (typeof window.bmStandingsSort==='function'?window.bmStandingsSort(S.teams):S.teams).map(function(t){return num(t.id);});}
+  function rec(){var o={};S.teams.forEach(function(t){o[num(t.id)]=[num(t.w),num(t.l),num(t.d)];});return o;}
+  function cells(k){var h='';for(var i=0;i<k;i++)h+='<i></i>';return h;}
+  function color(){
+    var cs=getComputedStyle(document.body),g=function(k){return cs.getPropertyValue(k).trim();},lt=document.body.classList.contains('bm-light');
+    var c=lt?(num(S.user)===1?'#ED2024':g('--club-accent')):(g('--club-point')||g('--club-ink')||g('--club-accent'));if(!/^#[0-9a-f]{6}$/i.test(c))c='#39ca8b';
+    var L=[1,3,5].map(function(i){var v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}),y=.2126*L[0]+.7152*L[1]+.0722*L[2];
+    return [c,1.05/(y+.05)<3?'#10141a':'#ffffff'];
+  }
+  /* 예전 진행 창이 뽑아 둔 키플레이어·달성 임박·부상 정보를 한 줄씩 옮긴다 */
+  function rows(html,fresh){
+    var d=document.createElement('div');d.innerHTML=html;var a=d.querySelectorAll('.grid.three>.card'),b=d.querySelectorAll('.grid.two>.card'),L=[];
+    [[a[1],'타자 키플레이어'],[a[2],'투수 키플레이어']].forEach(function(x,i){
+      if(!x[0]||!x[0].children[1])return;var nm=x[0].children[1].textContent.trim(),s=(x[0].children[2]?x[0].children[2].textContent:'').split(' · ');if(!nm||nm==='-')return;
+      var t=i?[s[0],s[2]]:[(s[0]||'').replace('타율 ',''),s[1]];L.push([x[1],nm+(fresh||!t[1]?'':' · '+t.join(' · '))]);});
+    var m=b[1]&&b[1].querySelector('.split');if(m&&m.children[1]){var q=m.children[0].cloneNode(true),z=q.querySelector('.muted');if(z)z.remove();L.push(['달성 임박',q.textContent.trim()+' '+m.children[1].textContent.trim()]);}
+    var J=b[0]?b[0].querySelectorAll('.split'):[];if(J.length){var w=J[0].children[0].cloneNode(true),y=w.querySelector('.muted');if(y)y.remove();L.push(['부상',w.textContent.trim()+' '+J[0].children[1].textContent.trim()+(J.length>1?' 외':'')]);}
+    return L.map(function(r){return '<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>';}).join('');
+  }
+  function ladder(r){var h='';for(var i=1;i<=10;i++)h+='<span'+(i===r?' class="on"':'')+'>'+i+'</span>';return h;}
+  window.bmBuildSimBriefingHTML=function(t,m,y){
+    var old=prev.apply(this,arguments);
+    try{
+      live++;var u=me(),r=rec(),n=num(m)===3?12:22,rk=sorted().indexOf(num(u.id))+1,c=color(),z=r[num(u.id)],fresh=!(z[0]+z[1]+z[2]);
+      snap={m:num(m),y:num(y),r:r,rk:rk};window.bmLastRun=null;
+      return '<div class="bm-u-simback bm-ss" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;--sc:'+c[0]+';--so:'+c[1]+'"><div class="bm-u-simcard bm-ss-c">'
+        +'<div class="bm-ss-h"><b>'+num(y)+'년 '+num(m)+'월</b><span class="g">경기 진행 중</span></div>'
+        +'<div class="bm-ss-r"><b class="w">0승 0패</b><span class="s"></span></div><div class="bm-ss-g" aria-hidden="true">'+cells(n)+'</div>'
+        +'<div class="bm-ss-l">순위</div><div class="bm-ss-k" aria-hidden="true">'+ladder(fresh?0:rk)+'</div>'
+        +'<div class="bm-ss-i">'+rows(old,fresh)+'</div><div class="bm-ss-t">화면을 누르면 건너뜁니다</div></div></div>';
+    }catch(e){snap=null;console.error('SEC209',e);return old;}
+  };
+  /* 이번 달 우리 팀의 경기 순서 (1 승 · -1 패 · 0 무) */
+  function games(w,l,d,cut){
+    var R=window.bmLastRun,a=null,s0=0,i;
+    if(R&&R.y===snap.y&&R.m===snap.m){
+      a=R.a.slice();s0=num(R.n0);
+      /* 월말에 승패 수가 보정된 달은 앞쪽 경기부터 고쳐 마지막 흐름(연승·연패)을 지킨다 */
+      var cnt=function(v){return a.filter(function(x){return x===v;}).length;},W=cnt(1)-w,L=cnt(-1)-l;
+      for(i=0;i<a.length&&(W>0||L>0);i++){if(a[i]>0&&W>0){W--;if(L<0){L++;a[i]=-1;}else a.splice(i--,1);}else if(a[i]<0&&L>0){L--;if(W<0){W++;a[i]=1;}else a.splice(i--,1);}}
+      while(W++<0)a.unshift(1);while(L++<0)a.unshift(-1);
+    }else{a=[];for(i=0;i<w+l;i++)a.push(Math.floor((i+1)*w/(w+l))>Math.floor(i*w/(w+l))?1:-1);}
+    if(cut)for(i=a.length-1;i>=0;i--){if(a[i]>0&&cut[0]>0){cut[0]--;a.splice(i,1);}else if(a[i]<0&&cut[1]>0){cut[1]--;a.splice(i,1);}}
+    for(i=0;i<d;i++)a.splice(Math.round((i+1)*a.length/(d+1)),0,0);
+    return {a:a,s0:s0};
+  }
+  function play(el,box){
+    var u=num(S.user),A=rec(),b=snap.r[u],e=A[u],w=e[0]-b[0],l=e[1]-b[1],d=e[2]-b[2],my=live,q=null,fin=sorted(),endRk=fin.indexOf(u)+1;
+    if(w<0||l<0||d<0||!(w+l+d>0)){oldEnd(el);return;}
+    /* 9월 마지막 순위 싸움 중계가 이어지면 그 직전까지만 보여 준다 */
+    if(snap.m===9&&document.getElementById('bmRace')&&S.bmRace&&S.bmRace.st&&S.bmRace.y===snap.y&&num(S.bmRace.u)===u)q=S.bmRace;
+    var tot=w+l+d,G=games(w,l,d,q?[e[0]-q.st[u][0],e[1]-q.st[u][1]]:null),a=G.a,N=a.length;
+    if(q){Object.keys(q.st).forEach(function(k){A[k]=[q.st[k][0],q.st[k][1],A[k]?A[k][2]:0];});fin=q.fin;}
+    var pc=function(r){return r[0]/Math.max(1,r[0]+r[1]);};
+    function rank(k,uw,ul){
+      if(k>=N&&!q)return endRk;var f=k/N,mine=pc([b[0]+uw,b[1]+ul]),i=fin.indexOf(u),r=1;
+      fin.forEach(function(id,j){if(id===u)return;var x=snap.r[id],z=A[id],p=pc([x[0]+(z[0]-x[0])*f,x[1]+(z[1]-x[1])*f]);if(p>mine+1e-9||Math.abs(p-mine)<=1e-9&&j<i)r++;});return r;
+    }
+    var g=box.querySelector('.bm-ss-g'),C,W=box.querySelector('.w'),T=box.querySelector('.s'),H=box.querySelector('.g'),K=box.querySelector('.bm-ss-k'),tip=box.querySelector('.bm-ss-t'),k=0,uw=0,ul=0,ud=0,run=G.s0,done=0,t0=performance.now(),tm=0;
+    g.innerHTML=cells(tot);C=g.children;box.classList.add('on');
+    function step(){
+      var v=a[k];C[k].className=v>0?'w':v<0?'l':'d';C[k].textContent=v>0?'승':v<0?'패':'무';if(k)C[k-1].classList.remove('now');C[k].classList.add('now');k++;
+      if(v>0){uw++;run=run>0?run+1:1;}else if(v<0){ul++;run=run<0?run-1:-1;}else ud++;
+    }
+    function paint(){
+      W.textContent=uw+'승 '+ul+'패'+(ud?' '+ud+'무':'');H.textContent=k+' / '+tot+'경기';T.textContent=run>=3?run+'연승':run<=-3?-run+'연패':'';T.className='s'+(run>=3?' up':'');
+      if(k%3===0||k>=N)K.innerHTML=ladder(rank(k,uw,ul));
+    }
+    function end(fast){
+      if(done)return;done=1;clearTimeout(tm);while(k<N)step();if(N)C[N-1].classList.remove('now');paint();
+      if(q)tip.textContent='마지막 '+(tot-N)+'경기는 중계로 이어집니다';else tip.textContent='';
+      setTimeout(function(){if(my===live)oldEnd(el);},fast?160:q?900:HOLD);
+    }
+    function tick(){
+      if(my!==live||!box.isConnected){done=1;return;}
+      var want=Math.min(N,Math.floor((performance.now()-t0)/STEP)+1),c=k;while(k<want)step();if(k!==c)paint();
+      if(k>=N)end();else tm=setTimeout(tick,30);
+    }
+    box.addEventListener('click',function(){end(1);});
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){end();return;}
+    tick();
+  }
+  window.bmUISimEnd=function(el){
+    var box=el&&el.querySelector('.bm-ss');if(!box||!snap||typeof S==='undefined'||!S){oldEnd(el);return;}
+    var my=live,go=function(){if(my!==live)return;try{play(el,box);}catch(e){console.error('SEC209',e);oldEnd(el);}};
+    if(snap.m===9)setTimeout(go,120);else go();
   };
 })();
 
