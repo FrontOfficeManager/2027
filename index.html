@@ -2390,6 +2390,7 @@ function openGuide(){
     ["가을야구 엔트리","가을야구에 나가면 10월 단장실에서 선발 순서, 마무리, 부상 선수의 이른 복귀, 벤치 한 자리에 대한 의견을 감독에게 낼 수 있습니다. 결정은 감독이 합니다. 정규시즌에 많이 던진 투수는 지쳐서 구위와 제구가 떨어지고, 순위가 높을수록 오래 쉬어 피로가 줄어듭니다. 34세 이상 베테랑이 엔트리에 있으면 팀 사기가 1 오르고, 네 명이면 2, 일곱 명이면 3 오릅니다."],
     ["연속 기록","연속 경기 안타와 연속 이닝 무실점을 달마다 셉니다. 이어지고 있는 기록은 단장실의 기록 카운트다운에, 긴 기록은 기록실에 남습니다. 20경기 연속 안타나 25이닝 연속 무실점을 넘기면 본인 사기와 팬심이 오릅니다. 한 시즌 안에서만 셉니다."],
     ["첫 순간","1군에 처음 나온 선수의 데뷔전, 첫 안타, 첫 홈런, 첫 승, 첫 세이브 날짜와 상대가 선수 상세의 첫 순간에 남습니다. 게임을 시작하기 전에 이미 데뷔한 선수와 외국인 선수는 나오지 않습니다."],
+    ["벤치클리어링","아주 드물게 경기 중 충돌로 양 팀 선수단이 모두 뛰어나옵니다. 두 선수가 출장 정지를 받습니다. 우리 팀 일이면 선수단과 함께할지, 공개 사과할지 정합니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -34863,6 +34864,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(window.bmRQCard&&!document.getElementById('bmRQCard')){var rq=window.bmRQCard();if(rq){c.insertBefore(rq,hero);cards.unshift(rq);}}
     if(window.bmMCCard&&!document.getElementById('bmMCCard')){var mc=window.bmMCCard();if(mc){c.insertBefore(mc,hero);cards.unshift(mc);}}
     if(window.bmPECard&&!document.getElementById('bmPECard')){var pe=window.bmPECard();if(pe){c.insertBefore(pe,hero);cards.unshift(pe);}}
+    if(window.bmBCCard&&!document.getElementById('bmBCCard')){var bc=window.bmBCCard();if(bc){c.insertBefore(bc,hero);cards.unshift(bc);}}
     if(window.bmIncCard&&!document.getElementById('bmIncCard')){var ic=window.bmIncCard();if(ic){c.insertBefore(ic,hero);cards.unshift(ic);}}
     var g=c.querySelector(':scope > .bm-hm-ask');
     var ask=function(k,name,sum,el){
@@ -34871,7 +34873,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     };
     cards.forEach(function(e){
       var h=tx(e.querySelector('h3')),n;
-      if(e.id==='bmPECard'){hideTitle(e);ask('pe','가을야구 엔트리','<em class="w">의견 낼 수 있음</em>',e);}
+      if(e.id==='bmBCCard'){hideTitle(e);ask('bc','벤치클리어링','<em class="w">'+esc(tx(e.querySelector('.bm-bc-n')))+'</em>',e);}
+      else if(e.id==='bmPECard'){hideTitle(e);ask('pe','가을야구 엔트리','<em class="w">의견 낼 수 있음</em>',e);}
       else if(e.id==='bmMCCard'){n=[].map.call(e.querySelectorAll('.bm-mc-n'),tx);hideTitle(e);ask('mc','대기록 기념행사','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmRQCard'){n=[].map.call(e.querySelectorAll('.bm-rq-n'),tx);hideTitle(e);ask('rq','선수의 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmTBCard'){hideTitle(e);ask('tb','내놓은 선수에게 온 제안','<em class="w">'+num(e.dataset.n)+'건</em>',e);}
@@ -38738,6 +38741,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     ((S.bmNk&&S.bmNk.L)||[]).forEach(function(e){if(e.y===y&&num(e.t)===u)add(10.95,'별명',e.n+' ‘'+e.w+'’ ('+e.d+')',34);});
     var rc=(S.bmRaceH||{})[y];if(rc&&num(rc.u)===u)add(9.9,'순위',rc.ok?'마지막 날에 '+(rc.k===1?'정규시즌 우승':rc.k===5?'가을야구 진출':rc.k+'위 이상')+' 확정':'마지막 날에 밀려 '+rc.r+'위',58,!rc.ok);
     ((S.bmFire&&S.bmFire.L)||[]).forEach(function(e){if(e.y===y)add(num(e.m),'경질',e.n+' 감독 경질, '+e.i+' 대행 체제',62,1);});
+    ((S.bmBC&&S.bmBC.L)||[]).forEach(function(e){if(e.y===y&&(e.a===u||e.b===u))add(num(e.m)+.27,'사건',nick(e.a===u?e.b:e.a)+'전 벤치클리어링',64,1);});
     ((S.bmStk&&S.bmStk.L)||[]).forEach(function(e){if(e.y===y&&e.t===u&&e.c>=(e.k==='h'?20:25))add(num(e.m)+.28,'대기록',e.n+' '+e.c+(e.k==='h'?'경기 연속 안타':'이닝 연속 무실점'),44+e.c*.5);});
     ((S.bmMC&&S.bmMC.u===u&&S.bmMC.L)||[]).forEach(function(e){if(e.y===y)add(num(e.m)+.25,e.b?'대기록':'통산',e.n+' 통산 '+String(e.v).replace(/\B(?=(\d{3})+$)/g,',')+e.w,e.b?70:30);});
     (S.retiredLegends||[]).forEach(function(r){if(num(r.year)===y&&num(r.teamId)===u)add(10.97,'영구결번','#'+r.jerseyNo+' '+r.name,75);});
@@ -39571,6 +39575,71 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('profile=window.profile');}catch(e){}
   }
   window.__bm199={run:run};
+})();
+
+</script>
+<script>
+/* ===== SECTION 200: 벤치클리어링 — 아주 드문 몸싸움. 리그 전체로 서너 시즌에 한 번, 우리 팀은 십수 시즌에 한 번꼴 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec200)return;window.__bmSec200=1;
+  var RATE=.055;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function j(w,a,b){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b);}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|불펜/.test(String(p&&p.pos||''));}
+  function team(id){return (S.teams||[]).find(function(t){return num(t.id)===num(id);});}
+  function me(){return team(S.user);}
+  function find(id){return (me().players||[]).find(function(p){return String(p.id)===String(id);});}
+  function nick(id){var t=team(id);return t?String(t.name).split(' ').pop():'';}
+  function idx(){return num(S.year)*12+num(S.month);}
+  function st(){if(!S.bmBC||!Array.isArray(S.bmBC.L))S.bmBC={L:[]};return S.bmBC;}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function mor(p,d){p.morale=Math.max(10,Math.min(100,num(p.morale==null?70:p.morale)+d));}
+  function shift(t,n){if(window.bmShiftTeamMorale)window.bmShiftTeamMorale(t,n,'벤치클리어링');}
+  function pick(t,pit){var L=(t.players||[]).filter(function(p){return isPit(p)===pit&&p.squad==='1군'&&!p.onIL&&!(num(p.injury)>0)&&!(num(p.disciplineDays)>0)&&!p.bmLeave&&num(p.stats&&p.stats.season&&p.stats.season.g)>=8;});return L.length?L[ri(0,L.length-1)]:null;}
+  function ban(p,d){p.disciplineDays=num(p.disciplineDays)+d;p.discipline={label:'벤치클리어링',days:d,year:num(S.year),month:num(S.month)};}
+  function brawl(a,b,y,m){
+    var p=pick(a,true),h=pick(b,false);if(!p||!h)return null;
+    var g=[ri(4,6),ri(6,9)],e={y:y,m:m,d:ri(2,28),a:num(a.id),b:num(b.id),p:p.name,pi:p.id,h:h.name,hi:h.id,g:g,s:'ok',at:idx()};
+    ban(p,g[0]*2);ban(h,g[1]*2);shift(a,1);shift(b,1);
+    var u=num(S.user),my=num(a.id)===u||num(b.id)===u;if(my)e.s='new';st().L.push(e);if(st().L.length>30)st().L.shift();
+    news('[벤치클리어링] '+m+'월 '+e.d+'일 '+nick(a.id)+' '+j(p.name,'과','와')+' '+nick(b.id)+' '+j(h.name,'이','가')+' 몸에 맞는 공을 두고 충돌, 양 팀 선수단이 모두 뛰어나왔습니다 · '+p.name+' '+g[0]+'경기, '+h.name+' '+g[1]+'경기 출장 정지',my?'high':'medium');
+    if(my){var o=num(a.id)===u?b:a;if(window.__bm176&&window.__bm176.mv)try{window.__bm176.mv(window.__bm176.gm(num(o.id)),-4);}catch(x){}if(window.bmAddFanReaction)window.bmAddFanReaction(1,'[현장] '+nick(o.id)+'전 벤치클리어링, 관중석도 술렁','벤치클리어링');}
+    return e;
+  }
+  window.bmMonthAfter=window.bmMonthAfter||[];
+  window.bmMonthAfter.push(function(a,y,m){
+    if(m<4||m>8||Math.random()>=RATE)return;var T=S.teams.slice(),i=ri(0,T.length-1),x=T.splice(i,1)[0];brawl(x,T[ri(0,T.length-1)],y,m);
+    if(live().length&&typeof curPage!=='undefined'&&curPage==='home'&&typeof render==='function')render('home');
+  });
+  /* ---------- 구단의 입장 ---------- */
+  function live(){return S&&S.teams&&S.bmBC?st().L.filter(function(e){return e.s==='new';}):[];}
+  function ours(e){return find(e.a===num(S.user)?e.pi:e.hi);}
+  window.bmBCCard=function(){
+    var e=live()[0];if(!e)return null;var o=e.a===num(S.user)?e.b:e.a,d=document.createElement('div');d.className='card';d.id='bmBCCard';
+    d.innerHTML='<h3>벤치클리어링</h3><div class="bm-mc-q"><div><b class="bm-bc-n">'+esc(nick(o))+'전 충돌</b><div class="sub">'+e.m+'월 '+e.d+'일 · 구단의 입장을 정해야 합니다.</div></div><button type="button" class="primary" onclick="bmBCOpen()">정하기</button></div><div class="sub" style="margin-top:6px">이번 달 안에 정하지 않으면 입장 없이 넘어갑니다.</div>';return d;
+  };
+  function opt(k,t,s,c){return '<div class="card" style="margin-top:10px"><b>'+t+'</b><div class="sub" style="margin:4px 0 10px">'+s+'</div><button type="button" class="'+c+'" style="width:100%" onclick="bmBCDo(\''+k+'\')">'+t+'</button></div>';}
+  window.bmBCOpen=function(){
+    var e=live()[0],m=document.getElementById('modal');if(!e||!m)return;var mine=e.a===num(S.user),n=mine?e.p:e.h,o=mine?e.b:e.a;
+    m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">BENCH CLEARING</div><h2>'+e.m+'월 '+e.d+'일 '+esc(nick(o))+'전</h2><div class="notice">'+(mine?esc(e.p)+'의 공이 '+esc(e.h)+'의 몸에 맞은 뒤':esc(e.h)+' 선수가 '+esc(e.p)+'의 공에 맞은 뒤')+' 두 선수가 충돌했고 양 팀 선수단이 모두 뛰어나왔습니다. '+esc(n)+' 선수는 '+e.g[mine?0:1]+'경기 출장 정지를 받아 다음 한 달은 거의 나오지 못합니다.</div>'
+      +opt('stand','선수단과 함께하기','벌금 0.5억을 구단이 대신 냅니다. 본인 사기가 6, 팀 사기가 2 오르지만 '+esc(nick(o))+' 단장과의 사이가 더 나빠집니다.','primary')
+      +opt('sorry','공개 사과하기','팬심이 2 오르고 '+esc(nick(o))+' 단장과의 사이가 회복됩니다. 본인 사기는 4 떨어집니다.','');
+    document.getElementById('modalback').style.display='flex';m.scrollTop=0;
+  };
+  window.bmBCDo=function(k){
+    var e=live()[0];if(!e)return;var p=ours(e),o=e.a===num(S.user)?e.b:e.a,t=me(),gm=function(n){if(window.__bm176&&window.__bm176.mv)try{window.__bm176.mv(window.__bm176.gm(o),n);}catch(x){}};e.s=k;
+    if(k==='stand'){t.budget=Math.round((num(t.budget)-.5)*10)/10;if(p)mor(p,6);shift(t,2);gm(-6);news('[벤치클리어링] 구단이 선수단과 함께하겠다고 밝혔습니다','medium');}
+    else{if(p)mor(p,-4);gm(6);if(window.bmAddFanReaction)window.bmAddFanReaction(2,'[구단 발표] 벤치클리어링 공식 사과, 성숙한 대응이라는 평가','벤치클리어링');news('[벤치클리어링] 구단이 공개 사과했습니다','medium');}
+    if(window.bmSaveMain)try{window.bmSaveMain();}catch(x){}if(typeof closeModal==='function')closeModal();if(typeof render==='function')render('home');if(window.bmToast)window.bmToast(k==='stand'?'선수단과 함께하기로 했습니다.':'공개 사과했습니다.','t-ok');
+  };
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC200/late',function(prev){return function(){var k=S?idx():0,r=prev.apply(this,arguments);try{if(S&&S.teams&&S.bmBC&&idx()!==k)live().forEach(function(e){if(idx()>e.at)e.s='pass';});}catch(e){console.error('SEC200',e);}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  window.__bm200={brawl:brawl,live:live,st:st};
 })();
 
 </script>
