@@ -1855,7 +1855,7 @@ function saveGame(){
   if(window.bmSaveMain(S))alert("저장했습니다.");
   else alert("브라우저 저장 공간이 부족합니다. [파일로 내보내기 (.json)]를 이용해 주세요.");
 }
-function loadGame(){let x=localStorage.getItem("bm2027_v3")||localStorage.getItem("bm2027_autosave_season");if(!x){alert("저장 데이터가 없습니다.");return}S=window.bmParseSave(x);document.getElementById("setup")?.classList.add("hidden");document.getElementById("game")?.classList.remove("hidden");S.monthlyChecklist=S.monthlyChecklist||{};S.monthlyMVPs=S.monthlyMVPs||[];S.allStarHistory=S.allStarHistory||{};S.retiredLegends=S.retiredLegends||[];S.sangmuPool=S.sangmuPool||[];S.tiebreakerHistory=S.tiebreakerHistory||{};S.secondDraftHistory=S.secondDraftHistory||{};S.secondDraftDone=S.secondDraftDone||{};if(typeof bmSalaryCapForYear==='function'&&!S.salaryCap)S.salaryCap=bmSalaryCapForYear(S.year);S.teams.forEach(t=>{t.salaryCap=t.salaryCap||S.salaryCap||BASE_SALARY_CAP_2027;t.franchiseExceptionId=t.franchiseExceptionId||null;t.players.forEach(p=>{if(p.teamServiceSeasons===undefined)p.teamServiceSeasons=0;});t.players.forEach((p,i)=>{p.squad=p.squad||((i<29)?"1군":"2군");p.secondaryPos=p.secondaryPos||[]})});S.releaseStageDone=S.releaseStageDone||false;S.releaseReview=S.releaseReview||null;S.news=S.news||[];S.managerNeeds=S.managerNeeds||[];S.teams.forEach(t=>t.players.forEach(p=>{p.releaseProtected=!!p.releaseProtected;p.retirementProtected=!!p.retirementProtected}));S.camp=S.camp||null;S.campYear=S.campYear||0;if(S.month===12&&typeof bmSettleCompetitiveBalance==='function')bmSettleCompetitiveBalance();alert("불러왔습니다.");render("home")}
+function loadGame(){let x=window.bmPickSave?window.bmPickSave():localStorage.getItem("bm2027_v3")||localStorage.getItem("bm2027_autosave_season");if(!x){alert("저장 데이터가 없습니다.");return}S=window.bmParseSave(x);document.getElementById("setup")?.classList.add("hidden");document.getElementById("game")?.classList.remove("hidden");S.monthlyChecklist=S.monthlyChecklist||{};S.monthlyMVPs=S.monthlyMVPs||[];S.allStarHistory=S.allStarHistory||{};S.retiredLegends=S.retiredLegends||[];S.sangmuPool=S.sangmuPool||[];S.tiebreakerHistory=S.tiebreakerHistory||{};S.secondDraftHistory=S.secondDraftHistory||{};S.secondDraftDone=S.secondDraftDone||{};if(typeof bmSalaryCapForYear==='function'&&!S.salaryCap)S.salaryCap=bmSalaryCapForYear(S.year);S.teams.forEach(t=>{t.salaryCap=t.salaryCap||S.salaryCap||BASE_SALARY_CAP_2027;t.franchiseExceptionId=t.franchiseExceptionId||null;t.players.forEach(p=>{if(p.teamServiceSeasons===undefined)p.teamServiceSeasons=0;});t.players.forEach((p,i)=>{p.squad=p.squad||((i<29)?"1군":"2군");p.secondaryPos=p.secondaryPos||[]})});S.releaseStageDone=S.releaseStageDone||false;S.releaseReview=S.releaseReview||null;S.news=S.news||[];S.managerNeeds=S.managerNeeds||[];S.teams.forEach(t=>t.players.forEach(p=>{p.releaseProtected=!!p.releaseProtected;p.retirementProtected=!!p.retirementProtected}));S.camp=S.camp||null;S.campYear=S.campYear||0;if(S.month===12&&typeof bmSettleCompetitiveBalance==='function')bmSettleCompetitiveBalance();alert("불러왔습니다.");render("home")}
 function jumpMonth(){return;}
 function render(page){document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.getElementById("content").innerHTML=pages[page]();document.getElementById("topmeta").textContent=`${T().name} · ${S.year}년 ${S.month}월 · ${phaseName()}`}
 let pages={home,roster,league,operations,trade,fa:()=>'',overseas,draft,finance,contracts,camp,save};
@@ -4126,8 +4126,7 @@ pages.operations=operations;
 
 /* 필수 항목을 마치지 않으면 월간 시뮬레이션 차단 (완전 차단) */
 const __v5AdvanceMonth=advanceMonth;
-advanceMonth=function(){
-  if(S.monthDone)return __v5AdvanceMonth.apply(this,arguments);
+window.bmAdvanceBlocked=function(){
   const miss=bmRequiredMissing();
   if(miss.length){
     let waivable=miss.filter(i=>i.id==='foreignSlots'||i.id==='foreignSign');
@@ -4140,8 +4139,12 @@ advanceMonth=function(){
       ${miss.map(i=>`<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b style="color:#ff4d4d">필수</b> ${i.label}${i.detail?`<div class="sub">${i.detail}</div>`:''}</div>${i.go?`<button onclick="bmGoPage('${i.go}','${i.id}')">바로가기</button>`:''}</div>`).join('')}
       ${waive?(()=>{const hasCamp=waivable.some(i=>i.id==='camp'),hasForeign=waivable.some(i=>i.id==='foreignSlots'||i.id==='foreignSign');const reason=(hasCamp&&hasForeign)?'예산 하한 때문에 스프링캠프 비용 지출과 외국인 슬롯 충원을 모두 할 수 없는 상태입니다.':(hasCamp?'예산 하한 때문에 스프링캠프 비용을 지출할 수 없는 상태입니다.':'예산 하한 때문에 외국인 일반 3명·아시아쿼터 1명을 채울 수 없는 상태입니다.');return `<div class="notice" style="margin-top:12px">${reason} 이번 달에 한해 구단주 승인으로 면제합니다.</div><button class="primary" onclick="bmWaiveForeignReq('${waivable.map(i=>i.id).join(',')}')">이번 달 필수 항목 면제 승인</button>`;})():''}`;
     document.getElementById('modalback').style.display='flex';
-    return;
+    return true;
   }
+  return false;
+};
+advanceMonth=function(){
+  if(!S.monthDone&&window.bmAdvanceBlocked())return;
   return __v5AdvanceMonth.apply(this,arguments);
 };
 /* 외국인 슬롯을 예산 하한 때문에 구조적으로 채울 수 없는 경우에만 필수 항목을 구단주 승인으로 면제한다. */
@@ -6375,7 +6378,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   const oldStart=window.startGame;
   window.startGame=function(){oldStart.apply(this,arguments);seed2026();hideOtherClubNews();render('home');};
   const oldLoad=window.loadGame;
-  bmHook('loadGame','SEC10/3',function(_prev){return function(){oldLoad.apply(this,arguments);if(typeof S==='undefined'||!S)return;(S.teams||[]).forEach(t=>{classifyBullpen(t);t.players.forEach(p=>{if(!p.stats?.season2026&&!p.stats?.priorSeason)seed2026Player(p,0);});});S.statsSeeded2026=true;hideOtherClubNews();render('home');};});
+  bmHook('loadGame','SEC10/3',function(_prev){return function(){oldLoad.apply(this,arguments);if(typeof S==='undefined'||!S)return;(S.teams||[]).forEach(t=>{classifyBullpen(t);if(!S.statsSeeded2026&&Number(S.year)<=2026)t.players.forEach(p=>{if(!p.stats?.season2026&&!p.stats?.priorSeason)seed2026Player(p,0);});});S.statsSeeded2026=true;if(window.bmCleanSeeded)try{window.bmCleanSeeded();}catch(e){console.error('SEC210',e);}hideOtherClubNews();render('home');};});
   const oldNext=window.nextMonth;
   bmHook('nextMonth','SEC10/7',function(_prev){return function(){
     const wasEnd=S.month===12;
@@ -7308,7 +7311,7 @@ function bmGeneratePriorRecord(p,team){
   const role=p.bmRole||(!team?(ability>=75?'주전':'준주전'):(p.squad==='1군'?'준주전':'대타'));
   const usage=role==='주전'?(p.pos==='포수'?.88:1):role==='주전급'?.68:role==='준주전'?(p.pos==='포수'?.52:.42):role==='대수비'?(p.pos==='포수'?.42:.25):role==='대주자'?.16:(p.pos==='포수'?.36:.22);
   const pa=Math.max(20,Math.round((!team||p.squad==='1군'?540:210)*usage*clampN(ability/75,.65,1.2)+rnd(-30,30)));
-  const g=Math.max(8,Math.round((!team||p.squad==='1군'?140:72)*usage+rnd(-6,6)));
+  const g=Math.min(144,Math.max(8,Math.round((!team||p.squad==='1군'?140:72)*usage+rnd(-6,6))));
   const contact=Number(p.contact)||ability,power=Number(p.power)||ability,eye=Number(p.eye)||ability;
   const eraM=window.bmEraMods?window.bmEraMods():{avgDelta:0,hrMult:1,bbMult:1,kMult:1};
   const tp=window.bmTeamProfile?window.bmTeamProfile(team,2026):{hitAvgDelta:0,hrMult:1,bbMult:1,sbMult:1};
@@ -40377,6 +40380,69 @@ body.bm-light .bm-ss-c{background:#fff!important;border-color:#e2e4e8!important;
     var my=live,go=function(){if(my!==live)return;try{play(el,box);}catch(e){console.error('SEC209',e);oldEnd(el);}};
     if(snap.m===9)setTimeout(go,120);else go();
   };
+})();
+
+</script>
+<script>
+/* ===== SECTION 210: 불러올 때 생기던 가짜 2026 기록 정리 =====
+   예전에는 지난 기록이 없는 새 선수(대체 외국인·육성선수 등)가 있는 저장본을 불러올 때마다 올해 기록이 무작위 기록으로 덮였다.
+   그렇게 만들어진 기록에만 season2026 사본이 들어 있어 확실히 구별된다. 올해는 월별 기록의 합으로 되살리고, 지난 시즌은 가짜 몫만 뺀다. */
+(function(){
+  if(window.__bmSec210)return;window.__bmSec210=1;
+  var K=['g','ab','pa','h','hr','rbi','r','sb','bb','so','hbp','sf','doubles','triples','tb','outs','k','w','l','sv','hold','er','hitsAllowed','bbAllowed','hrAllowed','qs','e','dinn','oaa'];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function isPit(p){return ['선발','불펜','마무리','마무리 투수','셋업','중간계투','중간 계투','투수'].indexOf(p.pos)>=0||p.position==='P';}
+  function derive(p,s){s.ip=Math.round(num(s.outs)/3*1000)/1000;try{(isPit(p)?window.bmDeriveAndUpdatePitcher:window.bmDeriveAndUpdateHitter)(p,s);}catch(e){}}
+  function played(s){return num(s.g)>0||num(s.pa)>0||num(s.outs)>0;}
+  /* 가짜 몫을 뺀다. 달라진 만큼을 돌려준다 */
+  function minus(p,s){var f=s.season2026,d={};K.forEach(function(k){var a=num(s[k]),b=k==='oaa'?a-num(f[k]):Math.max(0,a-num(f[k]));if(!(k in s)&&!b)return;d[k]=a-b;s[k]=b;});delete s.season2026;derive(p,s);return d;}
+  function career(p,d,gone){var c=p.careerStats;if(!c||Array.isArray(c))return;Object.keys(d).forEach(function(k){if(typeof c[k]==='number')c[k]=Math.max(0,c[k]-d[k]);});if(gone&&num(c.seasons)>0)c.seasons--;}
+  function fix(p,Y){
+    var st=p&&p.stats;if(!st)return 0;var n=0,s=st.season,by=st.seasonByYear,cur=null;
+    if(s&&s.season2026){
+      var M=Array.isArray(st.monthly)?st.monthly:[],d={};
+      K.forEach(function(k){var a=num(s[k]),b=M.reduce(function(x,m){return x+num(m&&m[k]);},0);if(!(k in s)&&!b)return;d[k]=a-b;s[k]=b;});
+      var gs=M.reduce(function(x,m){return x+num(m&&m.starts);},0);['starts','gs'].forEach(function(k){if(k in s)s[k]=gs;});if('reliefG' in s)s.reliefG=Math.max(0,num(s.g)-gs);
+      delete s.season2026;derive(p,s);cur=s;n++;
+      if(by&&by[Y]&&by[Y].season2026){career(p,d,!played(s));if(played(s))by[Y]=JSON.parse(JSON.stringify(s));else delete by[Y];}
+    }
+    if(by)Object.keys(by).forEach(function(y){var q=by[y];if(!q||!q.season2026)return;var d=minus(p,q),z=played(q);career(p,d,!z);if(!z)delete by[y];n++;});
+    [st.priorSeason,p.lastSeasonStats].forEach(function(q){if(q&&q.season2026){minus(p,q);n++;}});
+    return n;
+  }
+  function clean(){
+    if(typeof S==='undefined'||!S||!Array.isArray(S.teams))return 0;var Y=num(S.year),n=0,seen=new Set(),f=function(p){if(!p||typeof p!=='object'||seen.has(p))return;seen.add(p);n+=fix(p,Y);};
+    S.teams.forEach(function(t){(t.players||[]).forEach(f);});
+    Object.keys(S).forEach(function(k){if(k!=='teams'&&Array.isArray(S[k]))S[k].forEach(f);});
+    var P=S.bmSeasonPool||{};Object.keys(P).forEach(function(y){if(!Array.isArray(P[y]))return;P[y]=P[y].filter(function(r){if(!r||!r.stat||!r.stat.season2026)return true;minus(r,r.stat);n++;return played(r.stat);});});
+    if(n&&window.bmLeagueAvgReset)window.bmLeagueAvgReset();
+    return n;
+  }
+  window.bmCleanSeeded=clean;
+  /* 저장본이 깨졌으면 시즌 자동저장본으로 */
+  window.bmPickSave=function(){
+    var ok=function(x){if(!x)return false;var d=window.bmUnpackBase(x);return typeof d==='string'&&d.charAt(0)==='{'&&d.charAt(d.length-1)==='}'&&d.indexOf('"teams":[')>=0;};
+    var a=localStorage.getItem('bm2027_v3'),b;if(!a||ok(a))return a||localStorage.getItem('bm2027_autosave_season');
+    b=localStorage.getItem('bm2027_autosave_season');
+    if(ok(b)){alert('마지막 저장이 손상되어 읽을 수 없습니다. 시즌 자동저장본을 불러옵니다.');return b;}
+    return a;
+  };
+})();
+/* ===== SECTION 211: 진행할 수 없을 때는 아무 처리도 하지 않는다 (가장 바깥에서 먼저 확인) ===== */
+(function(){
+  if(window.__bmSec211||typeof window.bmHook!=='function')return;window.__bmSec211=1;var last=0;
+  function sync(){try{if(typeof bmSyncOVR==='function')S.teams.forEach(function(t){(t.players||[]).forEach(function(p){if(p&&p.pos)bmSyncOVR(p);});});}catch(e){}}
+  window.bmHook('advanceMonth','SEC211/guard',function(prev){return function(){
+    if(!S||!S.teams)return;if(S.monthDone)return;
+    if(window.bmAdvanceBlocked&&window.bmAdvanceBlocked())return;
+    return prev.apply(this,arguments);
+  };});
+  window.bmHook('nextMonth','SEC211/guard',function(prev){return function(){
+    if(!S||!S.teams)return;
+    if(!S.monthDone){if(Date.now()-last>2500)alert('먼저 월간 시뮬레이션을 실행하세요.');return;}   /* 두 번 연달아 누른 경우는 조용히 무시 */
+    var r=prev.apply(this,arguments);if(!S.monthDone){last=Date.now();try{if(window.bmNormalizeFAControl)window.bmNormalizeFAControl();}catch(e){}sync();}return r;
+  };});
+  try{(0,eval)('advanceMonth=window.advanceMonth;nextMonth=window.nextMonth');}catch(e){}
 })();
 
 </script>
