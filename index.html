@@ -2389,6 +2389,7 @@ function openGuide(){
     ["기록 카운트다운","단장실 아래쪽에서 통산 2,000안타, 300홈런, 100승 같은 기록에 다가선 우리 선수와 남은 수, 예상 시기를 볼 수 있습니다. 큰 기록을 달성하면 기념행사를 열지 정합니다. 행사는 팬심과 사기를 올리고, 기념 상품은 팬심이 높을수록 많이 팔립니다."],
     ["가을야구 엔트리","가을야구에 나가면 10월 단장실에서 선발 순서, 마무리, 부상 선수의 이른 복귀, 벤치 한 자리에 대한 의견을 감독에게 낼 수 있습니다. 결정은 감독이 합니다. 정규시즌에 많이 던진 투수는 지쳐서 구위와 제구가 떨어지고, 순위가 높을수록 오래 쉬어 피로가 줄어듭니다. 34세 이상 베테랑이 엔트리에 있으면 팀 사기가 1 오르고, 네 명이면 2, 일곱 명이면 3 오릅니다."],
     ["연속 기록","연속 경기 안타와 연속 이닝 무실점을 달마다 셉니다. 이어지고 있는 기록은 단장실의 기록 카운트다운에, 긴 기록은 기록실에 남습니다. 20경기 연속 안타나 25이닝 연속 무실점을 넘기면 본인 사기와 팬심이 오릅니다. 한 시즌 안에서만 셉니다."],
+    ["첫 순간","1군에 처음 나온 선수의 데뷔전, 첫 안타, 첫 홈런, 첫 승, 첫 세이브 날짜와 상대가 선수 상세의 첫 순간에 남습니다. 게임을 시작하기 전에 이미 데뷔한 선수와 외국인 선수는 나오지 않습니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -39516,6 +39517,60 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('advanceMonth=window.advanceMonth;render=window.render');}catch(e){}
   }
   window.__bm198={st:st,run:run,shot:shot,now:now};
+})();
+
+</script>
+<script>
+/* ===== SECTION 199: 첫 순간 기록 — 데뷔전 · 첫 안타 · 첫 홈런 · 첫 승 · 첫 세이브를 프로필에 남긴다 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec199)return;window.__bmSec199=1;
+  var H=[['g','데뷔전'],['h','첫 안타'],['rbi','첫 타점'],['hr','첫 홈런'],['sb','첫 도루']],P=[['g','데뷔전'],['k','첫 탈삼진'],['w','첫 승'],['hold','첫 홀드'],['sv','첫 세이브']];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|불펜/.test(String(p&&p.pos||''));}
+  function nick(id){var t=(S.teams||[]).find(function(x){return num(x.id)===num(id);});return t?String(t.name).split(' ').pop():'';}
+  function news(m,l){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  function last(m){return m===4||m===6||m===9?30:31;}
+  function fresh(p){return !p.foreign&&!p.asianQuota&&!p.overseasPro&&!p.bmOverseasReturn&&p.careerStats;}
+  function run(a,y,m){
+    /* 처음 켠 저장에서는 이미 지나간 첫 순간의 날짜를 알 수 없으므로 비워 둔다 */
+    var first=!S.bmFM;S.bmFM=1;
+    (S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){
+      if(!fresh(p))return;var c=p.careerStats,s=p.stats&&p.stats.season||{},b=a[p.id],L=isPit(p)?P:H,mine=num(t.id)===num(S.user),got=[];
+      if(!b||num(s.g)<=0||num(c.g)>0&&!p.bmFirst)return;
+      if(b[0]>0&&!p.bmFirst)return;   /* 이 달 전에 이미 나온 선수 */
+      var F=p.bmFirst||(p.bmFirst={}),lo=m===3?28:1,hi=last(m),games=num(s.g)-b[0];if(games<=0)return;
+      /* 데뷔전보다 앞선 날에는 다른 기록이 나올 수 없다. 자주 뛸수록 일찍 나온다 */
+      var d0=F.g?lo:Math.min(hi,lo+ri(0,Math.max(0,Math.round((hi-lo)*(1-Math.min(1,games/24))))));
+      L.forEach(function(x){
+        var k=x[0];if(F[k]||num(c[k])>0||num(s[k])<=0)return;var n=num(s[k]),d=k==='g'?d0:Math.min(hi,d0+Math.floor(Math.pow(Math.random(),1+Math.min(3,n/3))*(hi-d0+1)));
+        F[k]=[y,m,d,0,num(t.id)];got.push([k,x[1],d]);
+      });
+      if(F.h&&F.hr&&F.hr[0]===y&&F.hr[1]===m&&F.h[1]===m&&F.h[0]===y&&F.hr[2]<F.h[2])F.h=F.hr.slice();   /* 첫 홈런이 첫 안타보다 빠를 수는 없다 */
+      if(F.hr&&F.rbi&&F.hr[0]===y&&F.hr[1]===m&&F.rbi[0]===y&&F.rbi[1]===m&&F.hr[2]<F.rbi[2])F.rbi=F.hr.slice();
+      /* 같은 날이면 상대도 같다 */
+      var V={};L.forEach(function(x){var f=F[x[0]];if(!f)return;if(f[3])V[f[1]+'/'+f[2]]=f[3]-1;});
+      L.forEach(function(x){var f=F[x[0]];if(!f||f[3])return;var q=f[1]+'/'+f[2];if(V[q]==null){var o=S.teams.filter(function(z){return z!==t;});V[q]=num(o[ri(0,o.length-1)].id);}f[3]=V[q]+1;});
+      if(!mine||first&&!got.length||!got.length)return;
+      var big=got.filter(function(g){return /^(hr|w|sv|g)$/.test(g[0]);}).pop(),f2=big&&F[big[0]];
+      if(big){p.morale=Math.min(100,num(p.morale==null?70:p.morale)+2);news('[첫 순간] '+p.name+', '+(big[0]==='g'?'1군 데뷔전':'프로 '+big[1])+' ('+f2[1]+'월 '+f2[2]+'일 '+nick(f2[3]-1)+'전)',big[0]==='g'?'low':'medium');}
+    });});
+  }
+  window.bmMonthAfter=window.bmMonthAfter||[];window.bmMonthAfter.push(run);
+  function pf(p){
+    var m=document.getElementById('modal'),F=p.bmFirst;if(!F||!m||m.querySelector('details[data-k="first"]'))return;
+    var L=(isPit(p)?P:H).filter(function(x){return F[x[0]];});if(!L.length)return;L.sort(function(a,b){var v=function(x){var f=F[x[0]];return (f[0]*1e4+f[1]*100+f[2])*2+(x[0]==='g'?0:1);};return v(a)-v(b);});var g=F.g||F[L[0][0]],d=document.createElement('details');d.className='bm-fold';d.dataset.k='first';
+    d.innerHTML='<summary><span class="bm-fold-ar">▸</span><span>첫 순간</span><span class="bm-fold-hint">데뷔 '+g[0]+'.'+g[1]+'.'+g[2]+'</span></summary><div class="bm-fold-body">'+L.map(function(x){var f=F[x[0]];return '<div class="split" style="padding:7px 4px;border-bottom:1px solid rgba(127,127,127,.18)"><span><b>'+x[1]+'</b></span><span>'+f[0]+'년 '+f[1]+'월 '+f[2]+'일 <span class="sub">'+esc(nick(f[3]-1))+'전</span></span></div>';}).join('')+(num(F[L[0][0]][4])!==num(S.user)?'<div class="sub" style="padding:7px 4px 0">'+esc(nick(F[L[0][0]][4]))+' 소속으로 데뷔했습니다.</div>':'')+'</div>';
+    var c=m.querySelector('details.bm-fold[data-k="charts"]')||m.querySelector('details.bm-fold');if(c)c.parentNode.insertBefore(d,c.nextSibling);else m.appendChild(d);
+  }
+  if(typeof window.profile==='function'){
+    var _pf=window.profile;
+    window.profile=function(id){var r=_pf.apply(this,arguments);try{var p=window.bmProfilePlayer;if(p&&String(p.id)===String(id))pf(p);}catch(e){}return r;};
+    try{(0,eval)('profile=window.profile');}catch(e){}
+  }
+  window.__bm199={run:run};
 })();
 
 </script>
