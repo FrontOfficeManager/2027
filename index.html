@@ -2378,7 +2378,7 @@ function openGuide(){
     ["선수 별명","시즌이 끝나면 뛰어난 기록이나 큰 장면을 남긴 선수에게 별명이 붙습니다. 우리 팀은 한 시즌에 많아야 한 명이고, 후보 가운데 직접 고를 수 있습니다. 한 번 붙으면 은퇴할 때까지 가고, 훨씬 큰 활약을 하면 한 번 바뀔 수 있습니다. 선수 상세, 경기 해설, 신문 제목, 은퇴식과 은퇴 투어, 기록실, 역대 베스트 라인업에 나오며 능력치에는 영향이 없습니다."],
     ["신인 계약금 협상","드래프트가 끝나면 1~3라운드 신인과 계약금을 협상합니다. 웃돈을 얹으면 사기가 높은 채로 입단하고, 깎으면 돈을 아끼는 대신 사기가 떨어지거나 거절당할 수 있습니다. 거절한 선수는 마지막 요구를 내놓고, 이것도 받아들이지 않으면 고교 선수는 대학에 가고 다른 선수는 입단을 포기합니다. 11월까지 정하지 않으면 요구액대로 계약하며, 4라운드부터는 자동입니다."],
     ["시즌 중 감독 교체","5월부터 8월까지 코칭스태프 창에서 감독을 경질하고 코치 한 명에게 감독대행을 맡길 수 있습니다. 시즌에 한 번이고 남은 계약 금액을 지급합니다. 팀이 반등할 수도, 더 나빠질 수도 있으며 성적이 나쁠수록, 대행의 지도 능력이 높을수록 반등하기 쉽습니다. 성적이 좋은데 경질하거나 자주 바꾸면 팬심과 선수단이 흔들립니다. 시즌이 끝나면 대행을 정식 감독으로 선임하거나 다른 감독을 찾습니다."],
-    ["감독 능력치","전술이 높으면 승률이 오르고, 선수단 관리가 높으면 시즌 동안 1군 선수들의 사기가 조금씩 오릅니다. 평균보다 낮으면 반대입니다. 유망주 육성은 24세 이하 선수의 성장에 쓰입니다. 코칭스태프 창에서 평균 감독과 견준 한 시즌 승수를 볼 수 있고, 가장 뛰어난 감독과 부족한 감독의 차이는 5승 안팎입니다."],
+    ["감독 능력치","전술이 높으면 승률이 오르고, 선수단 관리가 높으면 시즌 동안 1군 선수들의 사기가 조금씩 오릅니다. 평균보다 낮으면 반대입니다. 유망주 육성은 24세 이하 선수의 성장에 쓰입니다. 코칭스태프 창에서 평균 감독과 견준 한 시즌 승수를 볼 수 있고, 가장 뛰어난 감독과 부족한 감독의 차이는 5승 안팎입니다. 능력치가 높을수록 연봉과 선임 비용도 비쌉니다. 선임 비용은 외부 영입이 가장 비싸고 내부 승격이 가장 쌉니다. 연봉은 4월부터 10월까지 나눠 나갑니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
     ["시즌 결산 기자회견","11월부터 1월까지 단장실에서 열 수 있습니다. 질문 세 개에 답하면 팬심, 이사회 신임도, 선수단 사기, 감독과의 사이가 달라집니다. 약속이 붙은 대답은 지키면 팬심이 더 오르고 지키지 못하면 크게 떨어집니다. 우승을 말하면 이사회 목표가 높아지고, 젊은 팀을 말하면 낮아집니다. 약속은 구단주·이사회 보고 화면에서 볼 수 있습니다."],
     ["성장 기록","선수 상세 화면에서 개막과 시즌 끝의 OVR을 선으로 볼 수 있습니다. 그래프를 누르면 그때의 숫자가 나옵니다. 해외 연수, 집중 육성, 기용 부탁, 수술, 이적처럼 성장에 영향을 줄 만한 일은 동그라미로 표시됩니다. 기록은 이 기능이 생긴 뒤부터 쌓입니다."],
@@ -11771,7 +11771,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       tactics,
       management,
       development,
-      salary:opts.salary||Math.round((2.8+(avg-68)*0.22)*10)/10,
+      salary:opts.salary||(window.bmMgrFair?window.bmMgrFair({tactics,management,development}):Math.round((2.8+(avg-68)*0.22)*10)/10),
       startYear,
       endYear:opts.endYear||(startYear+contractYears),
       contractYears,
@@ -12023,13 +12023,14 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     let decisionCard='';
     if(expired){
       if(!c.managerExternalPool||!c.managerExternalPool.length)buildExternalManagers();
-      const promoBtns=Object.entries(c.coaches).filter(([k,v])=>!!v&&!(m.isInterim&&k===m.bmFrom)).map(([k,v])=>`<button class="primary" onclick="bmPromoteCoachToManager('${k}')">내부 승격: ${v.name} (${v.role} · 능력 ${v.ability})</button>`).join(' ');
-      const extRows=(c.managerExternalPool||[]).map(em=>`<tr><td><b>${em.name}</b> <span class="muted">(${em.age||48}세)</span><div class="sub">${em.originTag}</div><div class="sub" style="color:#93c5fd">${(em.mgrW||0)+(em.mgrL||0)>0?`감독 ${em.mgrW}승 ${em.mgrL}패${em.titles?` · 우승 ${em.titles}회`:''}`:'신임 감독 후보'} · ${em.playerCareer||''}</div></td><td>${em.style}</td><td>전술 ${em.tactics} · 관리 ${em.management} · 육성 ${em.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(em):''}</div></td><td>${em.contractYears}년 · ${em.salary}억</td><td><button class="primary" onclick="bmHireExternalManager('${em.id}')">외부 영입</button></td></tr>`).join('');
+      if(window.bmMgrPool)window.bmMgrPool();
+      const promoBtns=Object.entries(c.coaches).filter(([k,v])=>!!v&&!(m.isInterim&&k===m.bmFrom)).map(([k,v])=>`<button type="button" class="bm-pm" onclick="bmPromoteCoachToManager('${k}')">내부 승격 · <b>${v.name}</b> ${v.role} · 능력 ${v.ability}${window.bmMgrPromoTxt?window.bmMgrPromoTxt(k):''}</button>`).join(' ');
+      const extRows=(c.managerExternalPool||[]).map(em=>`<tr><td><b>${em.name}</b> <span class="muted">(${em.age||48}세)</span><div class="sub">${em.originTag}</div><div class="sub" style="color:#93c5fd">${(em.mgrW||0)+(em.mgrL||0)>0?`감독 ${em.mgrW}승 ${em.mgrL}패${em.titles?` · 우승 ${em.titles}회`:''}`:'신임 감독 후보'} · ${em.playerCareer||''}</div></td><td>${em.style}</td><td>전술 ${em.tactics} · 관리 ${em.management} · 육성 ${em.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(em):''}</div></td><td>${em.contractYears}년<br>${window.bmMgrTerm?window.bmMgrTerm(em,'ext').replace(' · ','<br>'):em.salary+'억'}</td><td><button class="primary" onclick="bmHireExternalManager('${em.id}')">외부 영입</button></td></tr>`).join('');
       decisionCard=`<div class="card" style="border:1px solid #f59e0b;margin-bottom:12px">
         <div class="split"><h3>${bmIcon('alert')} ${m.isInterim?m.name+' 감독대행 체제 종료':m.name+' 감독 계약 만료'} — 차기 감독 선임 결정</h3><span class="tag" style="background:#78350f;color:#fde68a">스토브리그 결정 필요</span></div>
         <div class="sub" style="margin:6px 0 10px">${m.isInterim?'감독대행의 정식 선임':'현 감독 재계약'}, 코칭스태프 내부 승격, 또는 외부 감독 영입 중 하나를 선택하세요.</div>
         <div class="tablewrap" style="margin-bottom:10px"><table><thead><tr><th>현 감독</th><th>능력치</th><th>계약 조건 · 선임</th></tr></thead><tbody>
-          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(m):''}</div></td><td>${window.bmMgrStay&&!window.bmMgrStay()?'단장과의 사이가 나빠 재계약을 원하지 않습니다':`재계약 시 2년 · ${window.bmMgrPay?window.bmMgrPay():m.salary}억<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">${m.isInterim?"정식 감독으로 선임":"현 감독 재계약"}</button>`}</td></tr>
+          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(m):''}</div></td><td>${window.bmMgrStay&&!window.bmMgrStay()?'단장과의 사이가 나빠 재계약을 원하지 않습니다':`2년<br>${window.bmMgrTerm?window.bmMgrTerm(m,m.isInterim?'promo':'re').replace(' · ','<br>'):m.salary+'억'}<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">${m.isInterim?"정식 감독으로 선임":"현 감독 재계약"}</button>`}</td></tr>
         </tbody></table></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
           ${promoBtns||'<span class="sub">내부 승격 가능한 코치가 없습니다.</span>'}
@@ -34660,7 +34661,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var over=num(t.capOverStreak),miss=num(t.floorMissStreak),skip=!!S.monthDone,tax={},path=[];
     for(var g=0;g<60&&rows.length<3;g++){
       if(!skip){
-        b=ceil(b+rev,y);if(m>=4&&m<=9)b+=gate*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=1;   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
+        b=ceil(b+rev,y);if(m>=4&&m<=9)b+=gate*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=1-(window.bmMgrMonthly?window.bmMgrMonthly(y):0);   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
         if(m===11&&y>2026&&num(S.bmAnnualBudgetYear)!==y)b=Math.max(b,ceil(b+base*.33,y));
       }
       path.push([y*100+m,r1(b)]);skip=false;m++;if(m>12){m=1;y++;}
@@ -38285,7 +38286,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmFireHeat=heat;
   function can(){var m=num(S.month),t=me(),k=mg();return !!(t&&k&&!k.isInterim&&m>=5&&m<=8&&g(t)>=30&&!st().L.some(function(e){return e.y===num(S.year);}));}
   /* 남은 계약: 올해 남은 달과 이후 시즌 연봉 */
-  function cost(){var m=mg();return r1(num(m.salary)*(cl((10-num(S.month))/7,0,1)+Math.max(0,num(m.endYear)-num(S.year))));}
+  function cost(){var m=mg();return r1(num(m.salary)*(cl((11-num(S.month))/7,0,1)+Math.max(0,num(m.endYear)-num(S.year))));}
   function odds(ab){
     var t=me(),p=pct(t),h=heat(),mo=typeof window.bmTeamMorale==='function'?window.bmTeamMorale(t):70;
     var up=cl(.34+(p<.4?.14:p<.46?.08:p<.5?0:-.16)+(num(ab)-76)*.012+(mo<62?.06:0)-h*.14,.08,.62),dn=cl(.24+(p>=.5?.2:0)+h*.1-(num(ab)-76)*.006,.12,.6);
@@ -38376,7 +38377,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var MID=78,TAC=.0022;   /* 다른 구단은 모두 평균 감독(78)으로 본다 */
   function num(v){v=Number(v);return isFinite(v)?v:0;}
   function cl(v,a,b){return Math.max(a,Math.min(b,v));}
-  function mg(){return S&&S.coaching&&S.coaching.manager||null;}
+  function mg(){if(!S||!S.teams)return null;if(!S.coaching&&window.bmEnsureCoachingState)window.bmEnsureCoachingState();return S.coaching&&S.coaching.manager||null;}
   function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
   function tac(m){return cl((num(m.tactics)||MID)-MID,-10,11)*TAC;}
   function care(m){return cl(((num(m.management)||MID)-MID)*.1,-1,1.1);}   /* 한 달 사기 변화 */
@@ -38394,6 +38395,67 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
   }
   window.__bm187={tac:tac,care:care,wins:wins,month:month};
+})();
+
+</script>
+<script>
+/* ===== SECTION 188: 감독 연봉과 선임 비용 — 능력치에 비례, 연봉은 4~10월에 나눠 지급 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec188)return;window.__bmSec188=1;
+  var RATE={ext:1.2,re:.7,promo:.5};   /* 선임 비용 = 연봉의 몇 배 */
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function r1(v){return Math.round(v*10)/10;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
+  function me(){return (S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function co(){if(S&&S.teams&&!S.coaching&&window.bmEnsureCoachingState)window.bmEnsureCoachingState();return S&&S.coaching;}
+  function mg(){return co()&&co().manager||null;}
+  /* 승수에 직접 영향을 주는 전술의 비중이 가장 크다 */
+  function ab(m){return (num(m.tactics)||78)*.5+(num(m.management)||78)*.25+(num(m.development)||78)*.25;}
+  function pay(m){var x=Math.max(0,ab(m)-66);return r1(1.5+x*.18+x*x*.012);}
+  window.bmMgrFair=pay;
+  function cold(){var m=mg();return m&&num(m.bmRel==null?60:m.bmRel)<48;}
+  window.bmMgrPay=function(){var m=mg();return m?r1(pay(m)*(cold()?1.2:1)):0;};   /* 사이가 서먹하면 더 요구한다 */
+  function fee(sal,k){return r1(sal*RATE[k]);}
+  function promo(k){   /* 코치가 감독이 됐을 때의 모습 (승격 함수와 같은 계산) */
+    var c=co().coaches[k];if(!c)return null;var a=num(c.ability);return {tactics:Math.min(88,a+(k==='head'?3:1)),management:Math.min(90,a+(k==='head'?5:3)),development:Math.min(90,a+4)};
+  }
+  /* 예전 저장의 후보도 새 기준으로 맞춘다 */
+  window.bmMgrPool=function(){((co()&&co().managerExternalPool)||[]).forEach(function(m){m.salary=pay(m);});};
+  window.bmMgrTerm=function(m,k){var s=k==='re'?window.bmMgrPay():pay(m);return '연봉 '+mon(s)+' · 선임 비용 '+mon(fee(s,k));};
+  window.bmMgrPromoTxt=function(k){var o=promo(k);if(!o)return '';return '<br><small>'+(window.bmMgrWins?window.bmMgrWins(o).replace('평균 감독보다 ','')+' · ':'')+window.bmMgrTerm(o,'promo')+'</small>';};
+  function charge(v,w){var t=me();t.budget=r1(num(t.budget)-v);if(typeof addlog==='function')addlog('[감독] '+w+' '+mon(v)+' 지급');}
+  function save(){try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}}
+  function ask(title,name,sal,v,yrs,go,label){
+    window.bmConfirmAction(title,'<b>'+esc(name)+'</b>\n'+yrs+'년 계약 · 연봉 '+mon(sal)+'\n선임 비용 <b>'+mon(v)+'</b>은 지금, 연봉은 시즌 중에 나눠 나갑니다.\n지금 예산 '+mon(me().budget),go,label);
+  }
+  var ex=window.bmExtendCurrentManager,pr=window.bmPromoteCoachToManager,hi=window.bmHireExternalManager;
+  window.bmExtendCurrentManager=function(){
+    var m=mg();if(!m)return;var it=!!m.isInterim;if(!it&&window.bmMgrStay&&!window.bmMgrStay()){alert(m.name+' 감독이 재계약을 원하지 않습니다.');return;}
+    var s=it?pay(m):window.bmMgrPay(),v=fee(s,it?'promo':'re');
+    ask(it?'정식 감독 선임':'감독 재계약',m.name,s,v,2,function(){ex();if(mg()!==m)return;m.salary=s;charge(v,m.name+(it?' 선임 비용':' 재계약금'));save();window.render('coaching');},it?'선임하기':'재계약하기');
+  };
+  window.bmPromoteCoachToManager=function(k){
+    var c=co()&&co().coaches&&co().coaches[k],o=c&&promo(k);if(!o)return;var s=pay(o),v=fee(s,'promo');
+    ask('코치 내부 승격',c.name+' '+c.role,s,v,2,function(){var b=mg();pr(k);var m=mg();if(m===b)return;m.salary=pay(m);charge(v,m.name+' 선임 비용');save();window.render('coaching');},'승격하기');
+  };
+  window.bmHireExternalManager=function(id){
+    var m=((co()&&co().managerExternalPool)||[]).find(function(x){return x.id===id;});if(!m)return;var s=pay(m),v=fee(s,'ext');
+    if(num(me().budget)<v){alert('예산이 부족합니다. 선임 비용 '+mon(v)+'이 필요합니다.');return;}
+    ask('외부 감독 영입',m.name,s,v,num(m.contractYears)||3,function(){hi(id);if(mg()!==m)return;m.salary=s;charge(v,m.name+' 선임 비용');save();window.render('coaching');},'영입하기');
+  };
+  /* 연봉: 4~10월 일곱 번으로 나눠 낸다. 감독대행은 코치 연봉 그대로 */
+  window.bmMgrMonthly=function(y){var m=mg();if(!m||m.isInterim)return 0;var end=num(m.endYear);return (y!=null&&y>end?pay({}):num(m.salary))/7;};
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC188/pay',function(prev){return function(){
+      var m=S?num(S.month):0,v=S&&S.teams&&m>=4&&m<=10&&S.monthDone?window.bmMgrMonthly():0,r=prev.apply(this,arguments);
+      try{if(v&&S&&num(S.month)!==m){var t=me();t.budget=r1(num(t.budget)-v);}}catch(e){console.error('SEC188',e);}return r;
+    };});
+    try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
+  }
+  var css=document.createElement('style');css.textContent='.bm-pm{width:100%;min-height:52px;text-align:left;font-weight:500;line-height:1.5;padding:8px 14px}.bm-pm small{font-weight:400;opacity:.8;font-size:13px}@media(min-width:851px){.bm-pm{width:calc(50% - 4px)}}';document.head.appendChild(css);
+  window.__bm188={pay:pay,ab:ab,fee:fee,promo:promo};
 })();
 
 </script>
