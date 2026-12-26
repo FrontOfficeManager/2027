@@ -23542,7 +23542,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
 @keyframes bmUFadeOut{from{opacity:1}to{opacity:0}}
 @keyframes bmURise{from{opacity:0;transform:translate3d(0,10px,0) scale(.985)}to{opacity:1;transform:none}}
 @keyframes bmUSink{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(0,6px,0) scale(.985)}}
-@keyframes bmUPage{from{opacity:.0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes bmUPage{from{opacity:.2;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 @keyframes bmUBar{0%{transform:translate3d(-100%,0,0)}100%{transform:translate3d(250%,0,0)}}
 @keyframes bmUPulse{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes bmUToast{0%{opacity:0;transform:translate3d(-50%,-8px,0)}12%{opacity:1;transform:translate3d(-50%,0,0)}80%{opacity:1;transform:translate3d(-50%,0,0)}100%{opacity:0;transform:translate3d(-50%,-6px,0)}}
@@ -23562,9 +23562,9 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
 .bm-u-ghost{position:fixed!important;inset:0;z-index:10050;pointer-events:none;animation:bmUFadeOut .2s ease-in both}
 .bm-u-ghost .modal{animation:bmUSink .2s ease-in both!important}
 /* 화면 전환 */
-#content.bm-u-enter{animation:bmUPage .24s ease-out both}
-#content.bm-u-enter2{animation:bmUPage2 .24s ease-out both}
-@keyframes bmUPage2{from{opacity:.0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+#content.bm-u-enter{animation:bmUPage .28s cubic-bezier(.22,.8,.3,1) both}
+#content.bm-u-enter2{animation:bmUPage2 .28s cubic-bezier(.22,.8,.3,1) both}
+@keyframes bmUPage2{from{opacity:.2;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 /* 월 전환 안내 */
 .bm-u-toast{position:fixed;top:74px;left:50%;z-index:10060;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:var(--u-panel2);border:1px solid var(--u-line2);box-shadow:0 14px 34px rgba(0,0,0,.4);color:var(--u-txt);font-size:14px;font-weight:800;pointer-events:none;animation:bmUToast 1.8s ease-in-out both;white-space:nowrap}
 .bm-u-toast small{font-size:12px;color:var(--u-muted);font-weight:650}
@@ -23606,7 +23606,11 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
           var g=mb.cloneNode(true);g.removeAttribute('id');g.classList.add('bm-u-ghost');
           [].slice.call(g.querySelectorAll('[id]')).forEach(function(x){x.removeAttribute('id');});
           [].slice.call(g.querySelectorAll('[onclick]')).forEach(function(x){x.removeAttribute('onclick');});
-          document.body.appendChild(g);setTimeout(function(){if(g.parentNode)g.parentNode.removeChild(g);},230);
+          var sc=[].slice.call(mb.querySelectorAll('*')).map(function(x){return x.scrollTop||x.scrollLeft||x.nodeName==='CANVAS'?x:null;}),gc=[].slice.call(g.querySelectorAll('*'));
+          document.body.appendChild(g);
+          sc.forEach(function(x,i){var y=gc[i];if(!x||!y)return;if(x.nodeName==='CANVAS'){try{y.getContext('2d').drawImage(x,0,0);}catch(e){}}if(x.scrollTop)y.scrollTop=x.scrollTop;if(x.scrollLeft)y.scrollLeft=x.scrollLeft;});
+          setTimeout(function(){if(g.parentNode)g.parentNode.removeChild(g);},230);
+          Promise.resolve().then(function(){if(mb.style.display!=='flex')return;g.classList.add('bm-u-swap');mb.classList.add('bm-u-swap');clearTimeout(mb.__sw);mb.__sw=setTimeout(function(){mb.classList.remove('bm-u-swap');},420);});
         }
       }catch(e){}
       return _close.apply(this,arguments);
@@ -23614,7 +23618,7 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
     try{closeModal=window.closeModal;}catch(e){}
   }
   /* 3) 화면 전환 + 4) 월이 바뀌면 상단 안내 */
-  var lastYM=null;
+  var lastYM=null,lastPg0=null;
   function phase(){try{return typeof phaseName==='function'?phaseName():'';}catch(e){return '';}}
   function toast(){
     if(typeof S==='undefined'||!S)return;
@@ -23626,9 +23630,17 @@ body:not(.bm-light) #bm-title-screen .card{background:var(--u-panel)!important;b
     document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},1900);
   }
   if(typeof window.bmHook==='function'){
-    window.bmHook('render','SEC70/page-enter',function(_prev){return function(){
+    var lastPg=null,boxes=function(c){return c?[].slice.call(c.querySelectorAll('.tablewrap,.table-wrap,.scroll,.tabs')):[];};
+    window.bmHook('render','SEC70/page-enter',function(_prev){return function(pg){
+      var c=document.getElementById('content'),key=null,same=false,pos=[];
+      try{key=(typeof pg==='string'?pg:lastPg)+'|'+(typeof S!=='undefined'&&S?S.year*100+S.month:'');same=key===lastPg0;if(same)pos=boxes(c).map(function(x){return [x.scrollLeft,x.scrollTop];});}catch(e){}
+      var moved=typeof pg==='string'&&lastPg!==null&&pg!==lastPg;if(typeof pg==='string')lastPg=pg;lastPg0=key;
       var r=_prev.apply(this,arguments);
-      try{var c=document.getElementById('content');if(c){var e2=c.classList.contains('bm-u-enter');c.classList.toggle('bm-u-enter',!e2);c.classList.toggle('bm-u-enter2',e2);}toast();}catch(e){}
+      try{
+        if(c&&same){c.classList.remove('bm-u-enter','bm-u-enter2');if(pos.some(function(p){return p[0]||p[1];})){var b=boxes(c);if(b.length===pos.length)b.forEach(function(x,i){if(pos[i][0])x.scrollLeft=pos[i][0];if(pos[i][1])x.scrollTop=pos[i][1];});}}
+        else if(c){var e2=c.classList.contains('bm-u-enter');c.classList.toggle('bm-u-enter',!e2);c.classList.toggle('bm-u-enter2',e2);if(window.bmUHold)window.bmUHold(c);if(moved&&window.pageYOffset>0)window.scrollTo(0,0);}
+        toast();
+      }catch(e){}
       return r;
     };});
     window.bmHook('loadGame','SEC70/reset',function(_prev){return function(){var r=_prev.apply(this,arguments);try{lastYM=S?S.year*100+S.month:null;}catch(e){}return r;};});
@@ -40740,5 +40752,43 @@ body.bm-light .bm-nt-r span{color:#59606b}body.bm-light .bm-nt-r.me span{color:#
   if(typeof window.startGame==='function'){var f=window.startGame;window.startGame=function(){var r=f.apply(this,arguments);try{low();if(typeof window.render==='function'&&S&&S.bmLowSal===1)window.render('home');}catch(e){console.error('SEC215',e);}return r;};try{(0,eval)('startGame=window.startGame');}catch(e){}}
 })();
 
+</script>
+<style id="bm-ui-smooth">
+/* SECTION 216: 있던 모션을 매끄럽게 */
+:where(button,summary,.nav,[role="button"]){transition:scale .14s cubic-bezier(.2,.8,.2,1);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(button:not(:disabled),.nav):active{scale:.97}
+#modalback.bm-u-swap,.bm-u-ghost.bm-u-swap{animation:none!important}
+.bm-u-ghost.bm-u-swap{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.modal{overscroll-behavior:contain}
+/* 무거운 화면은 다 그린 다음에 움직이기 시작한다 */
+.bm-u-hold,#modalback.bm-u-hold,#modalback.bm-u-hold .modal{animation-play-state:paused!important}
+details.bm-u-open>*:not(summary){animation:bmUPage .22s cubic-bezier(.22,.8,.3,1) both}
+/* 휴대폰: 움직이는 동안 뒤 배경을 흐리게 계산하지 않는다 */
+@media(max-width:850px){
+.modalback,.bm-u-simback,#bmLoader{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(.bm-light) header{background:rgb(12,13,16)!important}
+body.bm-light header{background:#fff!important}
+}
+@media(prefers-reduced-motion:reduce){:where(button,summary,.nav,[role="button"]){transition:none}:where(button,.nav):active{scale:none}details.bm-u-open>*:not(summary){animation:none}}
+</style>
+<script>
+/* ===== SECTION 216: 그리기가 끝난 뒤 모션 시작 ===== */
+window.bmUHold=function(el){
+  if(!el||!window.requestAnimationFrame)return;
+  var k=el.__h=(el.__h||0)+1,go=function(){if(el.__h===k)el.classList.remove('bm-u-hold');};
+  el.classList.add('bm-u-hold');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){requestAnimationFrame(go);});});
+  setTimeout(go,400);
+};
+(function(){
+  var b=document.getElementById('modalback'),on=false;if(!b||!window.MutationObserver)return;
+  new MutationObserver(function(){var v=b.style.display==='flex';if(v===on)return;on=v;if(v)window.bmUHold(b);else b.classList.remove('bm-u-hold');}).observe(b,{attributes:true,attributeFilter:['style']});
+})();
+/* =====: 접힌 카드를 직접 펼쳤을 때만 부드럽게 ===== */
+document.addEventListener('click',function(e){
+  var s=e.target&&e.target.closest&&e.target.closest('summary'),d=s&&s.parentNode;if(!d||d.nodeName!=='DETAILS')return;
+  if(d.open)d.classList.remove('bm-u-open');else{d.classList.add('bm-u-open');setTimeout(function(){d.classList.remove('bm-u-open');},300);}
+},true);
 </script>
 </body></html>
