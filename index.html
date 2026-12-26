@@ -22170,7 +22170,7 @@ if(S&&S.teams){
         var ls=split(dl,0.63+Math.random()*0.06,function(r){return Math.max(0,r.d.l)+0.001*r.d.outs+0.0001;},function(r){return Math.max(0,r.d.l)*0.5+0.04*r.d.outs/3+0.0001;});
         /* 세이브 총량 = 팀 승의 44~50% (실제 KBO 수준) */
         var svSum=pit.reduce(function(a,r){return a+Math.max(0,r.d.sv);},0),svCap=Math.min(dw,Math.round(dw*(0.44+Math.random()*0.06)));
-        var svs=svSum>svCap?apportion(pit.map(function(r){return Math.max(0,r.d.sv);}),svCap):pit.map(function(r){return Math.max(0,r.d.sv);});
+        var svs=svSum>svCap?apportion(pit.map(function(r){return Math.max(0,r.d.sv);}),svCap):pit.map(function(r){return Math.max(0,r.d.sv);});if(window.bmSvBoost)window.bmSvBoost(pit,svs,ws,ls,dw);
         /* 자책점 합계 = 팀 실점 증가분 × 비자책 제외 비율 (실점의 약 92%가 자책) */
         var raD=Math.max(0,n(t.ra)-n(e.bt.ra));
         var tEr=0,tOut=0;pit.forEach(function(r){tEr+=Math.max(0,r.d.er);tOut+=Math.max(0,r.d.outs);});var tRate=(tEr+1)/(tOut+6);
@@ -40038,6 +40038,38 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth;render=window.render');}catch(e){}
   }
   window.__bm205={st:st,ask:ask,release:release,scenes:scenes};
+})();
+
+</script>
+<script>
+/* ===== SECTION 206: 40세이브 시즌 — 드물게 강팀의 뛰어난 마무리 한 명에게 세이브 기회가 몰린다 (비공개, 리그 전체로 10시즌에 한 번꼴) ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec206)return;window.__bmSec206=1;
+  var CFG={p:.25};window.bmSvCfg=CFG;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function power(t){var L=(t.players||[]).filter(function(p){return p.squad==='1군'&&!p.onIL;}).map(function(p){return num(p.overall);}).sort(function(a,b){return b-a;}).slice(0,20);return L.length?L.reduce(function(a,b){return a+b;},0)/L.length:0;}
+  /* 개막 달에 한 번만 정한다 */
+  function pick(){
+    var y=num(S.year);if(S.bmSvY&&S.bmSvY.y===y)return S.bmSvY.id;S.bmSvY={y:y,id:0};
+    if(num(S.month)>4||Math.random()>=CFG.p)return 0;
+    var P=S.teams.map(power),avg=P.reduce(function(a,b){return a+b;},0)/P.length,L=[];
+    S.teams.forEach(function(t,i){
+      var R=(t.players||[]).filter(function(p){return /마무리|불펜|계투|셋업/.test(p.pos)&&p.squad==='1군'&&!p.onIL&&!(num(p.injury)>0);}),c=R.find(function(p){return num(p.id)===num(t.bmVisibleCloserId);})||R.sort(function(a,b){return num(b.overall)-num(a.overall);})[0];
+      if(c&&num(c.overall)>=79&&P[i]>=avg)L.push([c.id,Math.exp((P[i]-avg)*.8+(num(c.overall)-82)*.08)]);
+    });
+    if(!L.length)return 0;var s=L.reduce(function(a,x){return a+x[1];},0),r=Math.random()*s;for(var i=0;i<L.length;i++){r-=L[i][1];if(r<=0){S.bmSvY.id=L[i][0];break;}}return S.bmSvY.id;
+  }
+  /* pit: 이번 달 투수들, sv: 나눠 준 세이브, used: 승패로 쓴 등판, w: 팀 승 */
+  window.bmSvBoost=function(pit,sv,ws,ls,w){
+    try{
+      var id=pick();if(!id||w<=0)return;var i=pit.findIndex(function(r){return String(r.p.id)===String(id);});if(i<0)return;
+      var room=Math.max(0,num(pit[i].d.g)-ws[i]-ls[i]),want=Math.min(room,Math.floor(w*.52+Math.random()));if(want<=sv[i])return;sv[i]=want;
+      /* 늘어난 만큼 같은 팀 다른 투수의 세이브를 줄여 팀 합계가 크게 튀지 않게 */
+      var cap=Math.min(w,Math.round(w*.56)),sum=sv.reduce(function(a,b){return a+b;},0),k=sv.map(function(v,j){return j;}).filter(function(j){return j!==i&&sv[j]>0;});
+      while(sum>cap&&k.length){var j=k[0];sv[j]--;sum--;if(sv[j]<=0)k.shift();}
+    }catch(e){if(window.bmDebug)console.error('SEC206',e);}
+  };
 })();
 
 </script>
