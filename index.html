@@ -13015,7 +13015,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       let html=_origTrade.apply(this,arguments);
       const o=S?.inboundTradeOffer;
       if(o&&o.status==='pending'){
-        const banner=`<div class="card" style="margin-bottom:12px;border:1px solid #f59e0b"><div class="split"><div><b>${o.aiTeamName} 트레이드 역제안 도착 (${o.month}월)</b><div class="sub">${o.reason}</div></div><button class="primary" onclick="bmOpenInboundTradeModal()">오퍼 검토·수락/거절</button></div></div>`;
+        const banner=`<div class="card" style="margin-bottom:12px;border:1px solid #f59e0b"><div class="split"><div><b>${o.aiTeamName} 트레이드 역제안 도착 (${o.month}월)</b><div style="margin-top:4px"><b>받는 선수 ${o.aiGiveName}</b> <span class="sub">${o.aiGivePos} · ${o.aiGiveAge}세 · OVR <b>${o.aiGiveOvr}</b> · 잠재력 ${window.bmPotHTML(o.aiGivePot)}</span></div><div style="margin-top:4px"><b>보내는 선수 ${o.userGiveName}</b> <span class="sub">${o.userGivePos} · ${o.userGiveAge}세 · OVR <b>${o.userGiveOvr}</b> · 잠재력 ${window.bmPotHTML(o.userGivePot)}</span></div><div class="sub" style="margin-top:4px">${o.reason}</div></div><button class="primary" onclick="bmOpenInboundTradeModal()">오퍼 검토·수락/거절</button></div></div>`;
         html=banner+html;
       }
       return html;
@@ -19176,7 +19176,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
       const open=(S.bmDeadlineOffers.offers||[]).filter(x=>x.status==='open');
       if(open.length){
         html+=`<div class="card" style="border-color:var(--club-accent,#f0c66b);margin-bottom:13px"><h3>${bmIcon('flame')} 7월 트레이드 데드라인 상대 구단 역제안 (${open.length}건)</h3>`+
-          open.map(o=>`<div class="demand-row"><div><b>[${o.kind}] ${o.aiName}</b><div class="sub">영입: <b>${o.getName}</b> (${o.getPos}, ${o.getAge}세, OVR ${o.getOvr}${o.getPot?` · 잠재 ${window.bmPotGrade(o.getPot)}`:''}) ↔ 양도: <b>${o.giveName}</b> (${o.givePos}, OVR ${o.giveOvr})${o.cashDelta?` + 현금 ${o.cashDelta}억`:''}</div></div><div class="actions"><button class="primary" onclick="bmRespondDeadlineOffer(${o.id},true)">수락</button><button onclick="bmRespondDeadlineOffer(${o.id},false)">거절</button></div></div>`).join('')+
+          open.map(o=>`<div class="demand-row"><div><b>[${o.kind}] ${o.aiName}</b><div style="margin-top:4px"><b>받는 선수 ${o.getName}</b> <span class="sub">${window.bmOfferLine(o.aiId,o.getPlayerId)}</span></div><div style="margin-top:4px"><b>보내는 선수 ${o.giveName}</b> <span class="sub">${window.bmOfferLine(S.user,o.givePlayerId)}</span></div>${o.cashDelta?`<div class="sub" style="margin-top:4px">현금 ${o.cashDelta}억을 함께 받습니다.</div>`:''}</div><div class="actions"><button class="primary" onclick="bmRespondDeadlineOffer(${o.id},true)">수락</button><button onclick="bmRespondDeadlineOffer(${o.id},false)">거절</button></div></div>`).join('')+
           `</div>`;
       }
     }
@@ -19189,7 +19189,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     if(window.bmPressCard)html+=window.bmPressCard();
     if(window.bmRainCard)html+=window.bmRainCard();
     const ib=S.inboundTradeOffer;
-    if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR ${ib.aiGiveOvr}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR ${ib.userGiveOvr}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
+    if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR <b>${ib.aiGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.aiGivePot)}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR <b>${ib.userGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.userGivePot)}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
     return html;
   }
 
@@ -27848,10 +27848,21 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   function seasonGain(p,Y){return num((p.bmPotUpSeason||{})[Y]);}
   function careerGain(p){return num(p.bmPotUpTotal);}
+  /* 우리 구단의 잠재력 훈련(해외 연수·멘토)에는 상한이 없다. 대신 받은 횟수만큼 확률과 오르는 폭이 준다.
+     GAIN: 잠재력이 낮을수록 한 번에 크게 오른다 [이 값 미만, 최소, 최대] */
+  var GAIN=[[52,14,19],[61,12,16],[70,7,11],[76,3,5],[82,2,3],[101,1,2]],FADE=.92,SHRINK=.05;
+  function trainN(p){return p.bmTrainN!=null?num(p.bmTrainN):Math.round(careerGain(p)/2);}   /* 예전 저장은 오른 만큼으로 어림한다 */
+  function gainOf(p,big){
+    var v=num(p.pot),g=GAIN.find(function(x){return v<x[0];}),d=big?Math.max(3,g[2]*1.5):g[1]+Math.random()*(g[2]-g[1]);
+    d*=Math.max(.45,1-SHRINK*trainN(p));var f=Math.floor(d);return Math.max(1,f+(Math.random()<d-f?1:0));
+  }
+  window.bmPotTrain={n:trainN,gain:gainOf,fade:function(p){return Math.pow(FADE,trainN(p));},
+    add:function(p,d,Y){d=Math.min(d,99-num(p.pot));if(d<=0)return 0;p.bmPotUpSeason=p.bmPotUpSeason||{};p.bmPotUpSeason[Y]=seasonGain(p,Y)+d;p.bmPotUpTotal=careerGain(p)+d;p.pot=num(p.pot)+d;p.bmPotMark={y:Y,d:d};return d;}};
   function eligible(p){
     return !!(p&&!p.foreign&&!p.asianQuota&&!p.released&&p.marketStatus!=='available'&&p.militaryStatus!=='sangmu'&&
-      num(p.age)<=CFG.AGE&&num(p.pot)<99&&careerGain(p)<CFG.CAREER_CAP&&seasonGain(p,seasonY())<CFG.SEASON_CAP);
+      num(p.age)<=CFG.AGE&&num(p.pot)<99);
   }
+  function eligibleAI(p){return eligible(p)&&careerGain(p)<CFG.CAREER_CAP&&seasonGain(p,seasonY())<CFG.SEASON_CAP;}
   /* 코치 궁합: 최대 +15%p */
   function coachBonus(p,team){
     var notes=[],b=0;
@@ -27872,13 +27883,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     s+=pot>=94?-0.20:(pot>=88?-0.10:0);
     var cb=coachBonus(p,team);s+=cb.b;
     s=Math.max(0.25,Math.min(0.85,s));
+    if(team&&Number(team.id)===Number(S.user))s=Math.max(0.10,s*window.bmPotTrain.fade(p));
     return {success:s,big:s*0.25,drop:CFG.DROP,notes:cb.notes};
   }
   window.bmTrainOdds=function(id){var p=findP(id);return p?odds(p,T()):null;};
   function applyPot(p,d,Y,why,team){
     if(!d)return 0;
     if(d>0){
-      d=Math.min(d,CFG.SEASON_CAP-seasonGain(p,Y),CFG.CAREER_CAP-careerGain(p),99-num(p.pot));
+      d=team&&Number(team.id)===Number(S.user)?Math.min(d,99-num(p.pot)):Math.min(d,CFG.SEASON_CAP-seasonGain(p,Y),CFG.CAREER_CAP-careerGain(p),99-num(p.pot));
       if(d<=0)return 0;
       p.bmPotUpSeason=p.bmPotUpSeason||{};p.bmPotUpSeason[Y]=seasonGain(p,Y)+d;p.bmPotUpTotal=careerGain(p)+d;
     }
@@ -27896,18 +27908,18 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   function dest(p){return isPit(p)?'미국 피칭 랩':'일본 교육리그';}
   function rollOne(p,team,Y){
-    var o=odds(p,team),r=Math.random(),d=0,kind='변화 없음';
-    if(r<o.big){d=3;kind='대성공';}
-    else if(r<o.success){d=Math.random()<0.55?1:2;kind='성공';}
+    var o=odds(p,team),r=Math.random(),d=0,kind='변화 없음',own=team&&Number(team.id)===Number(S.user);
+    if(r<o.big){d=own?gainOf(p,true):3;kind='대성공';}
+    else if(r<o.success){d=own?gainOf(p,false):Math.random()<0.55?1:2;kind='성공';}
     else if(r<o.success+o.drop){d=-(Math.random()<0.5?1:2);kind='적응 실패';}
-    var real=applyPot(p,d,Y,'해외 연수 · '+dest(p)+' '+kind,team);
+    var real=applyPot(p,d,Y,'해외 연수 · '+dest(p)+' '+kind,team);if(own)p.bmTrainN=(p.bmTrainN!=null?num(p.bmTrainN):Math.round((careerGain(p)-Math.max(0,real))/2))+1;
     if(d>0&&!real)kind='변화 없음';
     return {id:p.id,name:p.name,dest:dest(p),kind:kind,d:real};
   }
   function aiTrain(Y){
     (S.teams||[]).forEach(function(t){
       if(Number(t.id)===Number(S.user))return;
-      var list=(t.players||[]).filter(eligible).sort(function(a,b){return (num(b.pot)-num(b.overall))-(num(a.pot)-num(a.overall))||num(b.pot)-num(a.pot);});
+      var list=(t.players||[]).filter(eligibleAI).sort(function(a,b){return (num(b.pot)-num(b.overall))-(num(a.pot)-num(a.overall))||num(b.pot)-num(a.pot);});
       var n=Math.min(list.length,2+(Math.random()<0.5?1:0));
       if(n<CFG.MIN)return;
       if(num(t.budget)<n*CFG.COST+5)return;
@@ -27950,6 +27962,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     else{if(st.picks.length>=CFG.MAX){if(typeof toast==='function')toast('해외 연수는 최대 '+CFG.MAX+'명까지예요.','t-info');return;}st.picks.push(Number(id));}
     rerender();
   };
+  window.bmTrainMore=function(){window.__bmTrAll=!window.__bmTrAll;render('draft');};
   window.bmTrainConfirm=function(){
     var st=state();if(st.paid||!inWindow())return;
     var n=st.picks.length;
@@ -27980,7 +27993,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var list=(t.players||[]).filter(eligible).map(function(p){return {p:p,o:odds(p,t).success};}).sort(function(a,b){return b.o-a.o||num(b.p.pot)-num(a.p.pot);}).map(function(x){return x.p;});
     var picked=st.picks.map(findP).filter(Boolean);
     var head='<div class="split"><h3>해외 연수 파견 <span class="tag">잠재력 조정</span></h3><span class="muted" style="font-size:12px">11~1월 신청 · 2월 결과 · '+CFG.MIN+'~'+CFG.MAX+'명 · 1명당 '+money(CFG.COST)+'</span></div>';
-    var info='<div class="sub" style="margin:6px 0 10px">25세 이하 국내 유망주를 겨울 동안 해외(투수 미국 피칭 랩 · 타자 일본 교육리그)에 보내 잠재력을 끌어올립니다. 성공하면 잠재력 +1~3(한 시즌 최대 1등급 · 통산 최대 2등급), 드물게('+pct(CFG.DROP)+') 적응에 실패해 떨어질 수도 있어요. 코치진 궁합이 좋으면 성공 확률이 올라갑니다.</div>';
+    var info='<div class="sub" style="margin:6px 0 10px">25세 이하 국내 유망주를 겨울 동안 해외(투수 미국 피칭 랩 · 타자 일본 교육리그)에 보내 잠재력을 끌어올립니다. 성공하면 잠재력이 오르고, 잠재력이 낮은 선수일수록 한 번에 크게 오릅니다. 오르는 데 한계는 없지만 같은 선수를 여러 번 보낼수록 성공 확률과 오르는 폭이 줄어듭니다. 드물게('+pct(CFG.DROP)+') 적응에 실패해 떨어질 수도 있어요. 코치진 궁합이 좋으면 성공 확률이 올라갑니다.</div>';
     var body='';
     var prev=(S.bmTrain||{})[num(S.year)];
     var resHtml='';
@@ -27992,12 +28005,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     }else if(st.paid){
       body='<div class="notice">'+picked.length+'명 파견 중 · 2월 스프링캠프 때 결과가 발표됩니다.</div>'+picked.map(function(p){return '<div class="split" style="padding:5px 0"><span><b>'+esc(p.name)+'</b> · '+esc(dest(p))+'</span><span>성공 확률 '+pct(odds(p,t).success)+'</span></div>';}).join('');
     }else{
-      var rows=list.slice(0,14).map(function(p){
+      var more=list.length-14,all=!!window.__bmTrAll;var rows=list.filter(function(p,i){return all||i<14||st.picks.indexOf(Number(p.id))>=0;}).map(function(p){
         var o=odds(p,t),on=st.picks.indexOf(Number(p.id))>=0;
-        return '<tr'+(on?' style="background:rgba(57,202,139,.10)"':'')+'><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.pos)+' · '+num(p.age)+'세 · '+esc(p.squad||'')+'</div></td><td style="white-space:nowrap">'+num(p.overall)+' / '+window.bmPotHTML(p.pot,p)+'</td><td>'+pct(o.success)+(o.notes.length?'<div class="sub" title="'+esc(o.notes.join(' · '))+'">코치 궁합 ↑</div>':'')+'</td><td><button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓':'선택')+'</button></td></tr>';
+        return '<tr'+(on?' style="background:rgba(57,202,139,.10)"':'')+'><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.pos)+' · '+num(p.age)+'세 · '+esc(p.squad||'')+'</div></td><td style="white-space:nowrap">'+num(p.overall)+' / '+window.bmPotHTML(p.pot,p)+'</td><td>'+pct(o.success)+(trainN(p)?'<div class="sub">훈련 '+trainN(p)+'번</div>':'')+(o.notes.length?'<div class="sub" title="'+esc(o.notes.join(' · '))+'">코치 궁합 ↑</div>':'')+'</td><td><button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓':'선택')+'</button></td></tr>';
       }).join('');
       var n=st.picks.length,cost=Math.round(n*CFG.COST*10)/10,ok=n>=CFG.MIN&&n<=CFG.MAX;
-      body='<div class="tablewrap"><table><thead><tr><th>선수</th><th>OVR / 잠재</th><th>확률</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">연수 대상 선수가 없습니다.</td></tr>')+'</tbody></table></div>'+
+      body='<div class="tablewrap"><table><thead><tr><th>선수</th><th>OVR / 잠재</th><th>확률</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">연수 대상 선수가 없습니다.</td></tr>')+'</tbody></table></div>'+(more>0?'<button type="button" style="width:100%;margin-top:8px;min-height:44px" onclick="bmTrainMore()">'+(all?'접기':'나머지 '+more+'명 보기')+'</button>':'')+
         '<div class="split" style="margin-top:10px"><span>선택 <b>'+n+'</b>/'+CFG.MAX+'명 · 비용 <b>'+money(cost)+'</b></span><button class="primary" '+(ok?'':'disabled style="opacity:.55;cursor:not-allowed" ')+'onclick="bmTrainConfirm()">파견 확정'+(ok?'':' ('+CFG.MIN+'명 이상)')+'</button></div>';
     }
     return '<div class="card bm-train-card" style="margin-top:12px">'+head+info+body+'</div>';
@@ -28016,7 +28029,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var st=state(),on=st.picks.indexOf(Number(p.id))>=0,o=odds(p,T()),html;
     if(!inWindow())html='<span class="muted" style="font-size:12px">해외 연수는 11~1월에 신청할 수 있어요.</span>';
     else if(st.paid)html='<span class="muted" style="font-size:12px">'+(on?'해외 연수 파견 중 · 2월 결과 발표':'이번 겨울 연수 명단은 확정됐어요.')+'</span>';
-    else html='<button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓ 해외 연수 명단에서 빼기':'해외 연수 명단에 담기')+'</button> <span class="muted" style="font-size:12px">'+dest(p)+' · 성공 확률 '+pct(o.success)+' · 담은 인원 '+st.picks.length+'/'+CFG.MAX+' (신인·육성 화면에서 확정)</span>';
+    else html='<button class="bm-btn-sm'+(on?' primary':'')+'" onclick="bmTrainToggle('+p.id+')">'+(on?'✓ 해외 연수 명단에서 빼기':'해외 연수 명단에 담기')+'</button> <span class="muted" style="font-size:12px">'+dest(p)+' · 성공 확률 '+pct(o.success)+(trainN(p)?' (잠재력 훈련 '+trainN(p)+'번 받음)':'')+' · 담은 인원 '+st.picks.length+'/'+CFG.MAX+' (신인·육성 화면에서 확정)</span>';
     m.insertAdjacentHTML('beforeend','<div class="bm-train-prof card" style="margin-top:10px;padding:10px"><b>해외 연수</b><div style="margin-top:6px">'+html+'</div></div>');
   }
 
@@ -33327,7 +33340,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 선수별 도달 수준: 81을 넘는 부분은 크게 줄여 특급은 드물게 */
   window.bmProspectFinal=function(p){
     if(p.bmCustom)return num(p.pot);   /* 커스텀 선수: 단장이 잠재력을 올린 만큼 큰다 */
-    if(p.bmFin!=null)return num(p.bmFin)+Math.min(9,num(p.bmPotUpTotal)*1.5);   /* 단장의 개입으로 운명이 바뀔 수 있다 */
+    if(p.bmFin!=null){var tu=num(p.bmPotUpTotal),fin=num(p.bmFin)+Math.min(9,tu*1.5);return tu>6?Math.max(fin,Math.min(num(p.pot)-1,fin+(tu-6)*.6)):fin;}   /* 단장의 개입으로 운명이 바뀔 수 있다 */
     var f=num(p.pot)-window.bmProspectShort(p),up=num(p.bmPotUpTotal)>0;
     return f>81?81+(f-81)*(up?0.75:C.top):f;
   };
@@ -35416,10 +35429,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     mst().L.push({y:seasonY(),v:a.id,r:b.id,vn:a.name,rn:b.name});if(typeof closeModal==='function')closeModal();toast(a.name+' 선수가 '+b.name+' 선수를 맡았습니다');redraw();
   };
   window.bmMenDel=function(r){if(!mWin())return;var s=mst(),y=seasonY();s.L=s.L.filter(function(e){return !(e.y===y&&String(e.r)===String(r));});redraw();};
-  function potUp(p,d,Y){   /* 해외 연수와 같은 상한을 나눠 쓴다 */
-    var C=window.BM_TRAIN||{SEASON_CAP:3,CAREER_CAP:6};p.bmPotUpSeason=p.bmPotUpSeason||{};
-    d=Math.min(d,C.SEASON_CAP-num(p.bmPotUpSeason[Y]),C.CAREER_CAP-num(p.bmPotUpTotal),99-num(p.pot));if(d<=0)return 0;
-    p.bmPotUpSeason[Y]=num(p.bmPotUpSeason[Y])+d;p.bmPotUpTotal=num(p.bmPotUpTotal)+d;p.pot=num(p.pot)+d;p.bmPotMark={y:Y,d:d};return d;
+  function potUp(p,d,Y){   /* 상한은 없고, 해외 연수와 훈련 횟수를 함께 센다 */
+    var X=window.bmPotTrain,n=X.n(p);if(Math.random()>X.fade(p))return 0;
+    d=X.add(p,num(p.pot)<61?d*2:d,Y);if(d)p.bmTrainN=n+1;return d;
   }
   function resolve(Y){
     var s=mst(),L=s.L.filter(function(e){return e.y<=Y;});if(!L.length)return;s.L=s.L.filter(function(e){return e.y>Y;});
@@ -35501,7 +35513,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var P=pairs(),mw=mWin();
     h=P.map(function(e){var v=mine(e.v),r=mine(e.r);return '<div class="bm-ld-row"><div><b>'+esc(e.vn)+'</b> → <b>'+esc(e.rn)+'</b><div class="sub">'+(v&&r?esc(v.pos)+' · 결과는 시즌이 끝나면 나옵니다':'한 명이 팀을 떠났습니다')+'</div></div><div class="bm-ld-r">'+(v&&r?'<span class="sub">궁합</span> '+gtag(fit(v,r)):'')+(mw?'<button onclick="bmMenDel('+e.r+')">취소</button>':'')+'</div></div>';}).join('');
     if(P.length<MAX)h+=mw?'<div class="actions" style="margin:8px 0"><button class="primary" onclick="bmMenOpen()">짝 만들기 ('+P.length+'/'+MAX+')</button></div>':P.length?'':'<div class="sub" style="margin:8px 0">11월부터 3월까지 짝을 만들 수 있습니다.</div>';
-    h+='<div class="sub">비용은 없습니다.'+info(VET+'세 이상 베테랑과 '+KID+'세 이하 유망주를 최대 '+MAX+'쌍까지 묶습니다. 시즌이 끝날 때 잘 맞은 짝은 유망주의 잠재력이나 구종이 좋아집니다. 잠재력 상승은 해외 연수와 같은 상한을 나눠 씁니다. 둘 중 한 명이 팀을 떠나면 중단됩니다.')+'</div>';
+    h+='<div class="sub">비용은 없습니다.'+info(VET+'세 이상 베테랑과 '+KID+'세 이하 유망주를 최대 '+MAX+'쌍까지 묶습니다. 시즌이 끝날 때 잘 맞은 짝은 유망주의 잠재력이나 구종이 좋아집니다. 잠재력을 올리는 훈련(해외 연수·멘토)은 여러 번 받을수록 효과가 줄어듭니다. 둘 중 한 명이 팀을 떠나면 중단됩니다.')+'</div>';
     var R=mst().R;if(R.length)h+='<div class="bm-ld-res"><b>지난 결과</b>'+R.slice(0,4).map(function(o){return '<div class="sub">'+o.y+' · '+esc(o.vn)+' → '+esc(o.rn)+' · '+esc(o.t)+'</div>';}).join('')+'</div>';
     row(box,'men','멘토',P.length?'<em>'+P.length+'</em>/'+MAX+'쌍':mw?'짝 만들기 가능':'11월부터',h);
     if(g&&g.parentNode===c)c.insertBefore(box,g);else c.appendChild(box);
@@ -35529,8 +35541,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var _dl=window.bmRespondDeadlineOffer;
     window.bmRespondDeadlineOffer=function(id,ok){
       var o=ok&&S.bmDeadlineOffers&&(S.bmDeadlineOffers.offers||[]).find(function(x){return Number(x.id)===Number(id)&&x.status==='open';}),t=o?window.bmTradeWarnText([o.givePlayerId]):'';
-      if(!t||typeof window.bmConfirmAction!=='function')return _dl.apply(this,arguments);
-      window.bmConfirmAction('트레이드 확정','<b>'+esc(o.giveName)+'</b> → '+esc(o.aiName)+'\n<b>'+esc(o.getName)+'</b> → 우리 구단'+t,function(){_dl(id,true);},'확정');
+      if(!o||typeof window.bmConfirmAction!=='function')return _dl.apply(this,arguments);
+      window.bmConfirmAction('트레이드 확정','<b>'+esc(o.giveName)+'</b> → '+esc(o.aiName)+'\n'+window.bmOfferLine(S.user,o.givePlayerId)+'\n\n<b>'+esc(o.getName)+'</b> → 우리 구단\n'+window.bmOfferLine(o.aiId,o.getPlayerId)+(o.cashDelta?'\n현금 '+o.cashDelta+'억을 함께 받습니다.':'')+'\n\n확정하면 되돌릴 수 없습니다.'+t,function(){_dl(id,true);},'확정');
     };
   }
   window.bmTradeWarn=warn;
@@ -41536,6 +41548,35 @@ html{touch-action:manipulation}
     +'.bm-tx-r{display:grid;grid-template-columns:128px 1fr;gap:10px;margin:6px 0;align-items:baseline}.bm-tx-d{font-size:13px;color:var(--u-muted,#8a919b)}#content button.bm-tx-n{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;min-height:0;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(127,127,127,.5)}#content .bm-tx-more{width:100%;min-height:44px;margin-top:12px}'
     +'@media(min-width:800px){.bm-tx-f{grid-template-columns:1fr 1fr 1.4fr}.bm-tx-f .bm-tx-q{grid-column:auto}#bmRS{max-width:460px}}';
   document.head.appendChild(css);
+})();
+</script>
+<script>
+/* ===== SECTION 223: 트레이드 확정은 버튼을 두 번 눌러야 한다 · 제안 선수 한 줄 정보 ===== */
+(function(){
+  if(window.__bmSec223)return;window.__bmSec223=1;
+  window.bmOfferLine=function(tid,id){
+    var t=(S.teams||[]).find(function(x){return Number(x.id)===Number(tid);}),p=t&&(t.players||[]).find(function(x){return Number(x.id)===Number(id);});
+    if(!p)return '';var g=p.pos==='불펜'||p.pos==='중간계투'?'중간 계투':p.pos==='마무리'?'마무리 투수':p.pos;
+    return g+' · '+p.age+'세 · OVR <b>'+p.overall+'</b> · 잠재력 '+window.bmPotHTML(p.pot,p);
+  };
+  var FN=/^\s*(bmExecuteConfirmedTrade\(|finalizeTrade\(|bmRespondInboundTrade\(true|bmExecPickForPlayer\(|bmExecPlayerForPick\()/;
+  /* 마지막 확정 버튼인지: 바로 실행되는 버튼이거나, 제목이 '…트레이드 확정'인 확인 창의 확정 버튼 */
+  function last(b){
+    var o=b.getAttribute('onclick')||'';if(FN.test(o))return true;
+    if(o.indexOf('__bmPendingConfirmFn')<0||!/primary|danger/.test(b.className))return false;
+    var h=b.closest('#modal')&&document.querySelector('#modal h2');return !!h&&/트레이드 확정/.test(h.textContent);
+  }
+  var arm=null;
+  function off(){if(!arm)return;clearTimeout(arm.tm);if(arm.b.isConnected){arm.b.innerHTML=arm.h;arm.b.classList.remove('bm-arm');}arm=null;}
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('button');
+    if(!b||b.disabled||!last(b)){if(b)off();return;}
+    var n=Date.now();
+    if(arm&&arm.b===b){if(n-arm.t>=400){off();return;}}   /* 두 번째: 그대로 실행. 0.4초 안에 연달아 눌린 것은 세지 않는다 */
+    else{off();arm={b:b,h:b.innerHTML,t:n};b.classList.add('bm-arm');b.textContent='한 번 더 누르면 확정';arm.tm=setTimeout(off,6000);}
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  var css=document.createElement('style');css.textContent='button.bm-arm{outline:3px solid #f59e0b!important;outline-offset:2px}';document.head.appendChild(css);
 })();
 </script>
 </body></html>
