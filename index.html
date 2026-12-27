@@ -20139,6 +20139,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
   let authModalOpen=false;
   let returnTarget='title';
 
+  window.bmAccountName=function(u){try{const a=readAccounts()[u];if(a&&a.nick)return String(a.nick);}catch(e){}return '@'+u;};
   function syncAuthUI(){
     const sess=readSession();
     const u=sess?sess.id:'';
@@ -20155,11 +20156,11 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
     const titleAccount=document.getElementById('bmTitleAccountChip');
     const guestBtn=document.getElementById('bmGuestBtn');
 
-    if(badgeUser) badgeUser.textContent=isLoggedIn?'@'+u:(isGuest?'게스트':'');
+    if(badgeUser) badgeUser.textContent=isLoggedIn?window.bmAccountName(u):(isGuest?'게스트':'');
     if(badge) badge.style.display=isLoggedIn?'inline-flex':'none';
     if(loginBtn) loginBtn.style.display=isLoggedIn?'none':'inline-flex';
     if(titleLogin) titleLogin.style.display=isLoggedIn?'none':'inline-block';
-    if(titleAccount){ titleAccount.style.display=isLoggedIn?'inline-block':'none'; titleAccount.textContent=isLoggedIn?'@'+u+' 계정':'@계정'; }
+    if(titleAccount){ titleAccount.style.display=isLoggedIn?'inline-block':'none'; titleAccount.textContent=isLoggedIn?window.bmAccountName(u)+' 계정':'@계정'; }
 
     if(isLoggedIn){
       authModalOpen=false;
@@ -20430,7 +20431,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
     const used=slotUsage();
     const prog=sum?(escHtml(sum.team)+' · '+sum.year+'년 '+sum.month+'월 · '+sum.w+'승 '+sum.l+'패'):'저장된 진행 없음';
     card.innerHTML=
-      '<div class="bm-acct-head"><div><div class="eyebrow">ACCOUNT</div><h3>@'+escHtml(a.id)+'</h3><div class="sub">'+(rec.nick?escHtml(rec.nick)+' · ':'')+'로컬 계정</div></div><button class="bm-acct-close" type="button" onclick="bmCloseAccountPanel()" aria-label="닫기">✕</button></div>'
+      '<div class="bm-acct-head"><div><div class="eyebrow">ACCOUNT</div><h3 id="bmAcctName">'+escHtml(window.bmAccountName(a.id))+'</h3><div class="sub">'+(rec.nick?'@'+escHtml(a.id)+' · ':'')+'로컬 계정</div></div><button class="bm-acct-close" type="button" onclick="bmCloseAccountPanel()" aria-label="닫기">✕</button></div>'
       +'<div class="bm-acct-grid">'
       +'<div><span>가입일</span><b>'+fmtDate(rec.createdAt)+'</b></div>'
       +'<div><span>최근 로그인</span><b>'+fmtDate(rec.lastLoginAt)+'</b></div>'
@@ -20474,6 +20475,7 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
     accs[a.id].nick=nick;
     writeAccounts(accs);
     setMsg('닉네임을 저장했습니다.',true);
+    {const h=document.getElementById('bmAcctName');if(h)h.textContent=window.bmAccountName(a.id);}
     syncAuthUI();
   };
   window.bmChangePassword=function(){
@@ -26799,7 +26801,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     var fixed=window.BM_CLOUD_CONFIG&&window.BM_CLOUD_CONFIG.url&&window.BM_CLOUD_CONFIG.anonKey;
     var c=cfg(),u=cloudUser();
     if(fixed){
-      return '<div class="card bm-cloud-card"><div class="split"><h3>클라우드 저장</h3><span class="tag good">연결됨</span></div><div class="sub" style="font-size:12.5px">'+(u?'@'+esc(u.username)+' 계정으로 서버에 자동 저장됩니다. <b id="bmCloudSaveSt">'+esc(stText())+'</b>':'로그인하면 진행이 서버에 저장되어 다른 기기에서도 이어서 할 수 있어요.')+'</div>'+(u?'<div style="margin-top:8px"><button type="button" onclick="bmCloudSyncNow()">지금 동기화</button></div>':'')+'</div>';
+      return '<div class="card bm-cloud-card"><div class="split"><h3>클라우드 저장</h3><span class="tag good">연결됨</span></div><div class="sub" style="font-size:12.5px">'+(u?esc(window.bmAccountName(u.username))+' 계정으로 서버에 자동 저장됩니다. <b id="bmCloudSaveSt">'+esc(stText())+'</b>':'로그인하면 진행이 서버에 저장되어 다른 기기에서도 이어서 할 수 있어요.')+'</div>'+(u?'<div style="margin-top:8px"><button type="button" onclick="bmCloudSyncNow()">지금 동기화</button></div>':'')+'</div>';
     }
     var saved={};try{saved=JSON.parse(localStorage.getItem(CFG_KEY)||'{}')||{};}catch(e){}
     return '<div class="card bm-cloud-card"><div class="split"><h3>클라우드 서버 연결 <span class="muted" style="font-size:12px;font-weight:600">개발자용</span></h3>'+(c?'<span class="tag good">연결됨</span>':'<span class="tag">꺼짐</span>')+'</div>'+
@@ -33455,9 +33457,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   if(typeof window.bmLogoutAccount==='function'){
     var out=window.bmLogoutAccount;
     window.bmLogoutAccount=function(){
-      var id=(($('bmAuthHeaderUser')||{}).textContent||'').replace(/^@/,''),was=loggedIn(),r=out.apply(this,arguments);
+      var id=(($('bmAuthHeaderUser')||{}).textContent||''),was=loggedIn(),r=out.apply(this,arguments);
       try{window.bmCloseAccountPanel();}catch(e){}paint();
-      if(was&&!switching)window.bmAccDialog('<h2>로그아웃되었습니다</h2><div class="notice">'+(id?'<b>@'+esc(id)+'</b> 계정에서 로그아웃했어요. ':'')+'지금은 <b>로그아웃 상태</b>입니다. 다시 로그인하기 전에 진행한 내용은 계정에 저장되지 않아요.</div><div class="actions"><button type="button" class="primary" onclick="bmAccDialogClose()">확인</button><button type="button" onclick="bmAccRelogin()">다시 로그인</button></div>');
+      if(was&&!switching)window.bmAccDialog('<h2>로그아웃되었습니다</h2><div class="notice">'+(id?'<b>'+esc(id)+'</b> 계정에서 로그아웃했어요. ':'')+'지금은 <b>로그아웃 상태</b>입니다. 다시 로그인하기 전에 진행한 내용은 계정에 저장되지 않아요.</div><div class="actions"><button type="button" class="primary" onclick="bmAccDialogClose()">확인</button><button type="button" onclick="bmAccRelogin()">다시 로그인</button></div>');
       return r;
     };
   }
@@ -40869,7 +40871,7 @@ document.addEventListener('click',function(e){
 <script>
 /* ===== SECTION 218: 구글 로그인 · 연결 (Supabase OAuth, PKCE) · 개인정보 안내 =====
    - 서버(Supabase)에서 Google 로그인이 켜져 있을 때만 버튼이 보인다. 켜기 전에는 화면이 그대로다.
-   - 구글로 처음 들어오면 아이디는 계정 고유번호로 만든다(google-xxxxxx). 아이디로 가입한 계정은 로그인한 뒤 계정 관리에서 연결한다.
+   - 회원가입 탭에서 닉네임을 정해야 가입된다. 가입하지 않은 구글 계정으로 로그인하면 들어가지 않는다. 내부 아이디는 계정 고유번호로 만든다(google-xxxxxxxx). 아이디로 가입한 계정은 로그인한 뒤 계정 관리에서 연결한다.
    - 클라이언트 보안 비밀번호는 Supabase에만 있고 이 파일에는 없다. */
 (function(){
   'use strict';
@@ -40905,11 +40907,17 @@ document.addEventListener('click',function(e){
   function remember(o){localStorage.setItem(PK,JSON.stringify(o));}
   function keepSave(){try{if(typeof S!=='undefined'&&S&&S.teams&&window.bmSaveMain){window.bmSaveMain();if(window.bmFlushSave)window.bmFlushSave();}}catch(e){}}
   function leave(url){try{window.bmLoader.show('구글로 이동하는 중','구글 화면에서 계정을 골라 주세요');}catch(e){}location.href=url;}
+  function isSignup(){var w=$('bmAuthNickWrap');return !!(w&&!w.classList.contains('hidden'));}
   window.bmGoogleLogin=function(){
     var err=$('bmAuthErr');if(err)err.textContent='';
     if(busy)return;
+    var su=isSignup(),nick=String(($('bmAuthNick')||{}).value||'').trim();
+    if(su){
+      var bad=!nick?'구글로 가입하려면 닉네임을 먼저 입력해 주세요.':nick.length>12?'닉네임은 12자 이내로 입력해 주세요.':/[<>\u0000-\u001f]/.test(nick)?'닉네임에 사용할 수 없는 문자가 있습니다.':'';
+      if(bad){if(err)err.textContent=bad;try{$('bmAuthNick').focus();}catch(e){}return;}
+    }
     var auto=$('bmAuthAutoLogin'),v=verifier();
-    try{remember({v:v,at:Date.now(),mode:'login',keep:auto?!!auto.checked:true});}catch(e){if(err)err.textContent='이 브라우저에서는 저장 공간을 쓸 수 없어 구글 로그인을 할 수 없습니다.';return;}
+    try{remember({v:v,at:Date.now(),mode:su?'signup':'login',nick:nick,keep:auto?!!auto.checked:true});}catch(e){if(err)err.textContent='이 브라우저에서는 저장 공간을 쓸 수 없어 구글 로그인을 할 수 없습니다.';return;}
     keepSave();leave(C.cfg().url+'/auth/v1/authorize?'+query(v));
   };
   window.bmGoogleLink=function(){
@@ -40941,11 +40949,18 @@ document.addEventListener('click',function(e){
     if(/flow_state|code verifier|bad_code_verifier|expired/i.test(m))return '구글 로그인 시간이 지났습니다. 다시 시도해 주세요.';
     return '구글 로그인을 마치지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
+  /* 가입한 계정인지: 가입할 때 서버에 남기는 아이디가 있거나, 저장이 있거나, 이 규칙이 생기기 전에 만든 계정 */
+  function joined(r,m,pv){
+    if(m.username||pv.indexOf('email')>=0)return Promise.resolve(true);
+    var made=Date.parse(r.user.created_at||0)||0,last=Date.parse(r.user.last_sign_in_at||0)||Date.now();
+    if(made&&made<Date.parse('2026-12-27T07:00:00Z')&&last-made>120000)return Promise.resolve(true);
+    return C.req('/rest/v1/saves?select=slot&limit=1&user_id=eq.'+encodeURIComponent(r.user.id),{token:r.access_token}).then(function(x){return Array.isArray(x)&&x.length>0;});
+  }
   function hideLd(){try{window.bmLoader.hide();}catch(e){}}
   function fail(p,t){
     busy=false;hideLd();
     if(p&&p.mode==='link'){toast(t,'t-warn');return;}
-    try{window.bmOpenAuthScreen();}catch(e){}
+    try{window.bmOpenAuthScreen();if(p&&(p.mode==='signup'||p.toSignup)){window.bmSwitchAuthMode('signup');if(p.nick&&$('bmAuthNick'))$('bmAuthNick').value=p.nick;}}catch(e){}
     var err=$('bmAuthErr');if(err)err.textContent=t;else toast(t,'t-warn');
   }
   function comeBack(){
@@ -40971,7 +40986,18 @@ document.addEventListener('click',function(e){
       var m=r.user.user_metadata||{},pv=(r.user.app_metadata&&r.user.app_metadata.providers)||[];
       /* 아이디로 가입한 뒤 연결한 계정이면 원래 아이디, 구글로 처음 만든 계정이면 고유번호로 만든 아이디 */
       var id=pv.indexOf('email')>=0&&m.username?String(m.username):'google-'+String(r.user.id).replace(/-/g,'').slice(0,8);
-      return C.enter(r,id,m.nick||'',p.keep!==false,'login');
+      return joined(r,m,pv).then(function(ok){
+        if(p.mode==='signup'){
+          /* 이미 가입한 계정이면 닉네임을 바꾸지 않고 그대로 로그인 */
+          if(ok)return C.enter(r,id,m.nick||'',p.keep!==false,'login');
+          return C.req('/auth/v1/user',{method:'PUT',token:r.access_token,body:{data:{username:id,nick:p.nick}}}).then(function(){return C.enter(r,id,p.nick,p.keep!==false,'login');});
+        }
+        if(ok)return C.enter(r,id,m.nick||'',p.keep!==false,'login');
+        /* 가입하지 않은 구글 계정: 방금 서버에 생긴 빈 계정을 지우고 회원가입으로 안내 */
+        return C.req('/rest/v1/rpc/delete_my_account',{method:'POST',token:r.access_token,body:{}}).catch(function(){}).then(function(){
+          p.toSignup=true;fail(p,'가입하지 않은 구글 계정입니다. 닉네임을 정한 뒤 [Google로 회원가입]을 눌러 주세요.');
+        });
+      });
     }).catch(function(e){fail(p,errText(e&&e.message,e&&e.body));});
   }
 
@@ -40990,10 +41016,17 @@ document.addEventListener('click',function(e){
       var d=document.createElement('div'),a=inApp();d.id='bmGgBox';
       d.innerHTML='<div class="bm-gg-or"><span>또는</span></div>'+(a
         ?'<div class="bm-gg-tip">구글 로그인은 앱 안에서 열린 화면에서는 쓸 수 없습니다. 크롬이나 사파리에서 열어 주세요.</div><button type="button" class="bm-gg-btn" onclick="bmGoogleOutside()">'+(a==='kakao'?'다른 브라우저로 열기':'게임 주소 복사')+'</button>'
-        :'<button type="button" class="bm-gg-btn" onclick="bmGoogleLogin()">'+G+'<span>Google로 계속하기</span></button><div class="bm-gg-tip">이미 아이디로 가입했다면 먼저 아이디로 로그인한 뒤 [계정 관리]에서 구글을 연결하세요. 바로 누르면 새 계정이 만들어집니다.</div>');
-      form.parentNode.insertBefore(d,form.nextSibling);
+        :'<button type="button" class="bm-gg-btn" onclick="bmGoogleLogin()">'+G+'<span id="bmGgLabel"></span></button><div class="bm-gg-tip" id="bmGgTip"></div>');
+      form.parentNode.insertBefore(d,form.nextSibling);label();
     });
   }
+  function label(){
+    var su=isSignup(),l=$('bmGgLabel'),t=$('bmGgTip');
+    if(l)l.textContent=su?'Google로 회원가입':'Google로 로그인';
+    if(t)t.textContent=su?'위에 닉네임만 입력하고 누르세요. 아이디와 비밀번호는 필요 없습니다.':'이미 아이디로 가입했다면 아이디로 로그인한 뒤 [계정 관리]에서 구글을 연결할 수 있습니다.';
+  }
+  var sw=window.bmSwitchAuthMode;
+  if(typeof sw==='function')window.bmSwitchAuthMode=function(){var r=sw.apply(this,arguments);try{label();}catch(e){}return r;};
   function onlyGoogle(c){var p=c&&c.prov||[];return p.indexOf('google')>=0&&p.indexOf('email')<0;}
   var prevPanel=window.bmOpenAccountPanel;
   window.bmOpenAccountPanel=function(){
@@ -41010,7 +41043,7 @@ document.addEventListener('click',function(e){
           if(foot)foot.innerHTML=foot.innerHTML.replace('같은 아이디로','같은 구글 계정으로');
         }
         var add=function(html){var s=document.createElement('div');s.className='bm-acct-sec bm-gg-sec';s.innerHTML='<h4>구글 로그인</h4>'+html;if(actions)actions.parentNode.insertBefore(s,actions);else card.appendChild(s);};
-        if((c.prov||[]).indexOf('google')>=0)add('<div class="sub" style="font-size:12px">구글 계정이 연결되어 있습니다. [Google로 계속하기]로 로그인할 수 있어요.</div>');
+        if((c.prov||[]).indexOf('google')>=0)add('<div class="sub" style="font-size:12px">구글 계정이 연결되어 있습니다. [Google로 로그인]으로 들어올 수 있어요.</div>');
         else enabled().then(function(on){
           if(!on||card.querySelector('.bm-gg-sec'))return;var a=inApp();
           add('<div class="sub" style="font-size:12px;margin-bottom:6px">'+(a?'연결하려면 크롬이나 사파리에서 게임을 열어 주세요.':'연결하면 구글로도 이 계정에 로그인할 수 있습니다. 저장 데이터와 아이디는 그대로예요.')+'</div>'+(a?'<button type="button" onclick="bmGoogleOutside()">'+(a==='kakao'?'다른 브라우저로 열기':'게임 주소 복사')+'</button>':'<button type="button" class="bm-gg-btn sm" onclick="bmGoogleLink()">'+G+'<span>구글 계정 연결</span></button>')+'<div id="bmGgMsg" class="bm-acct-msg"></div>');
