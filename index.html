@@ -268,7 +268,7 @@ body.bm-light .bm-acct-del input{background:#fff;color:#0f172a}
       <button style="padding:12px 18px;font-size:14px" onclick="openGuide()">가이드북 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></button>
     </div>
   </div>
-  <p class="muted" id="bmFanNote" style="text-align:center;font-size:12px;line-height:1.6;margin:16px 8px 0">KBO와 각 구단, 선수협회와 관계없는 비공식 팬 게임입니다. 등장하는 선수는 모두 가상 인물입니다.<br><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보 안내</a></p>
+  <p class="muted" id="bmFanNote" style="text-align:center;font-size:12px;line-height:1.6;margin:16px 8px 0">KBO와 각 구단, 선수협회와 관계없는 비공식 팬 게임입니다. 등장하는 선수는 모두 가상 인물입니다.<br><a href="mailto:frontofficemanager27@gmail.com?subject=%5BFOM%202027%5D%20%EB%AC%B8%EC%9D%98&amp;body=%EC%96%B4%EB%8A%90%20%ED%99%94%EB%A9%B4%EC%97%90%EC%84%9C%20%EB%AC%B4%EC%97%87%EC%9D%84%20%ED%96%88%EC%9D%84%20%EB%95%8C%EC%9D%B8%EC%A7%80%20%EC%A0%81%EC%96%B4%20%EC%A3%BC%EC%84%B8%EC%9A%94.%20%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B2%98%EB%A5%BC%20%ED%95%A8%EA%BB%98%20%EB%B3%B4%EB%82%B4%20%EC%A3%BC%EC%8B%9C%EB%A9%B4%20%EB%8F%84%EC%9B%80%EC%9D%B4%20%EB%90%A9%EB%8B%88%EB%8B%A4.%0D%0A%28%EB%B9%84%EB%B0%80%EB%B2%88%ED%98%B8%EC%99%80%20%EB%B3%B5%EA%B5%AC%20%EC%BD%94%EB%93%9C%EB%8A%94%20%EC%A0%81%EC%A7%80%20%EB%A7%88%EC%84%B8%EC%9A%94%29%0D%0A%0D%0A%EA%B8%B0%EA%B8%B0%EC%99%80%20%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80%3A%0D%0A%EB%82%B4%EC%9A%A9%3A%0D%0A" style="color:inherit;display:inline-block;padding:6px 4px">문의·버그 제보</a> · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;display:inline-block;padding:6px 4px">개인정보 안내</a><br><span style="user-select:all">frontofficemanager27@gmail.com</span></p>
 </div>
 <div id="setup" class="hidden" style="max-width:1100px;margin:34px auto;padding:20px"><div class="section" style="margin-top:0">운영 구단 선택</div><div id="clubchoices" class="grid clubgrid"></div><div class="notice">실제 KBO 10개 구단을 기반으로 운영하며, 선수 이름과 능력치·기록은 게임용 가상 데이터입니다.</div><button class="primary" onclick="startGame()">이 구단으로 시작 →</button></div>
 <div id="game" class="app hidden"><aside aria-label="주 메뉴">
@@ -26439,7 +26439,9 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     /* 새 형식 공개 키(sb_publishable_...)는 Authorization에 넣지 않는다 */
     if(opt.token)h['Authorization']='Bearer '+opt.token;else if(/^eyJ/.test(c.key))h['Authorization']='Bearer '+c.key;
     if(opt.prefer)h['Prefer']=opt.prefer;
-    return fetch(c.url+path,{method:opt.method||'GET',headers:h,body:opt.body!=null?JSON.stringify(opt.body):undefined}).then(function(r){
+    /* 로그인 요청은 20초 안에 답이 없으면 멈춘다 (버튼이 '로그인 중…'에 머물지 않게) */
+    var ac=/^\/auth\//.test(path)&&typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort();},20000):0;
+    return fetch(c.url+path,{method:opt.method||'GET',headers:h,body:opt.body!=null?JSON.stringify(opt.body):undefined,signal:ac?ac.signal:undefined}).catch(function(e){clearTimeout(tm);throw ac&&ac.signal.aborted?new Error('Failed to fetch (timeout)'):e;}).then(function(r){clearTimeout(tm);
       return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}if(!r.ok){var err=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));err.status=r.status;err.body=j;throw err;}return j;});
     });
   }
@@ -26454,12 +26456,20 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     return refreshing;
   }
   window.__bmCloudReq=req;window.__bmCloudToken=token;
+  /* 서버 쪽 문제면 안내 문구, 아니면 빈 문자열: 일시 정지·한도 초과·장애·응답 없음 */
+  window.bmCloudDownText=function(e){
+    var m=String(e&&e.message||e||''),st=Number(e&&e.status)||0;
+    var net=/Failed to fetch|NetworkError|Load failed|network connection/i.test(m);
+    if(net&&navigator.onLine===false)return '인터넷에 연결되어 있지 않습니다. 연결을 확인해 주세요.';
+    if(net||st>=500||st===402)return '지금은 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요. 그동안 게스트로 플레이할 수 있고, 진행은 이 기기에 저장됩니다.';
+    return '';
+  };
   function errText(e){
     var m=String(e&&e.message||e||'');
     if(/Invalid login credentials/i.test(m))return '아이디 또는 비밀번호가 맞지 않습니다.';
     if(/already registered|already exists/i.test(m))return '이미 사용 중인 아이디입니다. 로그인 탭에서 접속해 주세요.';
     if(/Email not confirmed/i.test(m))return '서버에서 이메일 인증이 켜져 있습니다. Supabase 설정에서 Confirm email을 꺼 주세요.';
-    if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    var down=window.bmCloudDownText(e);if(down)return cloudUser()?(navigator.onLine===false?'인터넷에 연결되어 있지 않습니다. 연결되면 자동으로 다시 올립니다.':'지금은 서버에 연결할 수 없습니다. 진행은 이 기기에 저장되고, 연결되면 다시 올립니다.'):down;
     if(/rate limit/i.test(m))return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
     return '서버 오류: '+m;
   }
@@ -28681,7 +28691,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         setTimeout(function(){try{closeModal();var i=g('bmAuthId');if(i)i.value=id;var p=g('bmAuthPw');if(p){p.value='';p.focus();}}catch(e){}},1400);
       }else if(r==='locked')set('여러 번 틀려서 잠겼어요. 1시간 뒤에 다시 시도해 주세요.');
       else set('아이디 또는 복구 코드가 맞지 않습니다.');
-    }).catch(function(e){if(btn){btn.disabled=false;btn.textContent='새 비밀번호로 변경';}set(needSql(e)?sqlMsg():(/Failed to fetch|Load failed|NetworkError/i.test(String(e&&e.message))?'서버에 연결하지 못했습니다.':'오류: '+(e&&e.message||e)));});
+    }).catch(function(e){if(btn){btn.disabled=false;btn.textContent='새 비밀번호로 변경';}set(needSql(e)?sqlMsg():(window.bmCloudDownText(e)||'오류: '+(e&&e.message||e)));});
   };
 
   /* 로그인 화면에 '비밀번호를 잊으셨나요?' 링크 */
@@ -41013,7 +41023,7 @@ document.addEventListener('click',function(e){
       busy=false;if(!r||!/^https:\/\//.test(String(r.url||'')))throw new Error('응답에 이동할 주소가 없습니다.');
       remember({v:v,at:Date.now(),mode:'link',uid:c.uid,username:c.username});
       keepSave();leave(r.url);
-    }).catch(function(e){busy=false;say(errText(e&&e.message,e&&e.body));});
+    }).catch(function(e){busy=false;say(errText(e&&e.message,e&&e.body,e&&e.status));});
   };
   window.bmGoogleOutside=function(){
     if(inApp()==='kakao'){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here());return;}
@@ -41022,13 +41032,14 @@ document.addEventListener('click',function(e){
   };
 
   /* ---------- 돌아왔을 때 ---------- */
-  function errText(m,body){
+  function errText(m,body,st){
+    var down=window.bmCloudDownText({message:m,status:st});
     m=String(m||'')+' '+JSON.stringify(body||'');
     if(/identity_already_exists|already linked/i.test(m))return '이 구글 계정은 이미 다른 게임 계정에 쓰이고 있습니다. 다른 구글 계정을 골라 주세요.';
     if(/manual_linking_disabled|manual linking/i.test(m))return '서버에서 계정 연결 기능이 아직 꺼져 있습니다.';
     if(/access_denied/i.test(m))return '구글 로그인을 취소했습니다.';
     if(/provider is not enabled|unsupported provider/i.test(m))return '서버에서 구글 로그인이 아직 켜져 있지 않습니다.';
-    if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    if(down)return down;
     if(/NOSESSION|session_not_found|bad_jwt/i.test(m))return '로그인이 만료됐습니다. 다시 로그인한 뒤 연결해 주세요.';
     if(/flow_state|code verifier|bad_code_verifier|expired/i.test(m))return '구글 로그인 시간이 지났습니다. 다시 시도해 주세요.';
     return '구글 로그인을 마치지 못했습니다. 잠시 후 다시 시도해 주세요.';
@@ -41082,7 +41093,7 @@ document.addEventListener('click',function(e){
           p.toSignup=true;fail(p,'가입하지 않은 구글 계정입니다. 닉네임을 정한 뒤 [Google로 회원가입]을 눌러 주세요.');
         });
       });
-    }).catch(function(e){fail(p,errText(e&&e.message,e&&e.body));});
+    }).catch(function(e){fail(p,errText(e&&e.message,e&&e.body,e&&e.status));});
   }
 
   /* ---------- 화면 ---------- */
