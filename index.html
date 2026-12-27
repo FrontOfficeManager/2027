@@ -15235,7 +15235,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       const pdata=typeof window.bmPackSave==='function'?window.bmPackSave(data):data;
       try{localStorage.setItem('bm2027_v3',pdata);}catch(err){localStorage.removeItem('bm2027_autosave_season');localStorage.setItem('bm2027_v3',pdata);}
       try{localStorage.setItem('bm2027_autosave_season',pdata);window.bmQuotaAutosaveDropped=false;}catch(err){if(window.bmDebug)console.error(err)}
-      if(typeof addlog==='function')addlog(`[시즌 자동저장] ${yr} 시즌 종료 시점 데이터가 자동 저장되었습니다.`);
+      if(typeof addlog==='function')addlog(`[시즌 자동저장] ${yr} 포스트시즌이 끝난 시점이 자동 저장되었습니다.`);
       return true;
     }catch(e){console.error('autoSaveSeason',e);return false;}
   };
@@ -15256,10 +15256,8 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       const r=_origNextAutoSave.apply(this,arguments);
       try{
         const newM=Number(S?.month), newY=Number(S?.year);
-        if(oldM===10&&newM===11){
-          window.bmAutoSaveSeason(oldY);
-        }else if(newY>oldY&&Number(S?.bmLastAutoSavedYear)<oldY){
-          window.bmAutoSaveSeason(oldY);
+        if((oldM===10&&newM===11)||(newY>oldY&&Number(S?.bmLastAutoSavedYear)<oldY)){
+          const st=S;setTimeout(function(){if(S===st&&Number(S.month)===newM&&Number(S.year)===newY)window.bmAutoSaveSeason(oldY);},400);
         }
       }catch(e){if(window.bmDebug)console.error(e)}
       return r;
