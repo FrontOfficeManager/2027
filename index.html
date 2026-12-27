@@ -26475,19 +26475,68 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     try{var o=window.bmParseSave(raw);var t=(o.teams||[]).find(function(x){return Number(x.id)===Number(o.user);})||{};
       return {team:t.name||'',year:Number(o.year)||0,month:Number(o.month)||0,w:Number(t.w)||0,l:Number(t.l)||0,savedAt:Number(o.bmSavedAt)||0};}catch(e){return {};}
   }
+  /* ---------- 서버용 압축: 내용은 그대로 두고 gzip+base64로 담는다 (브라우저 저장본은 바꾸지 않는다) ---------- */
+  /* 예전 화면이 남아 있는 기기는 새 형식을 읽지 못한다. 읽기는 바로, 새 형식으로 올리기는 모두 새 버전을 받은 뒤부터 */
+  var GZ='BMG1:',PACK_ON=Date.now()>=Date.parse('2026-12-28T19:00:00Z'),CAN_PACK=PACK_ON&&typeof CompressionStream!=='undefined';
+  function sigOf(s){var h=5381,i=0,n=s.length;for(;i<n;i++)h=(Math.imul(h,33)^s.charCodeAt(i))|0;return n+':'+(h>>>0).toString(36);}
+  function b64(u8){var s='';for(var i=0;i<u8.length;i+=32766)s+=btoa(String.fromCharCode.apply(null,u8.subarray(i,i+32766)));return s;}
+  function un64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  function toServer(raw){
+    if(!CAN_PACK||String(raw).slice(0,5)!=='BMS1:')return Promise.resolve(raw);
+    var j;try{j=window.bmUnpackBase(raw);}catch(e){return Promise.resolve(raw);}
+    if(typeof j!=='string'||j.charAt(0)!=='{')return Promise.resolve(raw);
+    return new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(a){return GZ+j.length+':'+b64(new Uint8Array(a));}).catch(function(){return raw;});
+  }
+  function fromServer(d){
+    d=String(d);if(d.slice(0,5)!==GZ)return Promise.resolve(d);
+    var k=d.indexOf(':',5),len=Number(d.slice(5,k)),u=un64(d.slice(k+1)),p;
+    if(typeof DecompressionStream!=='undefined')p=new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    else p=Promise.resolve().then(function(){return new TextDecoder().decode(gunzip(u));});
+    return p.then(function(j){if(j.length!==len)throw new Error('서버 저장을 풀지 못했습니다.');return window.bmPackSave(j);});
+  }
+  /* 압축 풀기 기능이 없는 구형 브라우저용 (RFC 1951) */
+  function gunzip(a){
+    var p=10,bit=0,nb=0,o=new Uint8Array(Math.max(65536,a.length*6)),n=0;
+    function need(k){if(n+k>o.length){var q=new Uint8Array(Math.max(o.length*2,n+k));q.set(o);o=q;}}
+    function bits(k){while(nb<k){if(p>=a.length)throw new Error('gz');bit|=a[p++]<<nb;nb+=8;}var v=bit&((1<<k)-1);bit>>>=k;nb-=k;return v;}
+    function tree(L){var c=new Uint16Array(16),f=new Uint16Array(16),s=new Uint16Array(L.length),i;for(i=0;i<L.length;i++)c[L[i]]++;c[0]=0;for(i=1;i<16;i++)f[i]=f[i-1]+c[i-1];for(i=0;i<L.length;i++)if(L[i])s[f[L[i]]++]=i;return {c:c,s:s};}
+    function sym(t){var code=0,first=0,idx=0;for(var l=1;l<16;l++){code|=bits(1);var c=t.c[l];if(code-c<first)return t.s[idx+(code-first)];idx+=c;first=(first+c)<<1;code<<=1;}throw new Error('gz');}
+    var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+    var fin,i;
+    do{
+      fin=bits(1);var ty=bits(2),lt,dt;
+      if(ty===0){bit=0;nb=0;var l=a[p]|a[p+1]<<8;p+=4;need(l);o.set(a.subarray(p,p+l),n);p+=l;n+=l;continue;}
+      if(ty===3)throw new Error('gz');
+      if(ty===1){var F=[];for(i=0;i<288;i++)F.push(i<144?8:i<256?9:i<280?7:8);lt=tree(F);var D=[];for(i=0;i<30;i++)D.push(5);dt=tree(D);}
+      else{
+        var hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,O=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],C=new Array(19).fill(0);for(i=0;i<hc;i++)C[O[i]]=bits(3);
+        var ct=tree(C),A=[];while(A.length<hl+hd){var y=sym(ct);if(y<16)A.push(y);else{var pv=y===16?A[A.length-1]:0,r=y===16?3+bits(2):y===17?3+bits(3):11+bits(7);while(r--)A.push(pv);}}
+        lt=tree(A.slice(0,hl));dt=tree(A.slice(hl,hl+hd));
+      }
+      for(;;){var x=sym(lt);if(x<256){need(1);o[n++]=x;}else if(x===256)break;else{x-=257;var len=LB[x]+bits(LE[x]),dx=sym(dt),ds=DB[dx]+bits(DE[dx]);need(len);for(i=0;i<len;i++){o[n]=o[n-ds];n++;}}}
+    }while(!fin);
+    return o.subarray(0,n);
+  }
+  window.__bmCloudPack={to:toServer,from:fromServer,gunzip:gunzip,un64:un64};
+  function rowOf(uid,k,raw){return toServer(raw).then(function(d){var m=metaOf(k,raw);if(PACK_ON&&k!=='bm2027_slotmeta')m.z=1;return {user_id:uid,slot:k,data:d,meta:m,updated_at:new Date().toISOString()};});}
+  function rowsOf(uid,list){return list.reduce(function(p,x){return p.then(function(out){return rowOf(uid,x[0],x[1]).then(function(r){out.push(r);return out;});});},Promise.resolve([]));}
+  /* 서버와 마지막으로 맞춘 상태: 저장 내용의 지문과 서버 쪽 시각 */
+  function synced(lg,k,raw){var s=lg.sig&&lg.sig[k];return !!s&&s===sigOf(raw);}
+  function note(lg,k,raw,at){(lg.sig=lg.sig||{})[k]=sigOf(raw);(lg.srv=lg.srv||{})[k]=Date.parse(at)||0;lg[k]=Date.now();}
   var pending={},timer=null,uploading=false;
-  function upload(keys){
+  function upload(keys,force){
     var c=cloudUser();if(!c||!keys.length)return Promise.resolve(false);
     uploading=true;setStatus('saving');
     return token().then(function(tk){
-      var rows=[],dels=[];
+      var rows=[],dels=[],list=[],src={};
       var lg0=syncLog(c.username);
-      keys.forEach(function(k){var raw=localStorage.getItem(scoped(c.username,k));if(raw)rows.push({user_id:c.uid,slot:k,data:raw,meta:metaOf(k,raw),updated_at:new Date().toISOString()});else if(lg0[k])dels.push(k);});
-      var p=Promise.resolve();
-      if(rows.length)p=p.then(function(){return req('/rest/v1/saves?on_conflict=user_id,slot',{method:'POST',token:tk,prefer:'resolution=merge-duplicates,return=minimal',body:rows});});
+      /* 마지막으로 올린 것과 같으면 다시 올리지 않는다 */
+      keys.forEach(function(k){var raw=localStorage.getItem(scoped(c.username,k));if(raw){if(force||!synced(lg0,k,raw)){list.push([k,raw]);src[k]=raw;}}else if(lg0[k])dels.push(k);});
+      var p=rowsOf(c.uid,list).then(function(x){rows=x;});
+      if(list.length)p=p.then(function(){return req('/rest/v1/saves?on_conflict=user_id,slot',{method:'POST',token:tk,prefer:'resolution=merge-duplicates,return=minimal',body:rows});});
       dels.forEach(function(k){p=p.then(function(){return req('/rest/v1/saves?user_id=eq.'+encodeURIComponent(c.uid)+'&slot=eq.'+encodeURIComponent(k),{method:'DELETE',token:tk,prefer:'return=minimal'});});});
       return p.then(function(){
-        var lg=syncLog(c.username),now=Date.now();rows.forEach(function(r){lg[r.slot]=now;});dels.forEach(function(k){delete lg[k];});writeSyncLog(c.username,lg);
+        var lg=syncLog(c.username);rows.forEach(function(r){note(lg,r.slot,src[r.slot],r.updated_at);});dels.forEach(function(k){delete lg[k];if(lg.sig)delete lg.sig[k];if(lg.srv)delete lg.srv[k];});writeSyncLog(c.username,lg);
         uploading=false;setStatus('ok');return true;
       });
     }).catch(function(e){
@@ -26511,24 +26560,44 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     opts=opts||{};
     setStatus('saving','서버에서 불러오는 중');
     return token().then(function(tk){
-      return req('/rest/v1/saves?select=slot,data,meta,updated_at&user_id=eq.'+encodeURIComponent(c.uid),{token:tk});
-    }).then(function(rows){
-      rows=Array.isArray(rows)?rows:[];
-      var got=[],up=[],lg=syncLog(c.username),have={};
-      rows.forEach(function(r){
-        if(SYNC_KEYS.indexOf(r.slot)<0||!r.data)return;have[r.slot]=1;
+      var base='/rest/v1/saves?user_id=eq.'+encodeURIComponent(c.uid);
+      /* 먼저 정보만 받아 비교하고, 서버가 더 최신인 저장만 내용을 내려받는다 */
+      return req(base+'&select=slot,meta,updated_at',{token:tk}).then(function(rows){
+        rows=(Array.isArray(rows)?rows:[]).filter(function(r){return SYNC_KEYS.indexOf(r.slot)>=0;});
+        var lg=syncLog(c.username),have={},want=[],check={},up=[],at={};
+        rows.forEach(function(r){
+          have[r.slot]=1;at[r.slot]=r.updated_at;
+          var loc=localStorage.getItem(scoped(c.username,r.slot)),m=r.meta||{};
+          if(!loc){want.push(r.slot);return;}
+          var srvSame=!!(lg.srv&&lg.srv[r.slot])&&lg.srv[r.slot]===Date.parse(r.updated_at);
+          if(r.slot==='bm2027_slotmeta'){if(srvSame){if(!synced(lg,r.slot,loc))up.push(r.slot);return;}if(Date.parse(r.updated_at||0)>Number(lg[r.slot]||0))want.push(r.slot);return;}
+          if(srvSame&&synced(lg,r.slot,loc)){if(!m.z&&CAN_PACK)up.push(r.slot);return;}   /* 예전 형식은 한 번만 작은 형식으로 다시 올린다 */
+          if(!m.year){want.push(r.slot);check[r.slot]=1;return;}   /* 비교할 정보가 없으면 내용을 받아 비교 */
+          var L=rank(loc),A={t:Number(m.savedAt)||0,s:Number(m.year)*100+Number(m.month||0)};
+          var n=A.t&&L.t?A.t-L.t:A.s-L.s;
+          if(n>0)want.push(r.slot);else if(n<0)up.push(r.slot);else{note(lg,r.slot,loc,r.updated_at);if(!m.z&&CAN_PACK)up.push(r.slot);}
+        });
+        SYNC_KEYS.forEach(function(k){if(!have[k]&&localStorage.getItem(scoped(c.username,k)))up.push(k);});
+        writeSyncLog(c.username,lg);
+        var get=want.length?req(base+'&select=slot,data,updated_at&slot=in.('+want.join(',')+')',{token:tk}):Promise.resolve([]);
+        return get.then(function(full){
+          return (Array.isArray(full)?full:[]).reduce(function(p,r){return p.then(function(out){
+            if(!r.data)return out;
+            return Promise.resolve().then(function(){return fromServer(r.data);}).then(function(raw){out.push({slot:r.slot,data:raw,at:r.updated_at});return out;},function(e){console.error('cloud',r.slot,e);return out;});
+          });},Promise.resolve([]));
+        }).then(function(full){return {full:full,check:check,up:up};});
+      });
+    }).then(function(x){
+      var got=[],up=x.up,lg=syncLog(c.username);
+      x.full.forEach(function(r){
         var lk=scoped(c.username,r.slot),loc=localStorage.getItem(lk);
-        var take=false;
-        if(!loc)take=true;
-        else if(loc===r.data)take=false;
-        else if(r.slot==='bm2027_slotmeta')take=Date.parse(r.updated_at||0)>Number(lg[r.slot]||0);
-        else{var n=newer(r.data,loc);take=n>0;if(n<0)up.push(r.slot);}
-        if(take){localStorage.setItem(lk,r.data);got.push(r.slot);lg[r.slot]=Date.now();}
+        if(loc&&x.check[r.slot]&&loc!==r.data){var n=newer(r.data,loc);if(n<0)up.push(r.slot);if(n<=0)return;}
+        if(loc!==r.data){localStorage.setItem(lk,r.data);got.push(r.slot);}
+        note(lg,r.slot,r.data,r.at);
       });
       writeSyncLog(c.username,lg);
-      SYNC_KEYS.forEach(function(k){if(!have[k]&&localStorage.getItem(scoped(c.username,k))&&up.indexOf(k)<0)up.push(k);});
       setStatus('ok');
-      var p=up.length?upload(up):Promise.resolve(true);
+      var p=up.length?upload(up,true):Promise.resolve(true);
       return p.then(function(){return {got:got,up:up};});
     }).catch(function(e){if(status.state!=='expired')setStatus('offline',errText(e));return {got:[],up:[],err:e};});
   }
@@ -26655,9 +26724,9 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
       var cs=c;
       /* 로그아웃 직전 상태를 올린다: 세션 전환 뒤라 계정 키를 직접 읽는다 */
       var tk=cs.access_token;
-      var rows=[];SYNC_KEYS.forEach(function(k){var raw=localStorage.getItem(scoped(cs.username,k));if(raw)rows.push({user_id:cs.uid,slot:k,data:raw,meta:metaOf(k,raw),updated_at:new Date().toISOString()});});
+      var list=[],src={},lg=syncLog(cs.username);SYNC_KEYS.forEach(function(k){var raw=localStorage.getItem(scoped(cs.username,k));if(raw&&!synced(lg,k,raw)){list.push([k,raw]);src[k]=raw;}});
       pending={};
-      (rows.length?req('/rest/v1/saves?on_conflict=user_id,slot',{method:'POST',token:tk,prefer:'resolution=merge-duplicates,return=minimal',body:rows}):Promise.resolve())
+      (list.length?rowsOf(cs.uid,list).then(function(rows){return req('/rest/v1/saves?on_conflict=user_id,slot',{method:'POST',token:tk,prefer:'resolution=merge-duplicates,return=minimal',body:rows}).then(function(){var g=syncLog(cs.username);rows.forEach(function(r){note(g,r.slot,src[r.slot],r.updated_at);});writeSyncLog(cs.username,g);});}):Promise.resolve())
         .catch(function(){}).then(function(){return req('/auth/v1/logout',{method:'POST',token:tk}).catch(function(){});});
       writeCS(null);setStatus('idle');
     }
