@@ -26397,7 +26397,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
   }
   function fromAuth(r,username,remember){
     return {access_token:r.access_token,refresh_token:r.refresh_token,expires_at:r.expires_at?Number(r.expires_at)*1000:(Date.now()+Number(r.expires_in||3600)*1000),
-      uid:r.user&&r.user.id,username:username,remember:remember!==false};
+      uid:r.user&&r.user.id,username:username,remember:remember!==false,prov:(r.user&&r.user.app_metadata&&r.user.app_metadata.providers)||[]};
   }
   function localSessionId(){try{var raw=localStorage.getItem(SESS_KEY)||sessionStorage.getItem(SESS_KEY);if(!raw)return '';try{var o=JSON.parse(raw);return o&&o.id?String(o.id):'';}catch(e){return String(raw);}}catch(e){return '';}}
   function cloudUser(){var c=readCS();if(!c)return null;var u=localSessionId();return (u&&u===c.username)?c:null;}
@@ -26614,6 +26614,19 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
     });
     return false;
   };
+
+  /* 구글 로그인(SECTION 218)이 쓰는 통로: 아이디 로그인과 같은 순서로 세션·저장을 맞춘다 */
+  window.__bmCloudAuth={req:req,token:token,cfg:cfg,user:cloudUser,sha256hex:sha256hex,
+    save:function(r,id,keep){writeCS(fromAuth(r,id,keep),keep);markCloudAccount(id);},
+    enter:function(r,id,nick,keep,note){
+      var cs=fromAuth(r,id,keep);adoptGuest(id);writeCS(cs,keep);setLocalSession(id,keep);markCloudAccount(id,nick);
+      window.__bmCloudApplying=true;
+      return pull(cs).then(function(res){
+        window.__bmCloudApplying=false;
+        try{sessionStorage.setItem('bm2027_acc_cloud_notice',res&&res.got&&res.got.length?'pulled':note);}catch(e){}
+        location.reload();
+      });
+    }};
 
   /* 로그아웃: 남은 업로드를 먼저 보내고 서버 세션 종료 */
   var origLogout=window.bmLogoutAccount;
@@ -28621,7 +28634,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       setTimeout(function(){issue().then(function(code){try{localStorage.setItem('bm2027_rec_'+u,'1');}catch(e){}showCode(code,true);}).catch(function(e){if(needSql(e))return;toast('복구 코드를 만들지 못했어요. 계정 관리에서 다시 발급할 수 있어요.','t-warn');});},1500);
     }else{
       var seen=false;try{seen=localStorage.getItem('bm2027_rec_'+u)==='1'||sessionStorage.getItem('bm2027_rec_tip')==='1';sessionStorage.setItem('bm2027_rec_tip','1');}catch(e){}
-      if(!seen&&typeof tok==='function'){
+      if(!seen&&typeof tok==='function'&&!(window.__bmGoogleOnly&&window.__bmGoogleOnly())){
         tok().then(function(t){return req('/rest/v1/rpc/has_recovery_code',{method:'POST',token:t,body:{}});}).then(function(has){
           if(has===true){try{localStorage.setItem('bm2027_rec_'+u,'1');}catch(e){}return;}
           setTimeout(function(){toast('비밀번호를 잊었을 때를 대비해 [계정 관리]에서 복구 코드를 발급해 두세요.','t-info');},2500);
@@ -40841,6 +40854,179 @@ document.addEventListener('click',function(e){
     return r;
   };});
   try{(0,eval)('render=window.render');}catch(e){}
+})();
+</script>
+<style id="bm-google-css">
+.bm-gg-or{display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;opacity:.7}
+.bm-gg-or:before,.bm-gg-or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
+.bm-gg-btn{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;border-radius:10px;border:1px solid #747775!important;background:#fff!important;color:#1f1f1f!important;font-weight:700;font-size:14px;cursor:pointer}
+.bm-gg-btn.sm{width:auto;padding:0 16px}
+.bm-gg-tip{margin-top:8px;font-size:12px;line-height:1.55;opacity:.8;word-break:keep-all}
+.bm-gg-tip+.bm-gg-btn{margin-top:8px}
+#bmPrivLink{margin-top:8px;text-align:center;font-size:12px}
+#bmPrivLink a,.bm-acct-foot a{color:inherit;text-decoration:underline;padding:4px}
+</style>
+<script>
+/* ===== SECTION 218: 구글 로그인 · 연결 (Supabase OAuth, PKCE) · 개인정보 안내 =====
+   - 서버(Supabase)에서 Google 로그인이 켜져 있을 때만 버튼이 보인다. 켜기 전에는 화면이 그대로다.
+   - 구글로 처음 들어오면 아이디는 계정 고유번호로 만든다(google-xxxxxx). 아이디로 가입한 계정은 로그인한 뒤 계정 관리에서 연결한다.
+   - 클라이언트 보안 비밀번호는 Supabase에만 있고 이 파일에는 없다. */
+(function(){
+  'use strict';
+  if(window.__bmSec218)return;window.__bmSec218=1;
+  var C=window.__bmCloudAuth;if(!C||typeof window.bmCloudEnabled!=='function')return;
+  var PK='bm2027_acc_oauth_pending',ready=null,busy=false;
+  function $(i){return document.getElementById(i);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function toast(m,c){try{window.bmToast(m,c||'t-info');}catch(e){}}
+  function here(){return location.origin+location.pathname;}
+  function inApp(){
+    var u=navigator.userAgent||'';
+    if(/KAKAOTALK/i.test(u))return 'kakao';
+    return /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|DaumApps|everytimeApp|Twitter|TikTok|musical_ly|; ?wv\)/i.test(u)?'app':'';
+  }
+  /* 서버에 구글 로그인이 켜져 있는지 (한 번만 확인) */
+  function enabled(){
+    if(!window.bmCloudEnabled())return Promise.resolve(false);
+    if(!ready)ready=C.req('/auth/v1/settings').then(function(j){return !!(j&&j.external&&j.external.google);}).catch(function(){ready=null;return false;});
+    return ready;
+  }
+
+  /* ---------- 시작 ---------- */
+  function verifier(){
+    var a=new Uint8Array(48);crypto.getRandomValues(a);
+    return btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function challenge(v){
+    var h=C.sha256hex(v),b='';for(var i=0;i<h.length;i+=2)b+=String.fromCharCode(parseInt(h.substr(i,2),16));
+    return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function query(v){return 'provider=google&redirect_to='+encodeURIComponent(here())+'&code_challenge='+challenge(v)+'&code_challenge_method=s256';}
+  function remember(o){localStorage.setItem(PK,JSON.stringify(o));}
+  function keepSave(){try{if(typeof S!=='undefined'&&S&&S.teams&&window.bmSaveMain){window.bmSaveMain();if(window.bmFlushSave)window.bmFlushSave();}}catch(e){}}
+  function leave(url){try{window.bmLoader.show('구글로 이동하는 중','구글 화면에서 계정을 골라 주세요');}catch(e){}location.href=url;}
+  window.bmGoogleLogin=function(){
+    var err=$('bmAuthErr');if(err)err.textContent='';
+    if(busy)return;
+    var auto=$('bmAuthAutoLogin'),v=verifier();
+    try{remember({v:v,at:Date.now(),mode:'login',keep:auto?!!auto.checked:true});}catch(e){if(err)err.textContent='이 브라우저에서는 저장 공간을 쓸 수 없어 구글 로그인을 할 수 없습니다.';return;}
+    keepSave();leave(C.cfg().url+'/auth/v1/authorize?'+query(v));
+  };
+  window.bmGoogleLink=function(){
+    var c=C.user(),msg=$('bmGgMsg');if(!c||busy)return;busy=true;
+    var say=function(t){if(msg){msg.textContent=t;msg.className='bm-acct-msg bad';}};
+    if(msg){msg.textContent='구글로 이동하는 중…';msg.className='bm-acct-msg';}
+    var v=verifier();
+    C.token().then(function(t){return C.req('/auth/v1/user/identities/authorize?'+query(v)+'&skip_http_redirect=true',{token:t});}).then(function(r){
+      busy=false;if(!r||!/^https:\/\//.test(String(r.url||'')))throw new Error('응답에 이동할 주소가 없습니다.');
+      remember({v:v,at:Date.now(),mode:'link',uid:c.uid,username:c.username});
+      keepSave();leave(r.url);
+    }).catch(function(e){busy=false;say(errText(e&&e.message,e&&e.body));});
+  };
+  window.bmGoogleOutside=function(){
+    if(inApp()==='kakao'){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here());return;}
+    var ok=function(){toast('주소를 복사했습니다. 크롬이나 사파리에 붙여 넣어 주세요.','t-ok');},no=function(){toast('크롬이나 사파리에서 이 주소를 열어 주세요: '+here(),'t-info');};
+    try{navigator.clipboard.writeText(here()).then(ok,no);}catch(e){no();}
+  };
+
+  /* ---------- 돌아왔을 때 ---------- */
+  function errText(m,body){
+    m=String(m||'')+' '+JSON.stringify(body||'');
+    if(/identity_already_exists|already linked/i.test(m))return '이 구글 계정은 이미 다른 게임 계정에 쓰이고 있습니다. 다른 구글 계정을 골라 주세요.';
+    if(/manual_linking_disabled|manual linking/i.test(m))return '서버에서 계정 연결 기능이 아직 꺼져 있습니다.';
+    if(/access_denied/i.test(m))return '구글 로그인을 취소했습니다.';
+    if(/provider is not enabled|unsupported provider/i.test(m))return '서버에서 구글 로그인이 아직 켜져 있지 않습니다.';
+    if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    if(/NOSESSION|session_not_found|bad_jwt/i.test(m))return '로그인이 만료됐습니다. 다시 로그인한 뒤 연결해 주세요.';
+    if(/flow_state|code verifier|bad_code_verifier|expired/i.test(m))return '구글 로그인 시간이 지났습니다. 다시 시도해 주세요.';
+    return '구글 로그인을 마치지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  function hideLd(){try{window.bmLoader.hide();}catch(e){}}
+  function fail(p,t){
+    busy=false;hideLd();
+    if(p&&p.mode==='link'){toast(t,'t-warn');return;}
+    try{window.bmOpenAuthScreen();}catch(e){}
+    var err=$('bmAuthErr');if(err)err.textContent=t;else toast(t,'t-warn');
+  }
+  function comeBack(){
+    var q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,'')),p=null;
+    var code=q.get('code'),er=q.get('error')||h.get('error');
+    if(!code&&!er)return;
+    try{p=JSON.parse(localStorage.getItem(PK)||'null');localStorage.removeItem(PK);}catch(e){}
+    /* 이 브라우저에서 시작한 로그인이 아니면 무시한다 */
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+    if(!p||!p.v)return;
+    if(Date.now()-Number(p.at||0)>15*60000){fail(p,errText('expired'));return;}
+    if(er){fail(p,errText([er,q.get('error_code'),h.get('error_code'),q.get('error_description'),h.get('error_description')].join(' ')));return;}
+    busy=true;
+    try{window.bmLoader.show(p.mode==='link'?'구글 계정을 연결하는 중':'구글 계정으로 로그인 중','서버에서 확인하고 있어요');}catch(e){}
+    C.req('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:p.v}}).then(function(r){
+      if(!r||!r.access_token||!r.user||!r.user.id)throw new Error('응답에 로그인 정보가 없습니다.');
+      if(p.mode==='link'){
+        var c=C.user();
+        if(r.user.id!==p.uid||!c||c.uid!==p.uid)throw new Error('session_not_found');
+        C.save(r,p.username,c.remember);busy=false;hideLd();
+        toast('구글 계정을 연결했습니다. 이제 구글로도 로그인할 수 있어요.','t-ok');return;
+      }
+      var m=r.user.user_metadata||{},pv=(r.user.app_metadata&&r.user.app_metadata.providers)||[];
+      /* 아이디로 가입한 뒤 연결한 계정이면 원래 아이디, 구글로 처음 만든 계정이면 고유번호로 만든 아이디 */
+      var id=pv.indexOf('email')>=0&&m.username?String(m.username):'google-'+String(r.user.id).replace(/-/g,'').slice(0,8);
+      return C.enter(r,id,m.nick||'',p.keep!==false,'login');
+    }).catch(function(e){fail(p,errText(e&&e.message,e&&e.body));});
+  }
+
+  /* ---------- 화면 ---------- */
+  var G='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9.1h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 32 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+  function paintAuth(){
+    var form=$('bmAuthForm');if(!form||!window.bmCloudEnabled())return;
+    if(!$('bmPrivLink')){
+      var pr=document.createElement('div');pr.id='bmPrivLink';pr.innerHTML='<a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a>';
+      var note=document.querySelector('#bm-auth-screen .bm-auth-note');if(note&&note.parentNode)note.parentNode.insertBefore(pr,note.nextSibling);else form.parentNode.appendChild(pr);
+    }
+    if($('bmGgBox'))return;
+    var scr=$('bm-auth-screen');if(!scr||scr.classList.contains('hidden'))return;
+    enabled().then(function(on){
+      if(!on||$('bmGgBox'))return;
+      var d=document.createElement('div'),a=inApp();d.id='bmGgBox';
+      d.innerHTML='<div class="bm-gg-or"><span>또는</span></div>'+(a
+        ?'<div class="bm-gg-tip">구글 로그인은 앱 안에서 열린 화면에서는 쓸 수 없습니다. 크롬이나 사파리에서 열어 주세요.</div><button type="button" class="bm-gg-btn" onclick="bmGoogleOutside()">'+(a==='kakao'?'다른 브라우저로 열기':'게임 주소 복사')+'</button>'
+        :'<button type="button" class="bm-gg-btn" onclick="bmGoogleLogin()">'+G+'<span>Google로 계속하기</span></button><div class="bm-gg-tip">이미 아이디로 가입했다면 먼저 아이디로 로그인한 뒤 [계정 관리]에서 구글을 연결하세요. 바로 누르면 새 계정이 만들어집니다.</div>');
+      form.parentNode.insertBefore(d,form.nextSibling);
+    });
+  }
+  function onlyGoogle(c){var p=c&&c.prov||[];return p.indexOf('google')>=0&&p.indexOf('email')<0;}
+  var prevPanel=window.bmOpenAccountPanel;
+  window.bmOpenAccountPanel=function(){
+    var r=prevPanel.apply(this,arguments);
+    try{
+      var card=$('bmAccountCard'),c=C.user();
+      if(card&&c&&!card.querySelector('.bm-gg-sec')){
+        var foot=card.querySelector('.bm-acct-foot');if(foot)foot.insertAdjacentHTML('beforeend',' <a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a>');
+        var actions=card.querySelector('.bm-acct-actions');
+        if(onlyGoogle(c)){
+          /* 비밀번호가 없는 계정: 비밀번호 변경·복구 코드 칸을 뺀다 */
+          var pw=$('bmAcctPwCur');pw=pw&&pw.closest('.bm-acct-sec');if(pw)pw.remove();
+          var rc=card.querySelector('.bm-rec-sec');if(rc)rc.remove();
+          if(foot)foot.innerHTML=foot.innerHTML.replace('같은 아이디로','같은 구글 계정으로');
+        }
+        var add=function(html){var s=document.createElement('div');s.className='bm-acct-sec bm-gg-sec';s.innerHTML='<h4>구글 로그인</h4>'+html;if(actions)actions.parentNode.insertBefore(s,actions);else card.appendChild(s);};
+        if((c.prov||[]).indexOf('google')>=0)add('<div class="sub" style="font-size:12px">구글 계정이 연결되어 있습니다. [Google로 계속하기]로 로그인할 수 있어요.</div>');
+        else enabled().then(function(on){
+          if(!on||card.querySelector('.bm-gg-sec'))return;var a=inApp();
+          add('<div class="sub" style="font-size:12px;margin-bottom:6px">'+(a?'연결하려면 크롬이나 사파리에서 게임을 열어 주세요.':'연결하면 구글로도 이 계정에 로그인할 수 있습니다. 저장 데이터와 아이디는 그대로예요.')+'</div>'+(a?'<button type="button" onclick="bmGoogleOutside()">'+(a==='kakao'?'다른 브라우저로 열기':'게임 주소 복사')+'</button>':'<button type="button" class="bm-gg-btn sm" onclick="bmGoogleLink()">'+G+'<span>구글 계정 연결</span></button>')+'<div id="bmGgMsg" class="bm-acct-msg"></div>');
+        });
+      }
+    }catch(e){console.error('SEC218',e);}
+    return r;
+  };
+  function boot(){
+    /* 비밀번호가 없는 계정에는 복구 코드 안내를 띄우지 않는다 */
+    paintAuth();
+    try{var s=$('bm-auth-screen');if(s)new MutationObserver(paintAuth).observe(s,{attributes:true,attributeFilter:['class']});}catch(e){}
+    comeBack();
+  }
+  window.__bmGoogleOnly=function(){return onlyGoogle(C.user());};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,0);});else setTimeout(boot,0);
 })();
 </script>
 </body></html>

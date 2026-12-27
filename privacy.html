@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개인정보 안내 · Front Office Manager 2027</title>
+<link rel="icon" href="favicon.png">
+<style>
+@font-face{font-family:NSR;src:url(fonts/NanumSquareRoundR.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:NSR;src:url(fonts/NanumSquareRoundB.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:#fff;--tx:#1b1e24;--mu:#5c6370;--ln:#dfe3ea}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--tx:#e9ebef;--mu:#a2a9b5;--ln:#2a2e37}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 NSR,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:25px;line-height:1.35;margin:0 0 4px}h2{font-size:18px;margin:32px 0 6px}
+p,ul{margin:6px 0}ul{padding-left:20px}li{margin:4px 0}.mu{color:var(--mu);font-size:14px}
+a{color:inherit}.back{display:inline-block;margin-top:36px;padding:10px 16px;border:1px solid var(--ln);border-radius:10px;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body><main>
+<h1>개인정보 안내</h1>
+<p class="mu">Front Office Manager 2027 · 2026년 12월 27일부터 적용</p>
+<p>로그인하지 않고 게스트로 플레이하면 진행은 쓰는 기기에만 저장되고, 게임 서버로 보내지 않습니다. 아래 내용은 계정을 만들었을 때 해당합니다.</p>
+
+<h2>보관하는 정보</h2>
+<ul>
+<li><b>아이디로 가입:</b> 아이디, 닉네임(적은 경우), 비밀번호, 복구 코드. 비밀번호와 복구 코드는 원래 값을 알 수 없게 바꿔서 저장합니다.</li>
+<li><b>구글로 로그인:</b> 구글이 알려 주는 이메일 주소, 이름, 프로필 사진 주소, 구글 계정 고유번호. 구글 비밀번호는 전달받지 않습니다.</li>
+<li><b>게임 저장 데이터:</b> 현재 진행, 자동 저장, 저장 슬롯</li>
+<li><b>접속 기록:</b> 로그인 시각, IP 주소, 브라우저 종류가 서버에 남을 수 있습니다.</li>
+</ul>
+
+<h2>쓰는 목적</h2>
+<p>로그인 확인, 여러 기기에서 이어하기, 비밀번호 재설정, 부정 이용을 막는 데만 씁니다. 광고에 쓰거나 다른 곳에 팔지 않습니다.</p>
+
+<h2>보관하는 곳</h2>
+<p>계정과 저장 데이터는 Supabase의 서버에 보관합니다. 게임 페이지는 GitHub Pages로 제공하고, 구글 로그인은 Google을 거칩니다. 이 회사들의 서버는 해외에 있을 수 있으며, 서비스를 제공하면서 접속 기록을 남길 수 있습니다.</p>
+<p>자동 로그인과 이어하기를 위해 쓰는 기기의 브라우저에도 로그인 정보와 저장 데이터를 둡니다.</p>
+
+<h2>보관 기간과 삭제</h2>
+<ul>
+<li>탈퇴할 때까지 보관합니다.</li>
+<li>게임의 [계정 관리]에서 [회원 탈퇴]를 누르면 서버의 계정과 저장 데이터를 바로 지웁니다. 서버 회사의 백업이나 접속 기록에는 일정 기간 남을 수 있습니다.</li>
+<li>구글 쪽 연결은 <a href="https://myaccount.google.com/connections" rel="noopener">구글 계정의 연결된 앱</a>에서 끊을 수 있습니다.</li>
+</ul>
+
+<h2>문의</h2>
+<p>정보를 확인하거나 고치고 지우는 일은 <a href="https://github.com/FrontOfficeManager/2027/issues" rel="noopener">GitHub 문의 게시판</a>에 남겨 주세요. 누구나 볼 수 있는 곳이니 비밀번호, 복구 코드, 이메일 주소는 적지 마세요.</p>
+<p class="mu">내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p>
+<a class="back" href="./">게임으로 돌아가기</a>
+</main></body></html>
