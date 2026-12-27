@@ -7942,7 +7942,7 @@ window.overseas=function(){
       : `<button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button>`;
     return `<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${badges}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country} · ${p.pos} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${foreignStatText(p)}</div></span><span class="actions">${btns}</span></div>`;
   }).join('');
-  const renewalRows=renewals.map(p=>`<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b><div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${p.pos} · ${foreignStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약 협상</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button><button onclick="openForeignReplacement(${p.id})">대체 생성</button></span></div>`).join('');
+  const renewalRows=renewals.map(p=>`<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${Number(p.injury)>0&&window.bmForeignMonthsOut?` <span class="tag bad">부상 · 복귀까지 약 ${window.bmForeignMonthsOut(p)}개월</span>`:''}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${p.pos} · ${foreignStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약 협상</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button><button onclick="openForeignReplacement(${p.id})">대체 생성</button></span></div>`).join('');
   return head('INTERNATIONAL MARKET','해외 진출 · 외국인 선수',`${S.year} 시즌 · 유형과 포지션, 연봉 한도를 설정해 외국인 후보를 직접 생성합니다.`)
    +`<div class="card"><h3>외국인 선수 슬롯</h3><div class="grid two"><div class="card"><b>일반 외국인 ${general.length}/3</b><div class="sub">연봉 합산 ${moneyUSD(foreignTotalUSD(team.players))} / ${moneyUSD(typeof bmTeamForeignCapUSD==='function'?bmTeamForeignCapUSD(team):USD_FOREIGN_TOTAL_MAX)}</div></div><div class="card"><b>아시아쿼터 ${asian.length}/1</b><div class="sub">별도 계약 한도 · 신규 $200,000</div></div></div></div>
    <div class="card"><h3>외국인 후보 생성</h3><div class="notice">기존 후보 목록에서 무작위 영입하는 방식은 사용하지 않습니다. 아래 조건을 정하면 조건에 맞는 후보 5명이 새로 생성됩니다. 생성 후보는 선수 능력치와 연봉 요구액이 연동됩니다.</div><div class="grid three"><label class="field">유형<select id="bmForeignType"><option value="general">일반 외국인</option><option value="asian">아시아쿼터</option></select></label><label class="field">포지션<select id="bmForeignPosition">${BM_FOREIGN_POSITIONS.map(x=>`<option>${x}</option>`).join('')}</select></label><label class="field">연봉 한도 (USD)<input id="bmForeignSalaryMax" type="number" min="50000" max="1000000" step="10000" value="1000000"></label></div><div class="notice">일반 외국인: 개인 신규 계약 최대 $1,000,000, 팀 합산 $4,000,000. 아시아쿼터: 일반 외국인 한도와 별도이며 신규 계약 최대 $200,000.</div><button class="primary" onclick="bmGenerateForeignCandidates()">조건에 맞는 후보 5명 생성</button></div>
@@ -7960,6 +7960,7 @@ window.bmForeignRenewMax=function(p){
 };
 window.completeForeignRenew=function(id){
  const p=T().players.find(x=>x.id===id&&x.foreign);if(!p)return;
+ const slotMsg=window.bmRenewSlotMsg?window.bmRenewSlotMsg(p):'';if(slotMsg){alert(slotMsg);return;}
  const salary=Number(document.getElementById('foreignRenewSalary')?.value),years=Number(document.getElementById('foreignRenewYears')?.value)||1,max=window.bmForeignRenewMax(p);
  if(!p.asianQuota&&Number.isFinite(salary)&&salary<500000){alert('일반 외국인 선수의 재계약 연봉은 최소 $500,000 이상이어야 합니다.');return;}
  if(!Number.isFinite(salary)||salary<=0||salary>max||![1,2].includes(years)){alert(`재계약 연봉은 ${moneyUSD(max)} 이하, 계약 기간은 1~2년이어야 합니다.`);return;}
@@ -7971,6 +7972,7 @@ window.completeForeignRenew=function(id){
 };
 window.finalizeForeignRenew=function(id,salary,years){
  const p=T().players.find(x=>x.id===id&&x.foreign);salary=Number(salary);years=Number(years)||1;if(!p||![1,2].includes(years)||salary<=0||(!p.asianQuota&&salary<500000)||salary>window.bmForeignRenewMax(p))return;
+ const slotMsg=window.bmRenewSlotMsg?window.bmRenewSlotMsg(p):'';if(slotMsg){alert(slotMsg);return;}
  if(!p.asianQuota){const cap=(typeof bmTeamForeignCapUSD==='function'?bmTeamForeignCapUSD(typeof T==='function'?T():null,p):4000000+100000*(Number(p.foreignRenewCount||0)+1)),sum=foreignTotalUSD(T().players)-(Number(p.foreignCapCostUSD)||Number(p.foreignAnnualUSD)||0)+salary;if(sum>cap){alert(`일반 외국인 팀 합산 한도 ${moneyUSD(cap)} 초과`);return;}}
  const total=usdToEok(salary*years),payNow=usdToEok(salary);if(T().budget-payNow<window.bmSpendFloor(T())){alert('예산이 부족합니다.');return;}T().budget-=payNow;p.bmSalaryPaidForYear=S.month>=11?S.year+1:S.year;
  p.foreignAnnualUSD=salary;p.foreignCapCostUSD=salary;p.salary=usdToEok(salary);p.years=years;p.foreignContractYears=years;p.foreignStatus='active';p.foreignSignedYear=S.month>=11?S.year+1:S.year;p.foreignV6=true;
@@ -8135,7 +8137,7 @@ window.overseas=function(){
       : (offWindow?`<span class="muted">12월부터 재계약·교체 가능</span>`:`<button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button>`);
     return `<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${badges}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${p.pos} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${foreignStatText(p)}</div></span><span class="actions">${btns}</span></div>`;
   };
-  const row=p=>`<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b><div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${p.pos} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${foreignStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button></span></div>`;
+  const row=p=>`<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${Number(p.injury)>0&&window.bmForeignMonthsOut?` <span class="tag bad">부상 · 복귀까지 약 ${window.bmForeignMonthsOut(p)}개월</span>`:''}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${p.pos} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${foreignStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button></span></div>`;
   const positionOptions=['선발','중간 계투','포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'].map(x=>`<option>${x}</option>`).join('');
   return head('FOREIGN PLAYERS','외국인 선수',`${S.year} 시즌 · 조건을 설정해 외국인 후보를 직접 생성하고, 시즌 중 웨이버 공시·부상 대체 용병을 관리합니다.`)
   +`<div class="card"><h3>외국인 선수 슬롯</h3><div class="grid two"><div class="card"><b>일반 외국인 ${general.length}/3</b><div class="sub">연봉 합산 ${moneyUSD(foreignTotalUSD(team.players))} / ${moneyUSD(typeof bmTeamForeignCapUSD==='function'?bmTeamForeignCapUSD(team):USD_FOREIGN_TOTAL_MAX)}</div></div><div class="card"><b>아시아쿼터 ${asian.length}/1</b><div class="sub">일반 외국인 한도와 별도 · 신규 $200,000</div></div></div></div>
@@ -8422,7 +8424,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         : `<span class="tag good">계약 완료 (${Math.max(1,Number(p.years)||1)}년)</span>`;
       return `<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${badges}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${bmDisplayPos(p, false)} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${kboStatText(p)}</div></span>${rightSide}</div>`;
     };
-    const row = p => `<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b><div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${bmDisplayPos(p, false)} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${kboStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button></span></div>`;
+    const row = p => `<div class="split" style="padding:9px 0;border-bottom:1px solid #293952"><span><b>${p.name}</b>${Number(p.injury)>0&&window.bmForeignMonthsOut?` <span class="tag bad">부상 · 복귀까지 약 ${window.bmForeignMonthsOut(p)}개월</span>`:''}<div class="sub">${p.asianQuota?'아시아쿼터':'일반 외국인'} · ${p.country||''} · ${bmDisplayPos(p, false)} · OVR ${p.overall} · ${moneyUSD(p.foreignAnnualUSD||0)}</div><div class="sub">${kboStatText(p)}</div></span><span class="actions"><button onclick="renewForeign(${p.id})">재계약</button><button class="danger" onclick="declineForeignRenew(${p.id})">재계약 불발</button></span></div>`;
     const selType = window.__bmForeignGenType || 'general';
     const selPos = window.__bmForeignGenPos || '선발';
     const selCapMax = selType === 'asian' ? 200000 : 1000000;
@@ -10493,10 +10495,40 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     }
     if(!inj)return;
     if(S.bmInjuryReplaceEvent&&Number(S.bmInjuryReplaceEvent.year)===Number(S.year)&&S.bmInjuryReplaceEvent.injuredId===inj.id)return;
-    const rehabMonths=Number(inj.injury)>=42?2:1;
+    const rehabMonths=window.bmInjTempMonths(inj);
     S.bmInjuryReplaceEvent={year:S.year,month:S.month,injuredId:inj.id,injuredName:inj.name,pos:inj.pos,asianQuota:!!inj.asianQuota,injuryDays:Number(inj.injury)||35,rehabMonths,resolved:false,hiredTempId:null};
     if(typeof addlog==='function')addlog(`[부상] ${inj.name} 장기 부상 (${inj.injury}일) · 기간 대체 용병 검토 필요`);
     S.news=S.news||[];S.news.push({level:'high',text:`${inj.name} 장기 부상: 기간 대체 외국인 영입 검토`});
+  }
+
+  /* 복귀까지 남은 개월: 큰 부상은 정해진 복귀 시점, 나머지는 남은 부상 일수 */
+  function monthsOut(p){
+    if(!p||!(Number(p.injury)>0))return 0;
+    const u=p.bmInj&&Number(p.bmInj.until)||0,m=u?u-(Number(S.year)*12+Number(S.month)):0;
+    return Math.max(1,m>0?m:Math.ceil((Number(p.injury)-12)/25));
+  }
+  window.bmForeignMonthsOut=monthsOut;
+  /* 대체 계약은 이번 시즌(10월)까지만 */
+  window.bmInjTempMonths=function(p){return Math.max(1,Math.min(monthsOut(p),Number(S.month)>=3&&Number(S.month)<=10?11-Number(S.month):1));};
+  window.bmInjEvText=function(ev,p){
+    const m=p?monthsOut(p):Number(ev.rehabMonths)||1,left=Number(S.month)>=3&&Number(S.month)<=10?11-Number(S.month):1;
+    return '복귀까지 약 '+m+'개월'+(m>=left?' · 이번 시즌 복귀 어려움':'');
+  };
+  /* 시즌이 끝나면 대체 계약도 끝난다: 두 선수 모두 12월 재계약 대상이 되고, 부상은 그대로 이어진다 */
+  window.bmRenewSlotMsg=function(p){
+    if(!p||p.asianQuota)return '';
+    const isP=x=>['선발','중간 계투','중간계투','마무리','셋업','투수','불펜'].includes(x.pos);
+    const g=(T().players||[]).filter(x=>x!==p&&x.foreign&&!x.asianQuota&&x.foreignStatus==='active');
+    if(g.length>=3)return '일반 외국인은 최대 3명입니다. 이미 3명과 계약했습니다.';
+    if(g.filter(x=>isP(x)===isP(p)).length>=2)return '일반 외국인은 투수만 3명이거나 타자만 3명일 수 없습니다.';
+    return '';
+  };
+  function closeRehabSeason(){
+    const team=typeof T==='function'?T():null;if(!team)return;
+    (team.players||[]).forEach(p=>{
+      if(p.foreign&&p.foreignStatus==='injured_rehab'){p.foreignStatus=Number(S.month)===11||Number(S.month)===12?'renewal_pending':'active';delete p.rehabMonthsLeft;}
+      if(p.foreign&&p.isInjuryTempForeign){p.isInjuryTempForeign=false;delete p.replacesForeignId;}
+    });
   }
 
   function advanceRehabAndCheckReturn(){
@@ -10505,7 +10537,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     if(!team)return;
     const rehabs=(team.players||[]).filter(p=>p.foreign&&p.foreignStatus==='injured_rehab');
     for(const orig of rehabs){
-      orig.rehabMonthsLeft=Math.max(0,(Number(orig.rehabMonthsLeft)||1)-1);
+      /* 다 나았을 때만 돌아온다 (가벼운 부상은 열흘 남짓 남았으면 복귀) */
+      orig.rehabMonthsLeft=Number(orig.injury)<=12&&!(orig.bmInj&&Number(orig.bmInj.until)>Number(S.year)*12+Number(S.month))?0:monthsOut(orig);
       if(orig.rehabMonthsLeft<=0){
         orig.injury=0;
         const temp=(team.players||[]).find(p=>p.foreign&&p.isInjuryTempForeign&&Number(p.replacesForeignId)===Number(orig.id));
@@ -10556,7 +10589,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       });
     }
     const rows=ev.tempCandidates.map(c=>`<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b>${c.name}</b><div class="sub">${c.country} · ${c.age}세 · ${c.pos} · OVR ${c.overall} · 기간 계약금 ${fmtUSD(c.askUSD)}</div></div><button class="primary" onclick="bmHireInjuryTemp(${c.idx})">대체 영입</button></div>`).join('');
-    document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>부상 대체 외국인 영입</h2><div class="notice">${inj?inj.name:ev.injuredName} 선수가 약 ${ev.injuryDays}일(${ev.rehabMonths}개월) 부상으로 이탈했습니다. KBO 부상 대체 외국인 규정에 따라 재활 기간 동안 뛸 임시 용병을 영입할 수 있습니다.</div>${rows}<div class="actions" style="margin-top:12px"><button onclick="bmSkipInjuryTemp()">대체 영입 없이 진행</button></div>`;
+    document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>부상 대체 외국인 영입</h2><div class="notice">${inj?inj.name:ev.injuredName} 선수가 부상으로 이탈했습니다 (${window.bmInjEvText(ev,inj)}). KBO 부상 대체 외국인 규정에 따라 ${ev.rehabMonths}개월 동안 뛸 임시 용병을 영입할 수 있습니다. 더 일찍 나으면 그때 한 명을 고릅니다.</div>${rows}<div class="actions" style="margin-top:12px"><button onclick="bmSkipInjuryTemp()">대체 영입 없이 진행</button></div>`;
     document.getElementById('modalback').style.display='flex';
   };
 
@@ -10568,7 +10601,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const costEok=typeof usdToEok==='function'?usdToEok(c.askUSD):(c.askUSD*1300/100000000);
     if(team.budget-costEok<(typeof window.bmSpendFloor==='function'?window.bmSpendFloor(team):-999)){alert('구단 예산이 부족합니다.');return;}
     team.budget-=costEok;
-    if(inj){inj.foreignStatus='injured_rehab';inj.rehabMonthsLeft=Math.max(1,Number(ev.rehabMonths)||1);inj.squad='잔류군';}
+    if(inj){inj.foreignStatus='injured_rehab';inj.rehabMonthsLeft=Math.max(1,monthsOut(inj));inj.squad='잔류군';}
     const q=typeof mkPlayer==='function'?mkPlayer(S.user,0):{id:Date.now()};
     Object.assign(q,{
       id:bmFreshPid(910000+Number(S.year)*100,99),
@@ -10654,7 +10687,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         cards+=`<div class="card" style="border-color:#f0c66b"><h3>${bmIcon('alert')} 복귀 외국인 vs 기간 대체 용병 선택 필요</h3><div class="sub">부상에서 복귀한 기존 선수와 기간 대체 외국인 중 1명을 선택해야 다음 달로 진행할 수 있습니다.</div><button class="primary" style="margin-top:8px" onclick="bmOpenReturnChoiceModal()">선수 비교 및 선택하기</button></div>`;
       }
       if(S?.bmInjuryReplaceEvent&&!S.bmInjuryReplaceEvent.resolved){
-        cards+=`<div class="card" style="border-color:#ff6b6b"><h3>${bmIcon('alert')} 부상 외국인 기간 대체 용병 결정 (${S.bmInjuryReplaceEvent.injuredName})</h3><div class="sub">${S.bmInjuryReplaceEvent.injuryDays}일(${S.bmInjuryReplaceEvent.rehabMonths}개월) 부상 이탈 · 단기 대체 용병 영입 여부를 선택하세요.</div><button class="primary" style="margin-top:8px" onclick="bmOpenInjuryTempModal()">기간 대체 용병 검토</button></div>`;
+        cards+=`<div class="card" style="border-color:#ff6b6b"><h3>${bmIcon('alert')} 부상 외국인 기간 대체 용병 결정 (${S.bmInjuryReplaceEvent.injuredName})</h3><div class="sub">${window.bmInjEvText(S.bmInjuryReplaceEvent,(T().players||[]).find(x=>Number(x.id)===Number(S.bmInjuryReplaceEvent.injuredId)))} · 기간 대체 용병 영입 여부를 선택하세요.</div><button class="primary" style="margin-top:8px" onclick="bmOpenInjuryTempModal()">기간 대체 용병 검토</button></div>`;
       }
       if(S?.bmForeignReplaceEvent&&!S.bmForeignReplaceEvent.resolved){
         cards+=`<div class="card" style="border-color:#ff9f43"><h3>${bmIcon('alert')} 감독·여론 외국인 교체 요청 (${S.bmForeignReplaceEvent.playerName})</h3><div class="sub">${S.bmForeignReplaceEvent.reason}</div><div class="actions" style="margin-top:8px"><button class="danger" onclick="bmResolveReplaceEvent('replace')">교체 진행 (방출 후 새 영입)</button><button onclick="bmResolveReplaceEvent('keep')">현 선수 유임</button></div></div>`;
@@ -10672,6 +10705,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   const _origNextEvt=window.nextMonth;
   if(typeof _origNextEvt==='function'){
     bmHook('nextMonth','SEC30/18',function(_prev){return function(){
+      if(S&&(Number(S.month)>=11||Number(S.month)<=2||(Number(S.month)===10&&S.monthDone)))try{closeRehabSeason();}catch(e){console.error('foreign season end',e);}
       const r=_origNextEvt.apply(this,arguments);
       try{
         advanceRehabAndCheckReturn();
@@ -14421,7 +14455,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     const team=typeof T==='function'?T():null;
     const p=(team?.players||[]).find(x=>Number(x.id)===Number(id)&&x.foreign);
     if(!p||Number(p.injury||0)<=0){alert('현재 부상 중인 외국인 선수가 아닙니다.');return;}
-    const rehabMonths=Number(p.injury)>=42?2:1;
+    const rehabMonths=window.bmInjTempMonths(p);
     S.bmInjuryReplaceEvent={year:S.year,month:S.month,injuredId:p.id,injuredName:p.name,pos:p.pos,asianQuota:!!p.asianQuota,injuryDays:Number(p.injury)||30,rehabMonths,resolved:false,hiredTempId:null};
     if(typeof window.bmOpenInjuryTempModal==='function')window.bmOpenInjuryTempModal();
   };
