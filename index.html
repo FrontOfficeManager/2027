@@ -18047,7 +18047,7 @@ select#bmTradeReceive,select#bmTradeGive{display:none!important}
           ?`<div class="sub" style="margin-top:4px">최근 시즌: ${nums(stat.g)}경기 ${nums(stat.w)}승 ${nums(stat.l)}패 · ERA ${stat.era!=null?stat.era:'-'} · ${Math.round(nums(stat.ip))}이닝 · ${nums(stat.k)}K</div>`
           :`<div class="sub" style="margin-top:4px">최근 시즌: ${nums(stat.g)}경기 · ${stat.avg||'-'} · ${nums(stat.hr)}HR · ${nums(stat.rbi)}타점 · OPS ${stat.ops||'-'}</div>`;
       }
-      if(Array.isArray(p.awards)&&p.awards.length)detail+=`<div style="margin-top:8px">${p.awards.slice().reverse().map(a=>`<span class="tag" style="background:#2b2513;color:#fde68a;border:1px solid #f0c66b55;margin:2px 4px 2px 0">${a}</span>`).join('')}</div>`;
+      const _pa=(window.bmPastAwards?window.bmPastAwards(p):[]).concat(p.awards||[]);if(_pa.length)detail+=`<div style="margin-top:8px">${_pa.slice().reverse().map(a=>`<span class="tag" style="background:#2b2513;color:#fde68a;border:1px solid #f0c66b55;margin:2px 4px 2px 0">${a}</span>`).join('')}</div>`;
     }
     const teamLabel=(v,y,w)=>{
       const s=String(v==null?'':v).trim();
@@ -19236,7 +19236,7 @@ details.bm-fold[open] summary::after{content:'접기 ▴'}
 
   window.bmPlayerStoryTags=function(p){
     if(!p)return [];
-    const tags=[];
+    const tags=window.bmAwardTags?window.bmAwardTags(p):[];
     if(p.bmRealSquad===1||p.bmReal2026Applied===1)tags.push({txt:'프랜차이즈 스타',gold:true});
     else if(p.rookie)tags.push({txt:'신인 육성 자원',gold:false});
     const _kboHist=new Set((p.teamHistory||[]).map(x=>x&&x.teamName).filter(n=>n&&!/타국 리그|해외 리그|독립 리그/.test(n)));
@@ -19244,9 +19244,6 @@ details.bm-fold[open] summary::after{content:'접기 ▴'}
     if(!_moved&&!p.foreign&&Number(p.teamServiceSeasons||0)>=7)tags.push({txt:`프랜차이즈 ${p.teamServiceSeasons}년차`,gold:true});
     if(p.nonFAMultiYear)tags.push({txt:'비FA 다년계약',gold:false});
     if(p.faSigned)tags.push({txt:'FA 영입',gold:false});
-    if(Array.isArray(p.awards)&&p.awards.length){
-      p.awards.slice(0,3).forEach(a=>tags.push({txt:`${a}`,gold:true}));
-    }
     const c=p.careerStats||{};
     const isPit91=/투수|선발|불펜|계투|셋업|마무리|구원|릴리프/.test(String(p.pos||''))||(p.stuff!==undefined&&Number(p.velo||0)>0&&Number(p.contact||0)===0);
     if(isPit91){
@@ -41295,6 +41292,63 @@ document.addEventListener('click',function(e){
     try{if(S&&!S.releaseStageDone&&typeof window.finishReleaseStage==='function')window.finishReleaseStage();}catch(e){console.error('SEC219',e);}
     return r;
   };try{(0,eval)('applyReleaseReview=window.applyReleaseReview');}catch(e){}}
+})();
+</script>
+<script>
+/* ===== SECTION 220: 게임 시작 이전의 MVP·골든글러브 =====
+   2014~2025년 수상자 가운데 지금도 뛰는 선수에게만 기록을 붙인다. 나머지 해의 주인공은 은퇴했거나 해외로 떠난 것으로 본다.
+   영구결번·연봉 등 다른 계산에는 쓰지 않는다(p.awards와 따로 보관). */
+(function(){
+  'use strict';
+  if(window.__bmSec220)return;window.__bmSec220=1;
+  var FIRST=2014,LAST=2025,SLOT=['투수','포수','1루수','2루수','3루수','유격수','외야수','외야수','외야수','지명타자'],OF=['좌익수','중견수','우익수'];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function pit(p){return /투수|선발|불펜|계투|셋업|마무리/.test(String(p.pos||''));}
+  function rng(s){return function(){s=(s+0x6D2B79F5)|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function debut(p){
+    var last=num(S.month)>=11?num(S.year):num(S.year)-1,n=num(p.careerStats&&p.careerStats.seasons);
+    if(p.foreign||p.asianQuota)return last-n+1;
+    var h=typeof window.bmEnsureTeamHistory==='function'?window.bmEnsureTeamHistory(p):p.teamHistory,y=h&&h.length?Math.min.apply(null,h.map(function(x){return num(x.fromYear)||9999;})):9999;
+    return y<9999?y:last-n+1;
+  }
+  function make(){
+    var P=[];(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){P.push(p);});});(S.fa||[]).concat(S.sangmuPool||[]).forEach(function(p){if(p&&p.name)P.push(p);});
+    P=P.filter(function(p){return !p.isDevelopment&&!p.rookie&&!p.bmCustom&&num(p.age)>=22;}).map(function(p){return {p:p,d:debut(p),q:num(p.overall)+Math.max(0,num(p.age)-33)*1.3,a:[]};}).filter(function(x){return x.d<=LAST;}).sort(function(a,b){return num(a.p.id)-num(b.p.id);});
+    var h=num(S.user)+7;P.slice(0,60).forEach(function(x){String(x.p.name).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))|0;});});var R=rng(h);
+    function draw(y,ok,base,pow){
+      var L=P.map(function(x){var g=num(x.p.age)-(num(S.year)-y),q=x.q-(g<22?9:g<24?5:g<25?2:g>35?4:0)-Math.max(0,3-(y-x.d))*2-x.a.length*.5;return {x:x,w:x.d<=y&&g>=20&&ok(x.p)?Math.pow(Math.max(0,q-base),pow):0};}).filter(function(e){return e.w>0;}),s=L.reduce(function(a,e){return a+e.w;},0),r=R()*s;
+      for(var i=0;i<L.length;i++){r-=L[i].w;if(r<=0)return L[i].x;}return null;
+    }
+    for(var y=FIRST;y<=LAST;y++){
+      var k=num(S.year)-y,used=[],mvp=null;
+      if(R()<Math.max(.15,.78-.06*(k-1)))mvp=draw(y,function(p){return !pit(p)||p.pos==='선발';},77,3);
+      if(mvp)mvp.a.push(y+' MVP');
+      SLOT.forEach(function(s){
+        var fit=function(p){return s==='투수'?p.pos==='선발':s==='외야수'?OF.indexOf(p.pos)>=0:p.pos===s;},w=null;
+        if(mvp&&used.indexOf(mvp)<0&&fit(mvp.p))w=mvp;
+        else if(R()<Math.max(.06,.8-.08*(k-1)))w=draw(y,function(p){return fit(p)&&!used.some(function(u){return u.p===p;});},74,3);
+        if(!w)return;used.push(w);w.a.push(y+' 골든글러브('+s+')');
+      });
+    }
+    P.forEach(function(x){if(x.a.length)x.p.bmPastAw=x.a;});
+    S.bmPastAwV=1;
+  }
+  function ensure(){try{if(typeof S!=='undefined'&&S&&S.teams&&!S.bmPastAwV)make();}catch(e){console.error('SEC220',e);}}
+  window.bmPastAwards=function(p){ensure();return (p&&p.bmPastAw)||[];};
+  /* 선수 창 맨 위: MVP·골든글러브는 늘, 타이틀은 다음 시즌이 시작되기 전(11~2월)까지만 */
+  window.bmAwardTags=function(p){
+    var L=window.bmPastAwards(p).concat(p.awards||[]),m=num(S.month),Y=m>=10?num(S.year):m<=2?num(S.year)-1:0,out=[];
+    var big=function(re,nm){var a=L.filter(function(x){return re.test(String(x));});if(a.length)out.push({txt:a.length>1?nm+' '+a.length+'회':parseInt(a[0])+' '+nm,gold:true});};
+    big(/^\d{4} MVP$/,'MVP');big(/^\d{4} 골든글러브/,'골든글러브');
+    (p.awards||[]).forEach(function(x){x=String(x);if(!/^\d{4} (MVP$|골든글러브)/.test(x)&&Y&&parseInt(x)===Y)out.push({txt:x,gold:true});});
+    return out;
+  };
+  var prev=window.bmASProfile;
+  window.bmASProfile=function(p){var L=prev?prev(p):(p.awards||[]).slice();return window.bmPastAwards(p).concat(L);};
+  if(typeof window.bmHook==='function'){
+    window.bmHook('advanceMonth','SEC220/past',function(prev){return function(){ensure();return prev.apply(this,arguments);};});
+    try{(0,eval)('advanceMonth=window.advanceMonth');}catch(e){}
+  }
 })();
 </script>
 </body></html>
