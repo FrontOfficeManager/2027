@@ -2562,7 +2562,7 @@ function openGuide(){
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
     ["KBO 데일리 (신문)","월간 시뮬레이션이 끝나면 리그의 큰 소식이 신문으로 먼저 나옵니다(한 번에 최대 5건, 중요한 순). 우승·MVP·대기록·대형 FA·비FA 계약·해외 진출·해외파 복귀·트레이드·영구결번·레전드 은퇴·장기 부상이 실립니다. 국내 FA는 팀을 옮길 때만 실립니다. 화면을 누르면 다음 기사로 넘어가고, 선수 이름을 두 번 누르면 선수 정보가 열립니다. 지난 3시즌 기사는 기록실의 [신문 보관함]에서 다시 볼 수 있습니다."],
     ["부상 부위 · 재활 · 후유증","부상은 부위(팔꿈치·어깨·손목·하체 등)와 함께 생깁니다. 큰 부상(토미존·어깨 관절와순·무릎 십자인대·손목 골절)은 수술 후 3~15개월 재활이 필요해 시즌을 넘겨 결장할 수 있고, 선수단 화면에 '시즌 아웃'·'재활'로 표시됩니다. 큰 수술을 받은 선수는 복귀 후 한동안 구속·제구·파워가 떨어졌다가 회복하지만, 드물게 예전 기량을 끝내 되찾지 못하기도 합니다. 햄스트링·무릎 부상 뒤에는 주력이 떨어질 수 있습니다."],
-    ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 우리 선수가 해외 진출을 원하면 11월이 시작될 때 신문과 소식으로 먼저 알려 드리고, 12월에 최종 결정됩니다. 떠난 선수는 이적 기록의 ‘해외’에 남고, 이름을 누르면 KBO 기록을 볼 수 있습니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다."],
+    ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 우리 선수가 해외 진출을 원하면 11월이 시작될 때 신문과 소식으로 먼저 알려 드리고, 12월에 최종 결정됩니다. 떠난 선수는 이적 기록의 ‘해외’에 남고, 이름을 누르면 KBO 기록을 볼 수 있습니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다. 우리 구단 출신이 돌아오는 해에는 1월에 계약이 필요하다는 알림이 뜨고, 1월 안에 계약하지 않으면 다른 구단으로 갑니다."],
     ["예비 FA · 비FA 다년 계약","FA 자격 취득 2시즌 이내인 핵심 국내 선수(OVR 70+)는 계약 화면에서 비FA 다년 계약을 제안할 수 있습니다(9~10월 제외). 우리 팀 선수가 예비 FA가 되면 소식으로 알려드리니, 다른 구단처럼 시즌 중에 미리 묶어 두세요."],
     ["피로 현황판 · 영입 정보 · 세부 지표","선수단 화면의 [피로 현황판]에서 1군 전체 피로를 한눈에 보고 휴식 모드를 바로 바꿀 수 있습니다. FA·트레이드 목록에는 투타와 구종 등급(투수), 수비 세부 등급(타자)이 함께 표시됩니다. 기록실에는 시즌 세부 지표 TOP 5(WAR·wRC+·FIP·홀드·QS·OAA·도루 저지율)가 있습니다."],
     ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
@@ -5156,7 +5156,14 @@ if(typeof pages!=='undefined'&&pages)pages.trade=window.trade;
 // 6) KBO-like five-team postseason in October-November: WC(4th/5th), semi, playoff, Korean Series.
 /* 시리즈 확률은 정규시즌 전력 산정과 동일한 1군(비IL) 평균 OVR을 사용한다 */
 function bmPSStrength(t){const all=t.players||[],first=all.filter(p=>p.squad==='1군'&&!p.onIL),firstAll=all.filter(p=>p.squad==='1군');const pool=first.length?first:(firstAll.length?firstAll:all.filter(p=>!p.foreign||p.foreignStatus==='active'));return pool.reduce((a,p)=>a+(Number(p.overall)||65),0)/Math.max(1,pool.length);}
-function bmPSBestOf(a,b,n,needA=null,needB=null,pattern=null){let wa=0,wb=0;const games=[];const reqA=needA||Math.floor(n/2)+1,reqB=needB||Math.floor(n/2)+1;const _ta=typeof window.bmPSTitleAdj==='function'?window.bmPSTitleAdj(a,b):0,base=Math.max(.36,Math.min(.64,.5+(bmPSStrength(a)-bmPSStrength(b))*.014+(window.bmPSMor?window.bmPSMor(a)-window.bmPSMor(b):0)*.0012+_ta));while(wa<reqA&&wb<reqB&&games.length<9){const idx=games.length;const homeIsA=pattern?(String(pattern[idx%pattern.length]).toUpperCase()==='A'):true;const prob=Math.max(.25,Math.min(.75,base+(homeIsA?.018:-.018)));const _pg=window.bmPSGame(a,b,homeIsA,prob,idx),winA=_pg.winA;if(winA)wa++;else wb++;const ws=_pg.ws,ls=_pg.ls;games.push({no:idx+1,home:(homeIsA?a:b).name,away:(homeIsA?b:a).name,winner:winA?a.name:b.name,loser:winA?b.name:a.name,score:`${ws}:${ls}`,homeIsA});}return{winner:wa>=reqA?a:b,loser:wa>=reqA?b:a,wa,wb,games,record:`${wa}-${wb}`,homePattern:pattern||null};}
+/* 상위 순위 팀(a)의 경기당 승률 덧셈: 정규시즌 승률 차이 + 라운드별 이점(체력·선발 순서).
+   지난해 우승팀에게는 주지 않는다 — 연속 우승의 어려움은 그대로 둔다 */
+function bmPSEdge(a,b,round){
+  const C=window.bmPSEdgeCfg,wp=t=>Number(t.w||0)/Math.max(1,Number(t.w||0)+Number(t.l||0)),v=Math.max(-.02,Math.min(.09,(wp(a)-wp(b))*C.k))+(C.r[round]||0);
+  return v>0&&typeof window.bmTitleStreak==='function'&&window.bmTitleStreak(a.id)>0?0:v;
+}
+window.bmPSEdgeCfg={k:1,r:{wc:.09,semi:.015,po:.025,ks:.1}};
+function bmPSBestOf(a,b,n,needA=null,needB=null,pattern=null){let wa=0,wb=0;const games=[];const reqA=needA||Math.floor(n/2)+1,reqB=needB||Math.floor(n/2)+1;const _ta=typeof window.bmPSTitleAdj==='function'?window.bmPSTitleAdj(a,b):0,base=Math.max(.36,Math.min(.64,.5+(bmPSStrength(a)-bmPSStrength(b))*.014+(window.bmPSMor?window.bmPSMor(a)-window.bmPSMor(b):0)*.0012+_ta))+bmPSEdge(a,b,n===2?'wc':((S.postseason&&S.postseason.rounds)||[]).length>=2?'po':'semi');while(wa<reqA&&wb<reqB&&games.length<9){const idx=games.length;const homeIsA=pattern?(String(pattern[idx%pattern.length]).toUpperCase()==='A'):true;const prob=Math.max(.25,Math.min(.75,base+(homeIsA?.018:-.018)));const _pg=window.bmPSGame(a,b,homeIsA,prob,idx),winA=_pg.winA;if(winA)wa++;else wb++;const ws=_pg.ws,ls=_pg.ls;games.push({no:idx+1,home:(homeIsA?a:b).name,away:(homeIsA?b:a).name,winner:winA?a.name:b.name,loser:winA?b.name:a.name,score:`${ws}:${ls}`,homeIsA});}return{winner:wa>=reqA?a:b,loser:wa>=reqA?b:a,wa,wb,games,record:`${wa}-${wb}`,homePattern:pattern||null};}
 function bmPSInit(){if(typeof window.bmPSReset==='function')window.bmPSReset();const sorted=(typeof window.bmStandingsSort==='function')?window.bmStandingsSort(S.teams):[...S.teams].sort((a,b)=>{const pa=Number(a.w||0)/Math.max(1,Number(a.w||0)+Number(a.l||0)),pb=Number(b.w||0)/Math.max(1,Number(b.w||0)+Number(b.l||0));return (pb-pa)||(Number(b.w||0)-Number(a.w||0))||((Number(b.rf||0)-Number(b.ra||0))-(Number(a.rf||0)-Number(a.ra||0)));});S.postseason={year:S.year,seed:sorted.slice(0,5).map(t=>({id:t.id,name:t.name,w:t.w,l:t.l})),rounds:[],champion:null,runnerUp:null};if(sorted.length<5){S.postseason.seed=sorted.map(t=>({id:t.id,name:t.name,w:t.w,l:t.l}));return;}const fourth=sorted[3],fifth=sorted[4],wc=bmPSBestOf(fourth,fifth,2,1,2,['A','A']);S.postseason.rounds.push({name:'와일드카드 결정전',a:fourth.name,b:fifth.name,score:(Number(wc.wa)+1)+'-'+Number(wc.wb),winner:wc.winner.name,detail:`${fourth.name}(4위)는 1승 어드밴티지 · ${fifth.name}(5위)는 2승 필요`,games:wc.games,homePattern:wc.homePattern});const semi=bmPSBestOf(sorted[2],wc.winner,5,null,null,['A','A','B','B','A']);S.postseason.rounds.push({name:'준플레이오프',a:sorted[2].name,b:wc.winner.name,score:semi.record,winner:semi.winner.name,detail:'5전 3선승 · 1·2·5차전 3위 홈',games:semi.games,homePattern:semi.homePattern});S.postseason.wildWinner=wc.winner.id;S.postseason.semiWinner=semi.winner.id;S.postseason.third=sorted[2].id;S.postseason.second=sorted[1].id;S.postseason.first=sorted[0].id;S.postseason.octDone=true;}
 function bmPSGamesHtml(r){
  if(!r)return '';
@@ -5176,18 +5183,20 @@ function bmPSKoreanSeries(a,b,rounds){
   const poGames=(rounds||[]).slice(1,3).reduce((sum,r)=>sum+String(r.score||'3-0').split(/[-:]/).reduce((x,v)=>x+Number(v||0),0),0);
   const restBonus=0.02+Math.min(0.02,Math.max(0,(poGames-6)*0.005)),_ta=typeof window.bmPSTitleAdj==='function'?window.bmPSTitleAdj(a,b):0;
   const prob=Math.max(0.38,Math.min(0.61,0.52+restBonus+(ovrA-ovrB)*0.012+(morA-morB)*0.0012+(stamA-stamB)*0.0012)+_ta);
+  const edge=bmPSEdge(a,b,'ks');
   /* KBO 한국시리즈 7전 4선승 홈 배정 2-3-2: 1·2·6·7차전 상위 시드 홈, 3~5차전 하위 시드 홈 */
   const pattern=['A','A','B','B','B','A','A'];
   let wa=0,wb=0;const detail=[];
   while(wa<4&&wb<4){
     const idx=detail.length,homeIsA=pattern[idx]==='A';
-    const pGame=Math.max(0.35,Math.min(0.80,prob+(homeIsA?0.015:-0.015)));
+    const pGame=Math.max(0.35,Math.min(0.80,prob+edge+(homeIsA?0.015:-0.015)));
     const _pg=window.bmPSGame(a,b,homeIsA,window.bmKSProb?window.bmKSProb(a,b,pGame):pGame,idx),winA=_pg.winA;if(winA)wa++;else wb++;
     const ws=_pg.ws,ls=_pg.ls;
     detail.push({no:idx+1,home:(homeIsA?a:b).name,away:(homeIsA?b:a).name,winner:winA?a.name:b.name,loser:winA?b.name:a.name,score:`${ws}:${ls}`,homeIsA});
   }
   return {winner:wa>=4?a:b,loser:wa>=4?b:a,wa,wb,record:`${wa}-${wb}`,games:detail,homePattern:pattern};
 }
+window.__bmPSx={best:bmPSBestOf,ks:bmPSKoreanSeries};
 function bmPSFinish(){if(!S.postseason||S.postseason.novDone||S.postseason.seed.length<5)return;const semiWinner=S.teams.find(t=>t.id===S.postseason.semiWinner),second=S.teams.find(t=>t.id===S.postseason.second),playoff=bmPSBestOf(second,semiWinner,5,null,null,['A','A','B','B','A']);S.postseason.rounds.push({name:'플레이오프',a:second.name,b:semiWinner.name,score:playoff.record,winner:playoff.winner.name,detail:'5전 3선승 · 1·2·5차전 2위 홈',games:playoff.games,homePattern:playoff.homePattern});const first=S.teams.find(t=>t.id===S.postseason.first),ks=bmPSKoreanSeries(first,playoff.winner,S.postseason.rounds);S.postseason.rounds.push({name:'한국시리즈',a:first.name,b:playoff.winner.name,score:ks.record,winner:ks.winner.name,detail:'7전 4선승 · 홈 2-3-2 (1·2·6·7차전 1위 홈)',games:ks.games,homePattern:ks.homePattern});{const _km=window.bmPSKsMvp&&window.bmPSKsMvp(ks.winner);if(_km)S.postseason.ksMvp=_km;}S.postseason.champion=ks.winner.name;S.postseason.championId=ks.winner.id;S.postseason.runnerUp=ks.loser.name;S.postseason.runnerUpId=ks.loser.id;S.postseason.finalOrder=[ks.winner.id,ks.loser.id,playoff.loser.id,...(S.postseason.seed||[]).map(s=>s.id).filter(id=>![ks.winner.id,ks.loser.id,playoff.loser.id].includes(id))];S.postseason.novDone=true;S.postseason.finalDate=`${S.year}년 11월`;
  S.postseasonHistory=S.postseasonHistory||{};
  S.postseasonHistory[S.year]=JSON.parse(JSON.stringify(S.postseason));
@@ -31299,6 +31308,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var ov=$('bmNP');if(cur&&ov&&ov.style.display!=='none'){var k=cur.i;cur.list=cur.list.concat(out);show(cur.list,k,cur.done);}else show(out,0);   /* 보고 있던 신문이 있으면 그 뒤에 이어 붙인다 */
     return out.length;
   };
+  /* 올겨울 해외에서 돌아온 국내 선수: FA 계약이 아니라 복귀 기사로 다룬다 */
+  function backNow(p){var a=p&&p.bmOverseasReturn&&p.bmAbroad;return !!a&&num(a.from)+num(a.yrs)+1===num(S.year)&&num(S.month)<=3;}
   function detect(items){
     var n=st(),out=[],Y=num(S.year),M=num(S.month);
     initDone();
@@ -31308,7 +31319,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     (n.q||[]).forEach(function(e){
       faPid[e.pid]=1;
       var f=findAny(e.pid);if(!f)return;var t=f[0],p=f[1];
-      if(p.foreign||p.bmOverseasReturn)return;
+      if(p.foreign||backNow(p))return;
       /* 국내 FA는 팀을 옮길 때만 기사 · 국내 선발 에이스는 OVR 대신 성적·연봉으로 판단 */
       if(e.from!=null&&e.from===Number(t.id))return;
       var ace=String(p.pos)==='선발'&&(num(e.salary)>=20||num(window.bmSPStatValue&&window.bmSPStatValue(p))>=20);
@@ -31326,7 +31337,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       var moves={},newcomers=[];
       each(function(t,p){
         var prev=snap.tm[p.id];
-        if(prev==null){if(!snap.fa[p.id]&&!faPid[p.id])newcomers.push([t,p]);return;}
+        if(prev==null){if(backNow(p)||!snap.fa[p.id]&&!faPid[p.id])newcomers.push([t,p]);return;}
         if(Number(prev)!==Number(t.id)&&!faPid[p.id]&&!snap.fa[p.id]){
           var a=Math.min(prev,t.id),b=Math.max(prev,t.id),k=a+'-'+b;(moves[k]=moves[k]||[]).push({p:p,from:Number(prev),to:Number(t.id)});
         }
@@ -31890,6 +31901,30 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     else z={g:0,ab:0,pa:0,h:0,hr:0,rbi:0,ip:0,outs:0,k:0,w:0,l:0,sv:0,er:0};
     return z;
   }
+  /* 복귀 선수가 다른 구단(또는 원소속 AI 구단)과 계약한다 */
+  function join(p,a){
+    var Y=num(a.y),yrs=num(a.yrs);
+      var orig=teams().find(function(t){return Number(t.id)===num(a.tid);});
+      var cands=teams().filter(function(t){return Number(t.id)!==uid();});
+      var dest=(orig&&Number(orig.id)!==uid()&&Math.random()<0.65)?orig:cands[ri(0,cands.length-1)];
+      if(!dest)return;
+      var yrsC=num(p.age)<=31?4:num(p.age)<=34?3:2,aav=fairSalary(p);
+      var sp=bmFASplit(aav,yrsC);p.salary=sp.salary;p.years=yrsC;p.contractYearsTotal=yrsC;p.faSigned=true;p.multiYearLocked=yrsC>=2;p.nonFAMultiYear=false;p.signingBonus=sp.bonus;
+      p.bmContractStartYear=Y;p.contractSignedYear=Y;p.bmSalaryPaidForYear=Y;
+      p.team=dest.id;p.registrationTeam=dest.id;p.teamServiceSeasons=0;p.squad='1군';p.injury=0;p.onIL=false;p.ilDaysUsed=0;
+      p.bmOverseasReturn=true;p.bmAbroad={lg:a.lg,from:num(a.from),yrs:yrs,orig:num(a.tid)};
+      p.stats=p.stats||{};p.stats.season=zeroSeason(dest);p.stats.monthly=[];
+      if(S.bmOverseasGone)delete S.bmOverseasGone[num(a.tid)+':'+p.name];
+      try{if(typeof window.bmRecordTeamMove==='function')window.bmRecordTeamMove(p,dest.name,Y);}catch(e){}
+      dest.players.push(p);
+      try{if(typeof window.bmFaDeal==='function')window.bmFaDeal(p,p.salary,yrsC,p.signingBonus);}catch(e){}
+      try{if(typeof window.bmBalanceFirstTeam==='function')window.bmBalanceFirstTeam(dest,num(S.month));}catch(e){}
+      var msg='[해외파 복귀] '+p.name+'(OVR '+p.overall+') '+a.lg+' 생활 '+yrs+'시즌을 마치고 '+dest.name+' 입단 · '+yrsC+'년';
+      if(window.bmMv&&window.bmMv.r)window.bmMv.r(p,a.lg,dest.id,yrs+'시즌 만에 복귀 · '+yrsC+'년 계약');
+      if(typeof addlog==='function')addlog(msg);
+      S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
+  }
+  window.bmBackJoin=join;
   function returns(){
     if(num(S.month)!==1)return;
     var n=st(),Y=num(S.year),keep=[],here={};
@@ -31906,25 +31941,17 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       var tgtO=Math.max(70,Math.min(96,num(p.overall)+dv));
       try{if(typeof bmFitStats==='function')bmFitStats(p,tgtO);if(typeof window.bmAlignOverall==='function')window.bmAlignOverall(p,tgtO);else{p.overall=tgtO;if(typeof bmSyncOVR==='function')bmSyncOVR(p);}}catch(e){p.overall=tgtO;}
       p.pot=Math.max(num(p.overall),num(p.pot));
-      var orig=teams().find(function(t){return Number(t.id)===num(a.tid);});
-      var cands=teams().filter(function(t){return Number(t.id)!==uid();});
-      var dest=(orig&&Number(orig.id)!==uid()&&Math.random()<0.65)?orig:cands[ri(0,cands.length-1)];
-      if(!dest)return;
-      var yrsC=num(p.age)<=31?4:num(p.age)<=34?3:2,aav=fairSalary(p);
-      var sp=bmFASplit(aav,yrsC);p.salary=sp.salary;p.years=yrsC;p.contractYearsTotal=yrsC;p.faSigned=true;p.multiYearLocked=yrsC>=2;p.nonFAMultiYear=false;p.signingBonus=sp.bonus;
-      p.bmContractStartYear=Y;p.contractSignedYear=Y;p.bmSalaryPaidForYear=Y;
-      p.team=dest.id;p.registrationTeam=dest.id;p.teamServiceSeasons=0;p.squad='1군';p.injury=0;p.onIL=false;p.ilDaysUsed=0;
-      p.bmOverseasReturn=true;p.bmAbroad={lg:a.lg,from:num(a.y),yrs:yrs,orig:num(a.tid)};
-      p.stats=p.stats||{};p.stats.season=zeroSeason(dest);p.stats.monthly=[];
-      if(S.bmOverseasGone)delete S.bmOverseasGone[num(a.tid)+':'+p.name];
-      try{if(typeof window.bmRecordTeamMove==='function')window.bmRecordTeamMove(p,dest.name,Y);}catch(e){}
-      dest.players.push(p);
-      try{if(typeof window.bmFaDeal==='function')window.bmFaDeal(p,p.salary,yrsC,p.signingBonus);}catch(e){}
-      try{if(typeof window.bmBalanceFirstTeam==='function')window.bmBalanceFirstTeam(dest,num(S.month));}catch(e){}
-      var msg='[해외파 복귀] '+p.name+'(OVR '+p.overall+') '+a.lg+' 생활 '+yrs+'시즌을 마치고 '+dest.name+' 입단 · '+yrsC+'년';
-      if(window.bmMv&&window.bmMv.r)window.bmMv.r(p,a.lg,dest.id,yrs+'시즌 만에 복귀 · '+yrsC+'년 계약');
-      if(typeof addlog==='function')addlog(msg);
-      S.news=S.news||[];S.news.push({text:msg,level:'high',year:S.year,month:S.month});
+      if(num(a.tid)===uid()&&!(S.fa||[]).some(function(q){return q&&q.id===p.id;})){
+        p.bmOverseasReturn=true;p.bmAbroad={lg:a.lg,from:num(a.y),yrs:yrs,orig:num(a.tid)};p.bmBack=1;
+        p.team=-1;p.originTeam=uid();p.registrationTeam=uid();p.years=0;p.contractYearsTotal=0;p.signingBonus=0;p.contractOption='none';p.faSigned=false;p.multiYearLocked=false;p.nonFAMultiYear=false;p.faGrade='C';p.squad='2군';p.injury=0;p.onIL=false;p.ilDaysUsed=0;
+        p.salary=fairSalary(p);p.stats=p.stats||{};p.stats.season=zeroSeason(teams()[0]);p.stats.monthly=[];
+        if(S.bmOverseasGone)delete S.bmOverseasGone[num(a.tid)+':'+p.name];
+        (S.fa=S.fa||[]).push(p);(S.bmBack=S.bmBack||[]).push({id:p.id,lg:a.lg,yrs:yrs,from:num(a.y),y:Y,tid:num(a.tid)});
+        var bm='[해외파 복귀] '+p.name+'(OVR '+p.overall+') '+a.lg+' 생활 '+yrs+'시즌을 마치고 KBO 복귀를 원합니다 · 1월 안에 계약이 필요합니다';
+        if(typeof addlog==='function')addlog(bm);S.news=S.news||[];S.news.push({text:bm,level:'high',year:S.year,month:S.month});
+        return;
+      }
+      join(p,{lg:a.lg,yrs:yrs,from:num(a.y),y:Y,tid:num(a.tid)});
     });
     n.abroad=keep;
   }
@@ -35399,6 +35426,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var cards=[].slice.call(c.children).filter(function(e){return e.classList.contains('card')&&!e.classList.contains('bm-ro-group');});
     /* 1) 답을 기다리는 일 */
     if(window.bmNickCard&&!document.getElementById('bmNickCard')){var nc=window.bmNickCard();if(nc){c.insertBefore(nc,hero);cards.unshift(nc);}}
+    if(window.bmBKCard&&!document.getElementById('bmBKCard')){var bk=window.bmBKCard();if(bk){c.insertBefore(bk,hero);cards.unshift(bk);}}
     if(window.bmRkCard&&!document.getElementById('bmRkCard')){var rk=window.bmRkCard();if(rk){c.insertBefore(rk,hero);cards.unshift(rk);}}
     if(window.bmFireCard&&!document.getElementById('bmFireCard')){var fr=window.bmFireCard();if(fr){c.insertBefore(fr,hero);cards.unshift(fr);}}
     if(window.bmTBCard&&!document.getElementById('bmTBCard')){var tb=window.bmTBCard();if(tb){c.insertBefore(tb,hero);cards.unshift(tb);}}
@@ -35428,6 +35456,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       else if(e.id==='bmRQCard'){n=[].map.call(e.querySelectorAll('.bm-rq-n'),tx);hideTitle(e);ask('rq','선수의 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmTBCard'){hideTitle(e);ask('tb','내놓은 선수에게 온 제안','<em class="w">'+num(e.dataset.n)+'건</em>',e);}
       else if(e.id==='bmFireCard'){hideTitle(e);ask('fr','감독 거취','<em class="w">'+esc(tx(e.querySelector('.bm-fr-n')))+'</em>',e);}
+      else if(e.id==='bmBKCard'){n=[].map.call(e.querySelectorAll('.bm-bk-n'),tx);hideTitle(e);ask('bk','해외 복귀 선수 계약','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmRkCard'){hideTitle(e);n=e.querySelectorAll('.bm-rk-n').length;ask('rk','신인 계약금 협상','<em class="w">'+n+'명</em>',e);}
       else if(e.id==='bmNickCard'){hideTitle(e);ask('nk','선수 별명','<em class="w">'+esc(tx(e.querySelector('.bm-nk-n')))+'</em>',e);}
       else if(e.id==='bmIncCard'){n=[].map.call(e.querySelectorAll('.bm-inc-n'),tx);hideTitle(e);ask('ic','선수 사건','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
@@ -41801,6 +41830,80 @@ html{touch-action:manipulation}
     window.bmHook('loadGame','SEC225/fill',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams){fill();setTimeout(pay,900);}}catch(e){console.error('SEC225',e);}return r;};});
     window.bmHook('nextMonth','SEC225/fill',function(prev){return function(){try{if(S&&S.teams)fill();}catch(e){console.error('SEC225',e);}var m=S&&S.month,r=prev.apply(this,arguments);try{if(S&&S.month!==m&&(num(S.month)===11||num(S.month)===12)&&window.bmNPDepart)window.bmNPDepart();}catch(e){console.error('SEC225 paper',e);}if(S&&(S.bmPostPay||[]).length)setTimeout(pay,700);return r;};});
     try{(0,eval)('profile=window.profile;loadGame=window.loadGame;nextMonth=window.nextMonth');}catch(e){}
+  }
+})();
+</script>
+<script>
+/* ===== SECTION 226: 해외에서 돌아온 우리 선수 — 계약이 필요하다는 알림 · 1월 필수 업무 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec226)return;window.__bmSec226=1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(i){return document.getElementById(i);}
+  function mon(v){return typeof money==='function'?money(Math.round(v*10)/10):v+'억';}
+  function fa(id){return (S.fa||[]).find(function(p){return p&&String(p.id)===String(id);});}
+  function pos(p){return p.pos==='불펜'||p.pos==='중간계투'?'중간 계투':p.pos==='마무리'?'마무리 투수':p.pos||'';}
+  /* 아직 답하지 않은 선수. 계약을 마친 선수는 여기서 이적 기록에 남기고 뺀다 */
+  function list(){
+    if(typeof S==='undefined'||!S||!Array.isArray(S.bmBack)||!S.bmBack.length)return [];
+    S.bmBack=S.bmBack.filter(function(e){
+      if(fa(e.id))return true;
+      var p=(T().players||[]).find(function(x){return String(x.id)===String(e.id);});
+      if(p){delete p.bmBack;if(window.bmMv&&window.bmMv.r)window.bmMv.r(p,e.lg,T().id,e.yrs+'시즌 만에 복귀 · '+num(p.years)+'년 계약');}
+      return false;
+    });
+    return S.bmBack;
+  }
+  window.bmBackList=list;
+  function rowHTML(e){
+    var p=fa(e.id),y=Math.min(3,typeof maxContractYears==='function'?maxContractYears(p.age):3);
+    return '<div style="padding:12px 0;border-bottom:1px solid rgba(127,127,127,.22)"><div><b class="bm-bk-n">'+esc(p.name)+'</b> <span class="tag warn">'+esc(e.lg)+' '+num(e.yrs)+'시즌</span></div>'
+      +'<div class="sub">'+num(p.age)+'세 · '+esc(pos(p))+' · OVR '+num(p.overall)+' · 연평균 요구액 '+mon(num(p.salary))+' (예상 '+y+'년 약 '+mon(num(p.salary)*y)+')</div>'
+      +'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" style="flex:2;min-height:44px" onclick="bmBackTalk('+num(p.id)+')">계약 협상</button><button type="button" style="flex:1;min-height:44px" onclick="bmBackPass('+num(p.id)+')">보내 주기</button></div></div>';
+  }
+  var INFO='1월 안에 계약하지 않으면 다른 구단으로 갑니다.';
+  window.bmBackTalk=function(id){closeModal();if(typeof offerFA==='function')offerFA(id);};
+  window.bmBackPass=function(id){
+    var p=fa(id);if(!p)return;
+    var go=function(){leave(id);closeModal();if(typeof render==='function')render('home');};
+    if(typeof bmConfirmAction==='function')bmConfirmAction('계약하지 않기',esc(p.name)+' 선수와 계약하지 않습니다. 다른 구단으로 가며 되돌릴 수 없습니다.',go,'보내 주기',true);else go();
+  };
+  function leave(id){
+    var e=(S.bmBack||[]).find(function(x){return String(x.id)===String(id);}),p=fa(id);
+    S.bmBack=(S.bmBack||[]).filter(function(x){return x!==e;});
+    if(!e||!p||!window.bmBackJoin)return;
+    S.fa=S.fa.filter(function(x){return x!==p;});if(S.faOffers)delete S.faOffers[p.id];if(String(S.selectedFAId)===String(p.id))S.selectedFAId=null;
+    delete p.bmBack;window.bmBackJoin(p,e);
+  }
+  var tm=null;
+  function free(){var a=$('bmNP'),b=$('modalback');return !(a&&a.style.display!=='none'&&a.innerHTML)&&!(b&&getComputedStyle(b).display!=='none');}
+  function pop(){
+    clearTimeout(tm);var L=list().filter(function(e){return !e.seen;});if(!L.length||num(S.month)!==1)return;
+    if(!free()){tm=setTimeout(pop,500);return;}
+    var m=$('modal'),b=$('modalback');if(!m||!b)return;
+    if(document.querySelector('#content .bm-u-kpis'))render('home');
+    m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><h2>해외에서 돌아온 선수와 계약이 필요합니다</h2><div class="notice">우리 구단에서 해외로 떠났던 선수가 KBO 복귀를 원합니다. '+INFO+'</div>'+L.map(rowHTML).join('')+'<div class="sub" style="margin-top:10px">나중에 정하려면 닫아 주세요. 단장실의 ‘답을 기다리는 일’에서 다시 열 수 있습니다.</div>';
+    b.style.display='flex';m.scrollTop=0;L.forEach(function(e){e.seen=1;});
+  }
+  window.bmBKCard=function(){
+    var L=list();if(!L.length)return null;var d=document.createElement('div');d.className='card';d.id='bmBKCard';
+    d.innerHTML='<h3>해외 복귀 선수 계약</h3><div class="sub">'+INFO+'</div>'+L.map(rowHTML).join('');return d;
+  };
+  window.bmExtraReqSuppliers=window.bmExtraReqSuppliers||[];
+  window.bmExtraReqSuppliers.push(function(){
+    try{var L=num(S&&S.month)===1?list():[];if(!L.length)return null;
+      return {id:'overseasBack',level:'req',label:'해외 복귀 선수 계약 결정',done:false,go:'home',detail:L.map(function(e){return fa(e.id).name;}).join(', ')+' · 단장실에서 계약하거나 보내 주세요.'};}catch(e){return null;}
+  });
+  if(typeof window.bmHook==='function'){
+    window.bmHook('nextMonth','SEC226/back',function(prev){return function(){
+      var m0=S&&num(S.month),old=[];try{old=m0===1?list().map(function(e){return e.id;}):[];}catch(e){console.error('SEC226',e);}
+      var r=prev.apply(this,arguments);
+      try{if(S&&num(S.month)!==m0){old.forEach(leave);if(num(S.month)===1&&list().length)setTimeout(pop,800);}}catch(e){console.error('SEC226',e);}
+      return r;};});
+    window.bmHook('loadGame','SEC226/back',function(prev){return function(){var r=prev.apply(this,arguments);try{if(S&&S.teams&&list().length)setTimeout(pop,900);}catch(e){console.error('SEC226',e);}return r;};});
+    window.bmHook('finalizeFA','SEC226/back',function(prev){return function(){var r=prev.apply(this,arguments);try{list();}catch(e){}return r;};});
+    try{(0,eval)('nextMonth=window.nextMonth;loadGame=window.loadGame;finalizeFA=window.finalizeFA');}catch(e){}
   }
 })();
 </script>
