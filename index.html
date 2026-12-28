@@ -22649,7 +22649,7 @@ if(S&&S.teams){
       var p=x[0],t=x[1];
       if(!isRealLike(p)){
         /* 우연히 유명 선수와 같은 이름으로 생성된 일반 선수는 이름만 바꾼다 */
-        if(!p.foreign&&block.has(p.name)){
+        if(!p.foreign&&!p.bmCustom&&block.has(p.name)){
           if(!ids[p.id]){ids[p.id]=1;n++;if(!rename[p.name])rename[p.name]=freshName(used);}
           if(rename[p.name])p.name=rename[p.name];
         }
@@ -27476,17 +27476,17 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
   function purge(){
     if(typeof S==='undefined'||!S||!Array.isArray(S.teams))return 0;
     if(Number(S.bmNamePurgeV)>=3)return 0;
-    var used={},targets=[];
+    var used={},targets=[],keep={};   /* keep: 직접 만든 선수의 이름 */
     /* 이름을 가진 사람 객체(선수·코치·감독)를 모두 모은다 (구단 이름은 제외) */
     var teamNames={};S.teams.forEach(function(t){teamNames[t.name]=1;});
     (function collect(o,seen){
       if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);
       if(Array.isArray(o)){o.forEach(function(x){collect(x,seen);});return;}
-      if(typeof o.name==='string'&&!teamNames[o.name]){used[o.name]=1;if(window.bmIsBlockedName(o.name))targets.push(o);}
+      if(typeof o.name==='string'&&!teamNames[o.name]){used[o.name]=1;if(o.bmCustom)keep[o.name]=1;if(window.bmIsBlockedName(o.name))targets.push(o);}
       for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&o[k]&&typeof o[k]==='object')collect(o[k],seen);
     })(S,new Set());
     var map={};
-    targets.forEach(function(o){if(!map[o.name]){var n=fresh(o,used);if(n){map[o.name]=n;used[n]=1;}}});
+    targets.forEach(function(o){if(!map[o.name]&&!keep[o.name]){var n=fresh(o,used);if(n){map[o.name]=n;used[n]=1;}}});
     var olds=Object.keys(map);
     if(olds.length){
       var escRe=function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');};
@@ -34295,7 +34295,6 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(g.length>2)return '성을 뺀 이름은 1~2자로 입력해 주세요.';
     for(var i=0;i<g.length;i++)if(GIV.indexOf(g[i])<0)return '사람 이름에 쓰지 않는 글자가 들어 있습니다: '+g[i];
     if(g.length===2&&g[0]===g[1]&&g[0]===n[0])return '쓸 수 없는 이름입니다. 다른 이름을 입력해 주세요.';
-    if(window.bmIsBlockedName&&window.bmIsBlockedName(n))return '실제 선수와 같은 이름은 쓸 수 없습니다.';
     if(nameTaken(n))return '이미 같은 이름의 선수가 있습니다.';
     return '';
   }
