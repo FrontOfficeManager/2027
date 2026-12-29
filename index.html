@@ -28223,23 +28223,23 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(typeof window.bmApplyClubOfficial==='function')window.bmApplyClubOfficial();
     syncSetup(true);
     document.querySelectorAll('.bm-fav-select').forEach(function(s){s.value=f===null?'':String(f);});
-    if(typeof toast==='function')toast(f===null?'응원 구단 설정을 지웠어요.':'응원 구단: '+name(f)+' ★','t-ok');
+    if(typeof toast==='function')toast(f===null?'응원 구단 설정을 지웠어요.':'응원 구단: '+name(f),'t-ok');
     try{if(typeof render==='function'&&typeof S!=='undefined'&&S&&S.user!==undefined&&window.__bmFavPage)render(window.__bmFavPage);}catch(e){}
   };
-  /* 구단 선택 화면: 응원 구단 고르기 + 카드에 ★ + 처음 열 때 자동 선택 */
+  /* 구단 선택 화면: 응원 구단 고르기 + 카드에 표시 + 처음 열 때 자동 선택 */
   function syncSetup(force){
     var setup=document.getElementById('setup'),list=document.getElementById('clubchoices');if(!setup||!list)return;
     if(!setup.querySelector('.bm-fav-row')){
       var row=document.createElement('div');row.className='bm-fav-row';
       row.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px';
-      row.innerHTML='<span style="font-weight:700">★ 내 응원 구단</span><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:160px">'+opts(get())+'</select><span class="muted" style="font-size:12.5px">설정하면 시작 화면이 응원 구단 컬러로 바뀌고, 새 게임에서 먼저 선택돼요.</span>';
+      row.innerHTML='<span style="font-weight:700">내 응원 구단</span><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:160px">'+opts(get())+'</select><span class="muted" style="font-size:12.5px">설정하면 시작 화면이 응원 구단 컬러로 바뀌고, 새 게임에서 먼저 선택돼요.</span>';
       list.parentNode.insertBefore(row,list);
     }
     var f=get();
     [].forEach.call(list.querySelectorAll('.club'),function(card){
       var m=(card.getAttribute('onclick')||'').match(/choose\((\d+)/);var id=m?Number(m[1]):-1;
       var b=card.querySelector('.bm-fav-badge');
-      if(id===f&&!b){card.insertAdjacentHTML('beforeend','<span class="bm-fav-badge tag" style="position:absolute;top:10px;right:10px">★ 응원 구단</span>');if(getComputedStyle(card).position==='static')card.style.position='relative';}
+      if(id===f&&!b){card.insertAdjacentHTML('beforeend','<span class="bm-fav-badge tag" style="position:absolute;top:10px;right:10px">응원 구단</span>');if(getComputedStyle(card).position==='static')card.style.position='relative';}
       else if(id!==f&&b)b.remove();
       if(id===f&&(force||!setup.dataset.favApplied)&&!setup.classList.contains('hidden')&&typeof choose==='function'){setup.dataset.favApplied='1';try{choose(id,card);}catch(e){}}
     });
@@ -28250,19 +28250,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     setup.__bmFavObs.observe(setup,{attributes:true,attributeFilter:['class']});
     syncSetup(false);
   }
-  /* 게임 안: 저장·설정 화면에서 변경, 순위표에 ★ */
+  /* 게임 안: 저장·설정 화면에서 변경 */
   function decorate(pg){
     var c=document.getElementById('content');if(!c)return;
     if(pg==='save'&&!c.querySelector('.bm-fav-card')){
       var d=document.createElement('div');d.className='card bm-fav-card';
-      d.innerHTML='<div class="split"><div><h3 style="margin:0">★ 내 응원 구단</h3><div class="sub" style="font-size:12.5px">시작 화면 컬러와 새 게임 기본 선택에 쓰여요. 순위표에도 ★이 붙어요.</div></div><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:150px">'+opts(get())+'</select></div>';
+      d.innerHTML='<div class="split"><div><h3 style="margin:0">내 응원 구단</h3><div class="sub" style="font-size:12.5px">시작 화면 컬러와 새 게임 기본 선택에 쓰여요.</div></div><select class="bm-fav-select" onchange="bmSetFavTeam(this.value)" style="min-width:150px">'+opts(get())+'</select></div>';
       var first=c.querySelector('.card');if(first&&first.parentNode)first.parentNode.insertBefore(d,first);else c.appendChild(d);
     }
-    var f=get();if(f===null)return;var nm=name(f);if(!nm)return;
-    [].forEach.call(c.querySelectorAll('td,b,span'),function(e){
-      if(e.children.length===0&&(e.textContent||'').trim()===nm&&!(e.nextSibling&&e.nextSibling.className==='bm-fav-heart'))
-        e.insertAdjacentHTML('afterend','<span class="bm-fav-heart" title="내 응원 구단" style="color:#f5b301;margin-left:3px;font-size:.95em">★</span>');
-    });
   }
   if(typeof window.bmHook==='function'){
     window.bmHook('render','SEC98/fav',function(prev){return function(pg){if(typeof pg==='string')window.__bmFavPage=pg;var r=prev.apply(this,arguments);try{decorate(pg);}catch(e){}return r;};});
