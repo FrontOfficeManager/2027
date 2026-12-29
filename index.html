@@ -2562,7 +2562,7 @@ function openGuide(){
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
     ["KBO 데일리 (신문)","월간 시뮬레이션이 끝나면 리그의 큰 소식이 신문으로 먼저 나옵니다(한 번에 최대 5건, 중요한 순). 우승·MVP·대기록·대형 FA·비FA 계약·해외 진출·해외파 복귀·트레이드·영구결번·레전드 은퇴·장기 부상이 실립니다. 국내 FA는 팀을 옮길 때만 실립니다. 화면을 누르면 다음 기사로 넘어가고, 선수 이름을 두 번 누르면 선수 정보가 열립니다. 지난 3시즌 기사는 기록실의 [신문 보관함]에서 다시 볼 수 있습니다."],
     ["부상 부위 · 재활 · 후유증","부상은 부위(팔꿈치·어깨·손목·하체 등)와 함께 생깁니다. 큰 부상(토미존·어깨 관절와순·무릎 십자인대·손목 골절)은 수술 후 3~15개월 재활이 필요해 시즌을 넘겨 결장할 수 있고, 선수단 화면에 '시즌 아웃'·'재활'로 표시됩니다. 큰 수술을 받은 선수는 복귀 후 한동안 구속·제구·파워가 떨어졌다가 회복하지만, 드물게 예전 기량을 끝내 되찾지 못하기도 합니다. 햄스트링·무릎 부상 뒤에는 주력이 떨어질 수 있습니다."],
-    ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 우리 선수가 해외 진출을 원하면 11월이 시작될 때 신문과 소식으로 먼저 알려 드리고, 12월에 최종 결정됩니다. 떠난 선수는 이적 기록의 ‘해외’에 남고, 이름을 누르면 KBO 기록을 볼 수 있습니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다. 우리 구단 출신이 돌아오는 해에는 1월에 계약이 필요하다는 알림이 뜨고, 1월 안에 계약하지 않으면 다른 구단으로 갑니다."],
+    ["다른 구단의 움직임 · 해외파","다른 구단도 시즌 중(5~7월)과 겨울에 트레이드를 하고, 예비 FA 간판선수를 비FA 다년 계약으로 미리 묶습니다. 젊은 간판은 9~11년 초장기 계약을 맺기도 합니다. 우리 선수가 해외 진출을 원하면 11월이 시작될 때 신문과 소식으로 먼저 알려 드리고, 12월에 최종 결정됩니다. 떠난 선수는 이적 기록의 ‘해외’에 남고, 이름을 누르면 KBO 기록을 볼 수 있습니다. 해외로 진출한 국내 선수는 몇 시즌 뒤 KBO로 돌아올 수 있고, 대부분 원소속 구단으로 복귀합니다. 돌아온 선수는 KBO에서 4시즌을 더 뛰어야 다시 해외로 나갈 수 있습니다. 우리 구단 출신이 돌아오는 해에는 1월에 계약이 필요하다는 알림이 뜨고, 1월 안에 계약하지 않으면 다른 구단으로 갑니다."],
     ["예비 FA · 비FA 다년 계약","FA 자격 취득 2시즌 이내인 핵심 국내 선수(OVR 70+)는 계약 화면에서 비FA 다년 계약을 제안할 수 있습니다(9~10월 제외). 우리 팀 선수가 예비 FA가 되면 소식으로 알려드리니, 다른 구단처럼 시즌 중에 미리 묶어 두세요."],
     ["피로 현황판 · 영입 정보 · 세부 지표","선수단 화면의 [피로 현황판]에서 1군 전체 피로를 한눈에 보고 휴식 모드를 바로 바꿀 수 있습니다. FA·트레이드 목록에는 투타와 구종 등급(투수), 수비 세부 등급(타자)이 함께 표시됩니다. 기록실에는 시즌 세부 지표 TOP 5(WAR·wRC+·FIP·홀드·QS·OAA·도루 저지율)가 있습니다."],
     ["응원 구단 컬러","저장/설정 화면에서 응원 구단을 고르면 시작 화면이 그 구단 컬러로 바뀝니다. [게임 화면 색상]을 '응원 구단 컬러'로 바꾸면 게임 화면에도 적용됩니다."],
@@ -16388,7 +16388,18 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     const y=Number(p.years)||0,st=Number(p.bmContractStartYear)||0,m=Number(S&&S.month);
     return m<=2||st>Number(S.year)?y:y-1;
   }
+  /* 해외 복귀 뒤 다시 자격을 얻기까지 남은 시즌. 복귀한 적이 없으면 0 */
+  const BACK_OV=4;
+  function waitLeft(p){
+    const a=p&&p.bmOverseasReturn&&p.bmAbroad;if(!a||!S)return 0;
+    const first=(Number(a.from)||0)+(Number(a.yrs)||0)+1,last=Number(S.year)-(Number(S.month)>=10?0:1);
+    return Math.max(0,BACK_OV-Math.max(0,last-first+1));
+  }
+  window.bmOverseasWait=waitLeft;
+  /* FA 계약 기간이 남은 선수는 도중에 떠나지 않는다 (비FA 다년계약은 포스팅 가능) */
+  function faLocked(p){return !!(p&&p.faSigned&&!p.nonFAMultiYear&&termLeft(p)>0);}
   function eligibleSt(p){
+    if(waitLeft(p)>0||faLocked(p))return null;
     const st=eligibleRaw(p);
     return st==='FA'&&termLeft(p)>0?'POST':st;
   }
@@ -16436,6 +16447,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     if(Number(p.age)<24)return false;
     const d=desireOf(p,Number(year)||desireYear());
     if(!d.league)return false;
+    if(waitLeft(p)>0||faLocked(p))return false;
     if(eligibleSt(p))return true;
     /* 10월 말 FA 명단 편입 시점에는 12월 처리 때의 등록 시즌 +1 롤오버를 미리 반영한다. */
     const s=completedSeasons(p)+((S&&Number(S.month)<=10)?1:0);
@@ -16518,7 +16530,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     (S.fa||[]).forEach(p=>{
       if(!p||p.foreign||p.asianQuota)return;
       if(Number(p.age)<24)return;
-      if(Number(p.overall)<NPB_OV)return;
+      if(Number(p.overall)<NPB_OV||waitLeft(p)>0)return;
       const d=desireOf(p,seasonYear);
       if(!d.league)return;
       pool.push({t:S.teams.find(x=>Number(x.id)===Number(p.originTeam))||null,p,d,fromFA:true});
@@ -16567,7 +16579,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
   window.bmOverseasDesire=desireOf;
 
   /* 이번 겨울 해외로 떠날 뜻을 굳힌 선수 */
-  window.bmOverseasBound=function(p,y){
+  window.bmOverseasPlan=function(p,y){
     if(!p||p.foreign||p.asianQuota||p.rookie||Number(p.age)<24||!eligibleSt(p))return null;
     const d=desireOf(p,y);return d.league?{lg:d.league,fee:eligibleSt(p)==='POST'?window.bmPostingFee(p,d.league):0}:null;
   };
@@ -16606,6 +16618,8 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
 
   function windowText(p){
     const r=realWindow(p);
+    if(waitLeft(p)>0)return '해외 복귀 선수 · '+waitLeft(p)+'시즌을 더 뛰면 다시 해외 진출 자격';
+    if(faLocked(p))return 'FA 계약 '+termLeft(p)+'년 남음 · 계약이 끝난 뒤 해외 진출 가능';
     if(!r)return '등록 '+svc(p)+'시즌 · 포스팅까지 '+remainTo(p,POST_OV)+'시즌 · FA까지 '+remainTo(p,faOv(p))+'시즌';
     const post=r.post==null?'해당 없음':(r.post<=0?'자격 취득':r.post+'시즌');
     const fa=r.fa<=0?'자격 취득':r.fa+'시즌';
@@ -31282,8 +31296,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return art(o);}
 
   function departs(n,Y,M,items,out){
-      if(M===11&&window.bmOverseasBound)(((teamById(userId())||{}).players)||[]).forEach(function(p){
-        var w=window.bmOverseasBound(p,Y);if(!w)return;var key='ovd:'+Y+':'+p.id;if(n.done[key])return;n.done[key]=1;
+      if(M===11&&window.bmOverseasPlan)(((teamById(userId())||{}).players)||[]).forEach(function(p){
+        var w=window.bmOverseasPlan(p,Y);if(!w)return;var key='ovd:'+Y+':'+p.id;if(n.done[key])return;n.done[key]=1;
         var pi=pinfo(p,teamById(userId()));
         if(Array.isArray(items))items.unshift('[해외 진출 예정] '+p.name+'('+p.pos+' · OVR '+num(p.overall)+') 선수가 이번 겨울 '+w.lg+' 진출 의사를 밝혔습니다. 12월에 최종 결정'+(w.fee?' · 예상 포스팅비 '+w.fee+'억':' · 해외 FA(이적료 없음)'));
         out.push(mk('declare','[해외 진출]',key,1100+num(p.overall),{nk:nick(userId()),pi:pi,pl:plain(pi),lg:w.lg,fee:w.fee,pos:p.pos},{ctid:userId(),tids:[userId()],ppl:[P(pi)],img:{k:'return',t:[userId()]}}));
