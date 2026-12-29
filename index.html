@@ -3425,6 +3425,7 @@ function bmProcessDeclineRetirements(){
       if(!done){keep.push(p);return;}
       if(Number(t.franchiseExceptionId)===Number(p.id))t.franchiseExceptionId=null;
       if(p.bmRealSquad===1||p.bmReal2026Applied===1)S.bmRealRetired[p.name]=Number(S.year);
+      if(window.bmHonor)window.bmHonor(t,p,Number(S.month)>=11?Number(S.year):Number(S.year)-1);
       const msg=`[은퇴] ${t.name} ${p.name}(${age}세 · OVR ${ovr}) 기량 저하로 현역 은퇴`;
       if(typeof addlog==='function')addlog(msg);
       S.news=S.news||[];S.news.push({text:msg,level:'medium',year:S.year,month:S.month});
@@ -11351,8 +11352,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     });
     const created=[];
     const isTour=p=>Number(p.bmTour)===Number(endedYear);
-    S.teams.forEach(t=>{
-      if(created.length>=3&&!(t.players||[]).some(isTour))return;
+    const order=S.teams.map(t=>({t,k:((t.players||[]).some(p=>!p.foreign&&Number(p.age)>=36&&bmCheckRetiredNumberEligibility(p,t).eligible)?0:1)+Math.random()*0.9})).sort((a,b)=>a.k-b.k).map(x=>x.t);
+    order.forEach(t=>{
+      const isUser=Number(t.id)===Number(S.user);
+      if(created.length>=3&&!isUser&&!(t.players||[]).some(isTour))return;
       const cands=(t.players||[]).filter(p=>!p.foreign&&!p.asianQuota&&(!p.retirementProtected||Number(p.bmTour)===Number(endedYear))&&!(Number(p.bmTour)!==Number(endedYear)&&p.faSigned&&(Number(p.years||0)>1||Number(p.bmContractStartYear||0)>Number(endedYear)))&&(Number(p.bmTour)===Number(endedYear)||Number(p.age)>=36)&&(Number(p.bmTour)===Number(endedYear)||(Number(p.teamServiceSeasons)||0)>=7||Number(p.overall)>=75||(Array.isArray(p.awards)&&p.awards.length>0)));
       if(!cands.length)return;
       cands.sort((a,b)=>{
@@ -11362,6 +11365,13 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       const p=cands[0];
       const elig=bmCheckRetiredNumberEligibility(p);
       if(!isTour(p) && !elig.eligible && Number(p.age)<38 && Math.random()>0.45)return;
+      if(isUser&&!isTour(p)){
+        /* 우리 선수를 말없이 은퇴시키지 않는다. 은퇴 의사로 단장에게 묻는다 */
+        if(Number(p.bmFarewellSeason)>0||Number(p.bmRetireWillYear)===Number(S.year)||(Number(p.overall)>=80&&Number(p.age)<=38))return;
+        S.bmRetireWillQueue=Array.isArray(S.bmRetireWillQueue)?S.bmRetireWillQueue:[];
+        if(!S.bmRetireWillQueue.some(e=>String(e.playerId)===String(p.id)))S.bmRetireWillQueue.push({playerId:p.id,teamId:t.id,year:Number(S.year),reason:'한 구단에서 오래 뛰었고, 이제 다음 세대에 자리를 넘기고 싶다고 밝혔습니다.'});
+        p.bmRetireWillYear=Number(S.year);return;
+      }
       const used=usedNumsByTeam.get(t.id)||new Set();
       let num=Number(p.jerseyNo)||((Number(p.id)%89)+10);
       while(used.has(num))num=(num%99)+1;
@@ -11372,8 +11382,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       created.push(rec);
       if(elig.eligible){
         if(Number(t.id)===Number(S.user)){
-          S.pendingUserRetiredNumber=rec;
-          setTimeout(()=>{try{bmOpenUserRetiredNumberModal();}catch(e){if(window.bmDebug)console.error(e)}},120);
+          window.bmRNPush(rec);
         }else{
           used.add(num);usedNumsByTeam.set(t.id,used);
           S.retiredLegends.unshift(rec);
@@ -11386,6 +11395,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         const msg=`[은퇴식] ${t.name} ${window.bmNickT?window.bmNickT(p.id):''}${p.name}(#${num}, ${np} · ${rec.yearsWithClub}시즌) 은퇴식 진행${rec.note?` — ${rec.note}`:''}`;
         if(typeof addlog==='function')addlog(msg);
         S.news=S.news||[];S.news.push({text:msg,level:'medium',year:S.year,month:S.month});
+        if(isUser)window.bmCerNote(rec);
       }
     });
     return created;
@@ -14713,6 +14723,14 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
 
   window.bmEnsureTeamHistory=function(p){
     if(!p)return [];
+    const born=!p.foreign&&!p.asianQuota&&(Number(p.draftYear)>=2027||!!p.bmDevOrigin);   /* 게임 안에서 데뷔 */
+    if(born&&p.movedClub&&Array.isArray(p.teamHistory)&&p.teamHistory.length>1){
+      /* 지금 구단에서 뛴 시즌이 이력보다 길면, 프로필을 열 때 잘못 만들어진 이적 경력이다 */
+      const last=p.teamHistory[p.teamHistory.length-1],tss=Number(p.teamServiceSeasons)||0,y=Number(S?.year)||2027;
+      if(last&&last.toYear==null&&last.teamName===teamNameOf(p)&&tss>y-Number(last.fromYear)+1){
+        p.teamHistory=[{teamName:last.teamName,fromYear:Math.max(2027,y-tss+(Number(S.month)>=11?1:0)),toYear:null}];p.movedClub=false;
+      }
+    }
     if(Array.isArray(p.teamHistory)&&p.teamHistory.length){
       p.teamHistory.forEach(st=>{
         if(st&&typeof st.teamName==='string'){
@@ -14726,7 +14744,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     const curY=Number(S?.year)||2026;
     const curTeam=teamNameOf(p);
     const seasons=Math.max(1,Number(p.careerStats?.seasons||p.teamServiceSeasons||1));
-    const startY=Math.max(2005,curY-seasons+1);
+    const startY=born&&Number(p.draftYear)>=2027?Math.min(curY,Number(p.draftYear)+1):Math.max(2005,curY-seasons+1);
     const hist=[];
     if(p.foreign||p.asianQuota){
       const abStart=Math.max(2012,startY-3);
@@ -14739,7 +14757,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       }
     }else if(curTeam){
       const isIndepRookie=(p.rookieSource==='독립 리그');
-      const isLateEntrant=(!p.rookie&&Number(p.age||25)>=25&&seasons<=4&&((Number(p.id)||0)%4===0));
+      const isLateEntrant=(!born&&!p.rookie&&Number(p.age||25)>=25&&seasons<=4&&((Number(p.id)||0)%4===0));
       if(isIndepRookie||isLateEntrant){
         const indEnd=Math.max(2014,startY-1);
         const indStart=Math.max(2012,indEnd-1);
@@ -14750,7 +14768,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       const pickOther=(offset)=>otherTeams.length?otherTeams[(Math.abs(Number(p.id)||0)+offset)%otherTeams.length].name:curTeam;
 
       // 데뷔 5년 이상은 원클럽 비율을 ~32%로 낮추고, 2~4년차 어린 선수도 ~28%는 트레이드·방출·2차드래프트 이적 경력 부여
-      const canHaveMoves=(!p.rookie||seasons>=2)&&otherTeams.length>0&&!p.oneClubMan;
+      const canHaveMoves=(!p.rookie||seasons>=2)&&otherTeams.length>0&&!p.oneClubMan&&!born&&Number(S?.year)<=2027;
       if(canHaveMoves&&seasons>=9&&h<70){
         const t1=pickOther(1);
         const t2=(h>=45)?pickOther(2):curTeam;
@@ -16783,11 +16801,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       if(S.retiredLegends.some(r=>Number(r.playerId)===Number(p.id)&&Number(r.teamId)===Number(teamId)))return false;
       const rec=buildRec(team,p,endedYear);
       if(Number(team.id)===Number(S.user)){
-        if(S.pendingUserRetiredNumber)return false;
-        S.pendingUserRetiredNumber=rec;
-        if(typeof bmOpenUserRetiredNumberModal==='function'){
-          setTimeout(()=>{try{window.bmOpenUserRetiredNumberModal();}catch(e){if(window.bmDebug)console.error(e);}},120);
-        }
+        window.bmRNPush(rec);
       }else{
         S.retiredLegends.unshift(rec);
         const msg=`[영구결번] ${team.name} 외국인 레전드 ${p.name}(#${rec.jerseyNo}, ${rec.pos} · ${(rec.met||[]).join(' · ')}) 은퇴식 및 영구결번 지정!`;
@@ -21154,6 +21168,7 @@ else refresh();
     var msg='[은퇴] '+t.name+' '+p.name+'('+p.age+'세 · OVR '+p.overall+') '+(reason||'현역 은퇴')+'했습니다.';
     if(typeof addlog==='function')addlog(msg);
     notify(msg,'high');
+    window.bmHonor(t,p,Number(S.month)>=11?Number(S.year):Number(S.year)-1);
     return msg;
   }
   window.bmRetirePlayer=removePlayer;
@@ -21180,7 +21195,7 @@ else refresh();
         if(Number(p.bmFarewellSeason)>0&&Number(p.bmFarewellSeason)<=year){
           var msg='[은퇴] '+t.name+' '+p.name+'('+p.age+'세 · OVR '+p.overall+') 은퇴 시즌을 마치고 현역 은퇴했습니다.';
           if(typeof addlog==='function')addlog(msg);
-          notify(msg,isUser?'high':'medium');
+          notify(msg,isUser?'high':'medium');window.bmHonor(t,p,year);
           farewell++;return;
         }
         if(Number(p.bmFarewellSeason)===year+1){keep.push(p);return;}
@@ -21195,6 +21210,7 @@ else refresh();
         }else if(!(window.bmTourStarAI&&window.bmTourStarAI(p))&&(Math.random()<.55||Number(p.overall)<62)){
           var m2='[은퇴] '+t.name+' '+p.name+'('+p.age+'세 · OVR '+p.overall+') 은퇴 의사를 받아들여 현역 은퇴했습니다.';
           if(Number(p.overall)>=78){if(typeof addlog==='function')addlog(m2);notify(m2,'medium');}
+          window.bmHonor(t,p,year);
           ai++;
         }else{
           p.bmFarewellSeason=year+1;
@@ -35434,6 +35450,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var cards=[].slice.call(c.children).filter(function(e){return e.classList.contains('card')&&!e.classList.contains('bm-ro-group');});
     /* 1) 답을 기다리는 일 */
     if(window.bmNickCard&&!document.getElementById('bmNickCard')){var nc=window.bmNickCard();if(nc){c.insertBefore(nc,hero);cards.unshift(nc);}}
+    if(window.bmRNCard&&!document.getElementById('bmRNCard')){var rn=window.bmRNCard();if(rn){c.insertBefore(rn,hero);cards.unshift(rn);}}
     if(window.bmBKCard&&!document.getElementById('bmBKCard')){var bk=window.bmBKCard();if(bk){c.insertBefore(bk,hero);cards.unshift(bk);}}
     if(window.bmRkCard&&!document.getElementById('bmRkCard')){var rk=window.bmRkCard();if(rk){c.insertBefore(rk,hero);cards.unshift(rk);}}
     if(window.bmFireCard&&!document.getElementById('bmFireCard')){var fr=window.bmFireCard();if(fr){c.insertBefore(fr,hero);cards.unshift(fr);}}
@@ -35464,6 +35481,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       else if(e.id==='bmRQCard'){n=[].map.call(e.querySelectorAll('.bm-rq-n'),tx);hideTitle(e);ask('rq','선수의 요청','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmTBCard'){hideTitle(e);ask('tb','내놓은 선수에게 온 제안','<em class="w">'+num(e.dataset.n)+'건</em>',e);}
       else if(e.id==='bmFireCard'){hideTitle(e);ask('fr','감독 거취','<em class="w">'+esc(tx(e.querySelector('.bm-fr-n')))+'</em>',e);}
+      else if(e.id==='bmRNCard'){hideTitle(e);ask('rn','영구결번 지정','<em class="w">'+esc(tx(e.querySelector('.bm-rn-n')))+'</em>',e);}
       else if(e.id==='bmBKCard'){n=[].map.call(e.querySelectorAll('.bm-bk-n'),tx);hideTitle(e);ask('bk','해외 복귀 선수 계약','<em class="w">'+esc(n[0]||'')+(n.length>1?' 외 '+(n.length-1)+'명':'')+'</em>',e);}
       else if(e.id==='bmRkCard'){hideTitle(e);n=e.querySelectorAll('.bm-rk-n').length;ask('rk','신인 계약금 협상','<em class="w">'+n+'명</em>',e);}
       else if(e.id==='bmNickCard'){hideTitle(e);ask('nk','선수 별명','<em class="w">'+esc(tx(e.querySelector('.bm-nk-n')))+'</em>',e);}
@@ -41913,6 +41931,86 @@ html{touch-action:manipulation}
     window.bmHook('finalizeFA','SEC226/back',function(prev){return function(){var r=prev.apply(this,arguments);try{list();}catch(e){}return r;};});
     try{(0,eval)('nextMonth=window.nextMonth;loadGame=window.loadGame;finalizeFA=window.finalizeFA');}catch(e){}
   }
+})();
+</script>
+<script>
+/* ===== SECTION 227: 은퇴식·영구결번 — 모든 은퇴 경로에서 심사하고, 우리 팀 일은 반드시 화면에 알린다 ===== */
+(function(){
+  'use strict';
+  function num(v){return Number(v)||0;}
+  function $(i){return document.getElementById(i);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function copy(o){return JSON.parse(JSON.stringify(o||{}));}
+  function mine(id){return Number(id)===Number(S.user);}
+  function news(m,l){if(typeof addlog==='function')addlog(m);S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});}
+  /* 우리 팀 영구결번 후보. 앞 선수의 답을 기다리는 중이면 줄을 세운다 */
+  window.bmRNPush=function(rec){
+    if(!S.pendingUserRetiredNumber)S.pendingUserRetiredNumber=rec;
+    else{S.bmRNq=Array.isArray(S.bmRNq)?S.bmRNq:[];S.bmRNq.push(rec);}
+    pop();
+  };
+  window.bmCerNote=function(rec){
+    S.bmCer=Array.isArray(S.bmCer)?S.bmCer:[];
+    S.bmCer.push({n:rec.name,no:num(rec.jerseyNo),p:rec.pos,s:num(rec.yearsWithClub),l:line(rec.career,rec.isPit)});pop();
+  };
+  function pit1(p){return typeof bmIsPitcherPos==='function'?!!bmIsPitcherPos(p):/선발|불펜|마무리|투수/.test(String(p.pos||''));}
+  function pos1(p){var o=String(p.pos||'');return o==='불펜'||o==='중간계투'?'중간 계투':o==='마무리'?'마무리 투수':o;}
+  function line(c,pit){
+    c=c||{};var a=pit?[['경기','g'],['승','w'],['세이브','sv'],['홀드','hold'],['탈삼진','k']]:[['경기','g'],['안타','h'],['홈런','hr'],['타점','rbi'],['도루','sb']];
+    return a.filter(function(x){return num(c[x[1]])>0;}).map(function(x){return num(c[x[1]]).toLocaleString()+x[0];}).join(' · ');
+  }
+  /* 은퇴하는 선수 심사: 영구결번 기준을 넘으면 결번, 오래 뛰었으면 은퇴식 */
+  window.bmHonor=function(t,p,year){
+    try{
+      if(!t||!p||p.foreign||p.asianQuota||p.rookie)return;
+      S.retiredLegends=S.retiredLegends||[];S.retirementCeremonies=S.retirementCeremonies||[];
+      var same=function(r){return r&&String(r.playerId)===String(p.id);};
+      if(S.retiredLegends.some(same)||S.retirementCeremonies.some(same)||same(S.pendingUserRetiredNumber)||(S.bmRNq||[]).some(same))return;
+      window.bmEnsureTeamHistory(p);
+      var u=mine(t.id),e=window.bmCheckRetiredNumberEligibility(p,t),sn=window.bmClubSeasons(p,t.name,year)||num(p.teamServiceSeasons);
+      if(!e.eligible&&!(num(p.careerStats&&p.careerStats.g)>=200&&sn>=(u?7:15)))return;
+      var used={};S.retiredLegends.forEach(function(r){if(Number(r.teamId)===Number(t.id))used[num(r.jerseyNo)]=1;});
+      var no=num(p.jerseyNo)||(num(p.id)%89)+10,g=0;while(e.eligible&&used[no]&&g++<99)no=no%99+1;
+      var rec={year:year,playerId:p.id,name:p.name,teamId:t.id,teamName:t.name,pos:pos1(p),jerseyNo:no,yearsWithClub:sn,awardsCount:(p.awards||[]).length,ovr:p.overall,met:e.met||[],legendScore:num(e.score),legendThreshold:num(e.threshold)||1,note:e.eligible?'':((e.reasons||[])[0]||''),isPit:pit1(p),career:copy(p.careerStats),byYear:copy(p.stats&&p.stats.seasonByYear),awards:(p.awards||[]).slice()};
+      var nk=window.bmNickT?window.bmNickT(p.id):'';
+      if(e.eligible&&u){window.bmRNPush(rec);return;}
+      if(e.eligible){S.retiredLegends.unshift(rec);news('[영구결번] '+t.name+' 레전드 '+nk+p.name+'(#'+no+', '+rec.pos+' · '+rec.met.join(' · ')+') 은퇴식 및 영구결번 지정!','high');return;}
+      S.retirementCeremonies.unshift(rec);news('[은퇴식] '+t.name+' '+nk+p.name+'(#'+no+', '+rec.pos+' · '+sn+'시즌) 은퇴식 진행',u?'high':'medium');
+      if(u)window.bmCerNote(rec);
+    }catch(x){console.error('honor',x);}
+  };
+  /* 다른 창과 신문이 닫힌 뒤에 띄운다 */
+  var tm=null;
+  function free(){var a=$('bmNP'),b=$('modalback');return !(a&&a.style.display!=='none'&&a.innerHTML)&&!(b&&getComputedStyle(b).display!=='none');}
+  function pop(){
+    clearTimeout(tm);if(typeof S==='undefined'||!S)return;
+    var r=S.pendingUserRetiredNumber,L=S.bmCer||[];if(!(r&&!r.seen)&&!L.length)return;
+    if(!free()){tm=setTimeout(pop,500);return;}
+    if(document.querySelector('#content .bm-u-kpis')&&r&&!$('bmRNCard'))render('home');
+    if(L.length){
+      var m=$('modal'),b=$('modalback');if(!m||!b)return;
+      m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><h2>은퇴식을 열었습니다</h2>'+L.map(function(x){return '<div style="padding:12px 0;border-bottom:1px solid rgba(127,127,127,.22)"><b>#'+x.no+' '+esc(x.n)+'</b> <span class="tag">'+x.s+'시즌</span><div class="sub">'+esc(x.p)+(x.l?' · 통산 '+x.l:'')+'</div></div>';}).join('')+'<div class="sub" style="margin-top:10px">기록실에서 다시 볼 수 있습니다.</div>';
+      b.style.display='flex';m.scrollTop=0;S.bmCer=[];if(r&&!r.seen)tm=setTimeout(pop,500);return;
+    }
+    r.seen=1;window.bmOpenUserRetiredNumberModal();
+  }
+  window.bmRNPop=pop;
+  window.bmRNCard=function(){
+    var r=S.pendingUserRetiredNumber;if(!r)return null;var d=document.createElement('div');d.className='card';d.id='bmRNCard';
+    d.innerHTML='<h3>영구결번 지정</h3><div class="split" style="gap:10px"><div><b class="bm-rn-n">'+esc(r.name)+'</b> <span class="tag">#'+num(r.jerseyNo)+'</span><div class="sub">'+esc(r.pos)+' · '+num(r.yearsWithClub)+'시즌 · 레전드 점수 '+num(r.legendScore).toFixed(2)+' (기준 '+num(r.legendThreshold).toFixed(2)+')</div></div><button type="button" class="primary" style="min-height:44px" onclick="bmOpenUserRetiredNumberModal()">정하기</button></div>';
+    return d;
+  };
+  var rs=window.bmResolveUserRetiredNumber;
+  window.bmResolveUserRetiredNumber=function(){
+    var r=rs.apply(this,arguments);
+    if(!S.pendingUserRetiredNumber&&(S.bmRNq||[]).length)S.pendingUserRetiredNumber=S.bmRNq.shift();
+    pop();return r;
+  };
+  /* 달이 바뀌기 전에 모든 선수의 소속 이력을 만들어 둔다. 이적한 뒤에 만들면 전 소속 구단이 빠진다 */
+  bmHook('nextMonth','SEC227',function(prev){return function(){
+    try{(S.teams||[]).forEach(function(t){(t.players||[]).forEach(function(p){if(p&&!p.rookie)window.bmEnsureTeamHistory(p);});});}catch(e){console.error('SEC227',e);}
+    var r=prev.apply(this,arguments);pop();return r;
+  };});
 })();
 </script>
 </body></html>
