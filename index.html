@@ -12093,6 +12093,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     };
   }
 
+  window.bmMakeCoach=function(role,o){return makeCoachObj(role,o);};window.bmBuildExternalManagers=function(){return buildExternalManagers();};
   window.bmMakeManager=function(o){return makeManagerObj(Object.assign({noForeign:true},o));};
   function refreshCoachCandidates(forceReset=false){
     if(!S?.coaching)return;
@@ -12340,7 +12341,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         <div class="split"><h3>${bmIcon('alert')} ${m.isInterim?m.name+' 감독대행 체제 종료':m.name+' 감독 계약 만료'} — 차기 감독 선임 결정</h3><span class="tag" style="background:#78350f;color:#fde68a">스토브리그 결정 필요</span></div>
         <div class="sub" style="margin:6px 0 10px">${m.isInterim?'감독대행의 정식 선임':'현 감독 재계약'}, 코칭스태프 내부 승격, 또는 외부 감독 영입 중 하나를 선택하세요.</div>
         <div class="tablewrap" style="margin-bottom:10px"><table><thead><tr><th>현 감독</th><th>능력치</th><th>계약 조건 · 선임</th></tr></thead><tbody>
-          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(m):''}</div></td><td>${window.bmMgrStay&&!window.bmMgrStay()?'단장과의 사이가 나빠 재계약을 원하지 않습니다':`2년<br>${window.bmMgrTerm?window.bmMgrTerm(m,m.isInterim?'promo':'re').replace(' · ','<br>'):m.salary+'억'}<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">${m.isInterim?"정식 감독으로 선임":"현 감독 재계약"}</button>`}</td></tr>
+          <tr><td><b>${m.name}</b> <span class="muted">(${m.age||48}세)</span><div class="sub">${m.originTag||''} · ${m.style}</div><div class="sub" style="color:#93c5fd">${(m.mgrW||0)+(m.mgrL||0)>0?`감독 통산 ${m.mgrW}승 ${m.mgrL}패${m.titles?` · 우승 ${m.titles}회`:''}`:'1군 감독 첫 부임'}</div></td><td>전술 ${m.tactics} · 관리 ${m.management} · 육성 ${m.development}<div class="sub">${window.bmMgrWins?window.bmMgrWins(m):''}</div></td><td>${window.bmMgrStay&&!window.bmMgrStay()?''+(S.coaching.manager.bmQuit?'은퇴를 선언했습니다. 다음 감독을 정해 주세요':'단장과의 사이가 나빠 재계약을 원하지 않습니다')+'':`2년<br>${window.bmMgrTerm?window.bmMgrTerm(m,m.isInterim?'promo':'re').replace(' · ','<br>'):m.salary+'억'}<br><button onclick="bmExtendCurrentManager()" style="margin-top:6px">${m.isInterim?"정식 감독으로 선임":"현 감독 재계약"}</button>`}</td></tr>
         </tbody></table></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
           ${promoBtns||'<span class="sub">내부 승격 가능한 코치가 없습니다.</span>'}
@@ -16453,7 +16454,29 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
     const o=Number(p&&p.overall)||0,pt=potOf(p);
     return {npb:o>=85&&pt>=85, mlb:(o>=92&&pt>=88)||(o>=89&&pt>=91)};
   };
+  function aiPick(y){
+    if(S.bmOvPick&&Number(S.bmOvPick.y)===Number(y))return S.bmOvPick.id;
+    const L=[],u=Number(S.user),add=p=>{
+      if(!p||p.foreign||p.asianQuota||p.rookie||Number(p.age)<24||Number(p.overall)<NPB_OV||waitLeft(p)>0||faLocked(p))return;
+      if(completedSeasons(p)+(Number(S.month)===10?1:0)<POST_OV)return;
+      const d=desireRaw(p,y);if(d.league)L.push({p,k:Math.max(d.mlb,d.npb)});
+    };
+    S.teams.forEach(t=>{if(Number(t.id)!==u)(t.players||[]).forEach(add);});
+    (S.fa||[]).forEach(p=>{if(p&&Number(p.originTeam)!==u)add(p);});
+    L.sort((a,b)=>b.k-a.k||Number(b.p.overall)-Number(a.p.overall));
+    const c=L.filter(x=>seedOf({id:Number(x.p.id)+7},y)<55)[0];
+    S.bmOvPick={y:Number(y),id:c?c.p.id:0};return S.bmOvPick.id;
+  }
   function desireOf(p,y){
+    const d=desireRaw(p,y);
+    if(!d.league||!S||!Array.isArray(S.teams))return d;
+    const m=Number(S.month),Y=Number(S.year);
+    if(!((m>=10&&Number(y)===Y)||(m<=2&&Number(y)===Y-1)))return d;
+    const u=Number(S.user),t=S.teams.find(x=>(x.players||[]).indexOf(p)>=0),own=t?Number(t.id)===u:Number(p.originTeam)===u;
+    if(own||String(aiPick(y))===String(p.id))return d;
+    return {mlb:d.mlb,npb:d.npb,league:null};
+  }
+  function desireRaw(p,y){
     const ovr=Number(p&&p.overall)||0, age=Number(p&&p.age)||30;
     const q=window.bmOverseasQualify(p);
     const youth=age<=25?16:age<=27?12:age<=29?6:age<=31?0:age<=33?-10:-22;
@@ -29294,9 +29317,10 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(k==='tw'){if(isPit(p))TW_POS.forEach(function(x){o.push(['tw:'+x,'타자 전향 → '+x]);});else o.push(['tw','투수 전향 (소질 '+armGrade(p)+')']);}
       else if(k==='pos')HIT_POS.forEach(function(x){if(x===p.pos||x==='지명타자')return;var ok=reqOk(p,x);o.push(['pos:'+x,'포지션 → '+x+(ok?'':' (요구치 미달)'),!ok]);});
       else if(k==='role')o.push(['role',isSP(p)?'보직 → 불펜':'보직 → 선발']);
-      else if(k==='pitch'){var np=window.bmPitchCandidates?window.bmPitchCandidates(p):[];if(np.length)np.forEach(function(x){o.push(['pitch:'+x,x==='투심 주력'?'포심 → 투심 주력 전환':'신구종 → '+x+(window.bmPitchIsRare&&window.bmPitchIsRare(x)?' ✦희귀 (성공률↓)':'')]);});else o.push(['pitch','신구종 장착']);}
+      else if(k==='pitch'){var np=window.bmPitchCandidates?window.bmPitchCandidates(p):[],sg=window.bmPitchSuggest?window.bmPitchSuggest(p):[],lab=function(x){return x==='투심 주력'?'포심 → 투심 주력 전환':x+(window.bmPitchIsRare&&window.bmPitchIsRare(x)?' ✦희귀 (성공률↓)':'');};
+        if(np.length){sg.forEach(function(x){o.push(['pitch:'+x.n,lab(x.n)+' ('+x.w+')',false,'추천 구종']);});np.forEach(function(x){if(!sg.some(function(y){return y.n===x;}))o.push(['pitch:'+x,lab(x),false,sg.length?'다른 구종':'']);});}else o.push(['pitch','신구종 장착']);}
     });
-    return '<select id="bmCcSel_'+g+'_'+p.id+'" style="min-height:34px;font-size:12.5px;max-width:170px">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[2]?' disabled':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
+    return '<select id="bmCcSel_'+g+'_'+p.id+'" style="min-height:34px;font-size:12.5px;max-width:'+(g==='pitch'?220:170)+'px">'+o.map(function(x,i){var pv=i?o[i-1][3]:'',c=x[3]||'';return (c!==(pv||'')?(pv?'</optgroup>':'')+(c?'<optgroup label="'+c+'">':''):'')+'<option value="'+x[0]+'"'+(x[2]?' disabled':'')+'>'+x[1]+'</option>';}).join('')+(o.length&&o[o.length-1][3]?'</optgroup>':'')+'</select>';
   }
   var CARD={
     pitch:{h:'투수 신구종 장착',tag:'투수 전용',cls:'bm-cc-pitch',empty:'구종을 추가할 수 있는 투수가 없습니다.'},
@@ -29309,7 +29333,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var move='24세 이하 저잠재 유망주면 잠재력이, 그 외 선수는 OVR이 조금 오르거나 내려가요. 선수당 한 번이에요.';
     var info='<div class="sub" style="margin:6px 0 10px">'+(g==='tw'
       ?'지금 자리에서 오래 해 봤지만 벽에 막힌 선수의 마지막 선택지예요. 성공하면 잠재력이 새로 정해지고, 실패하면 오히려 떨어져요. 시즌당 '+CFG.TW_MAX+'명 · 1인 '+money(KINDS.tw.cost)+'.<div style="margin-top:6px"><b>조건</b> · OVR '+CFG.TW_OVR+' 이하 · 잠재력 B 이하 · 프로 '+CFG.TW_YEARS+'시즌 이상 · '+CFG.TW_AGE+'~'+KINDS.tw.age+'세 (모두 충족)</div>'
-      :g==='pitch'?'새 구종을 배우거나 포심 대신 투심을 주무기로 바꿔요. 1인 '+money(KINDS.pitch.cost)+'. '+move
+      :g==='pitch'?'새 구종을 배우거나 포심 대신 투심을 주무기로 바꿔요. 지금 가진 구종과 잘 맞는 추천 구종이 맨 위에 나와요. 1인 '+money(KINDS.pitch.cost)+'. '+move
       :'타자는 수비 위치를, 투수는 선발과 불펜을 바꿔요. 1인 '+money(KINDS.pos.cost)+'. '+move)+'</div>';
     var prev=(S.bmTwoWay||{})[num(S.year)],body='',res=prev&&!win?(prev.results||[]).filter(function(r){return mine(r.kind);}):[];
     if(res.length)body+='<div class="card" style="padding:10px;margin-bottom:10px"><b>'+num(S.year)+' 결과</b>'+res.map(function(r){return '<div style="padding:5px 0;border-bottom:1px solid var(--line,#293952)"><b>'+esc(r.name)+'</b> · '+esc(KINDS[r.kind||'tw'].name)+' '+esc(r.tier||'')+' — '+esc(r.txt)+'</div>';}).join('')+'</div>';
@@ -29567,12 +29591,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* =========================================================
      1) 투수 구종 목록
      ========================================================= */
-  var PITCH_W=[['슬라이더',30],['체인지업',20],['커브',18],['포크',14],['투심',9],['커터',8],['싱커',7],['스플리터',6],['스위퍼',6],['서클체인지업',5]];
+  var PITCH_W=[['슬라이더',30],['체인지업',20],['커브',18],['포크',14],['투심',9],['커터',8],['싱커',7],['스플리터',6],['스위퍼',6],['서클체인지업',5],['슬로커브',3]];
   /* 같은 계열은 하나만 (체인지업/서클체인지업, 포크/스플리터) */
   var EXCL=[['체인지업','서클체인지업'],['포크','스플리터']];
   function blocked(n,have){return EXCL.some(function(g){return g.indexOf(n)>=0&&g.some(function(x){return x!==n&&have.indexOf(x)>=0;});});}
   /* 희귀 구종: 투수 한 명당 이 확률(%)로 하나가 붙음 */
-  var RARE=[['너클커브',3],['슬로커브',2],['스크루볼',1],['너클볼',0.7],['이퓨스',0.5]];
+  var RARE=[['너클커브',3],['스크루볼',1],['너클볼',0.7],['이퓨스',0.5]];
   var RARE_N=RARE.map(function(x){return x[0];});
   var KNUCKLE_C=78;  /* 너클볼을 받으려면 팀 포수 포구가 이만큼 필요 */
   var ALL_P=['포심'].concat(PITCH_W.map(function(x){return x[0];}),RARE_N);
@@ -30022,8 +30046,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
      ========================================================= */
   var SYN=[['투심','커터','몸쪽·바깥쪽'],['포심','커브','높낮이'],['포심','포크','높낮이'],['포심','스플리터','높낮이'],['슬라이더','체인지업','좌우'],['슬라이더','서클체인지업','좌우'],['투심','체인지업','같은 궤적']];
   function synergies(l){var have=l.map(function(x){return x.n;});return SYN.filter(function(s){return have.indexOf(s[0])>=0&&have.indexOf(s[1])>=0;}).slice(0,2);}
-  function rawScore(p){
-    var l=window.bmPitches?window.bmPitches(p):null;if(!l||!l.length)return null;
+  function rawScore(p,alt){
+    var l=alt||(window.bmPitches?window.bmPitches(p):null);if(!l||!l.length)return null;
     var v=l.map(function(x){return num(x.v);}).sort(function(a,b){return b-a;});
     while(v.length<3)v.push(35);
     var q=v[0]*0.5+v[1]*0.3+v[2]*0.2,n=l.length,sp=isSP(p);
@@ -30041,6 +30065,24 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     base={y:y,v:{sp:a.sp[1]?a.sp[0]/a.sp[1]:0,rp:a.rp[1]?a.rp[0]/a.rp[1]:0}};return base.v;
   }
   function arsenalDev(p){var r=rawScore(p);if(r==null)return 0;return clamp(r-expected(p)-baseline()[isSP(p)?'sp':'rp'],-12,12);}
+  /* 추천 구종(최대 3개): 성공했을 때 구종 점수가 가장 많이 오르는 것. 희귀 구종은 성공률이 낮아 추천하지 않는다 */
+  var FAM={'슬라이더':'옆으로 휘는 공','스위퍼':'옆으로 휘는 공','커터':'옆으로 휘는 공','커브':'느린 변화구','슬로커브':'느린 변화구','포크':'떨어지는 공','스플리터':'떨어지는 공','체인지업':'완급 조절','서클체인지업':'완급 조절','투심':'땅볼 유도','싱커':'땅볼 유도'};
+  window.bmPitchSuggest=function(p){
+    var l=window.bmPitches?window.bmPitches(p):null;if(!l)return [];
+    var now=rawScore(p,l),old=synergies(l),fam={};l.forEach(function(x){if(FAM[x.n])fam[FAM[x.n]]=1;});
+    var c=window.bmPitchCandidates(p).filter(function(n){return !window.bmPitchIsRare(n);}).map(function(n,i){
+      var a,why='',f=FAM[n],nw=0;
+      if(n==='투심 주력'){a=[{n:'투심',v:num(p.control,60)+2}].concat(l.filter(function(x){return x.n!=='포심'&&x.n!=='투심';}));why='제구가 좋은 투수';}
+      else{
+        a=l.concat([{n:n,v:num(p.stuff,65)+1}]);
+        var g=synergies(a).filter(function(q){return (q[0]===n||q[1]===n)&&old.indexOf(q)<0;})[0];
+        if(g&&synergies(a).length>old.length)why=(g[0]===n?g[1]:g[0])+' 조합 · '+g[2];
+        else if(f&&!fam[f]){nw=1;why='새 계열 · '+f;}
+      }
+      return {n:n,w:why,g:rawScore(p,a)-now,f:nw,i:i};
+    }).filter(function(x){return x.w&&x.g>0;}).sort(function(a,b){return b.g-a.g||b.f-a.f||a.i-b.i;});
+    var used={};return c.filter(function(x){var k=FAM[x.n]||x.n;if(used[k])return false;used[k]=1;return true;}).slice(0,3);
+  };
   window.bmArsenalDev=arsenalDev;window.bmPitchSynergies=function(p){var l=window.bmPitches?window.bmPitches(p):null;return l?synergies(l):[];};
 
   /* =========================================================
@@ -37513,7 +37555,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmMgrStay=function(){return rel()>=30;};
   window.bmMgrPay=function(){var m=mg();return m?Math.round(num(m.salary)*(rel()<48?1.2:1)*10)/10:0;};
   if(typeof window.bmExtendCurrentManager==='function'){
-    var ex=window.bmExtendCurrentManager;window.bmExtendCurrentManager=function(){if(!window.bmMgrStay()){alert(mg().name+' 감독이 재계약을 원하지 않습니다.');return;}var m=mg();if(m)m.salary=window.bmMgrPay();return ex.apply(this,arguments);};
+    var ex=window.bmExtendCurrentManager;window.bmExtendCurrentManager=function(){if(!window.bmMgrStay()){alert(mg().name+(mg().bmQuit?' 감독은 은퇴를 선언했습니다.':' 감독이 재계약을 원하지 않습니다.'));return;}var m=mg();if(m)m.salary=window.bmMgrPay();return ex.apply(this,arguments);};
   }
   if(typeof window.bmHook==='function'){
     window.bmHook('nextMonth','SEC172/mgr',function(prev){return function(){var m=S?idx():0,r=prev.apply(this,arguments);try{if(S&&S.teams&&idx()!==m)month();}catch(e){console.error('SEC172',e);}return r;};});
@@ -42103,6 +42145,52 @@ html{touch-action:manipulation}
   }
   window.bmFAFill=fill;
   ['loadGame','nextMonth','advanceMonth'].forEach(function(n){bmHook(n,'SEC229',function(prev){return function(){if(n!=='loadGame')try{fill();}catch(e){console.error('SEC229',e);}var r=prev.apply(this,arguments);if(n==='loadGame')try{fill();}catch(e){console.error('SEC229',e);}return r;};});});
+})();
+</script>
+<script>
+/* ===== SECTION 230: 감독·코치도 나이를 먹는다 — 60대부터 능력 저하, 은퇴 ===== */
+(function(){
+  'use strict';
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function say(m,l){S.news=S.news||[];S.news.push({text:m,level:l,year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
+  var NAME={head:'수석코치',farm:'2군 감독',pitching:'투수코치',batting:'타격코치',defense:'수비·주루코치',battery:'배터리코치'};
+  /* 은퇴 확률: 코치는 60세, 감독은 63세부터 */
+  function quit(a){return a<60?0:a<62?0.05:a<64?0.12:a<66?0.22:a<68?0.38:a<70?0.6:0.85;}
+  function drop(a){return a<60?0:a<64?(Math.random()<0.5?1:0):a<67?1:ri(1,2);}
+  function dev(c){c.devBonus=Math.max(1,Math.round((num(c.ability)-60)/8));}
+  /* 1월: 한 살씩 */
+  function older(c){
+    var o=c.coaches||{};
+    Object.keys(o).forEach(function(k){var x=o[k];if(!x)return;x.age=num(x.age||48)+1;var d=drop(x.age);if(d){x.ability=Math.max(60,num(x.ability)-d);dev(x);}});
+    var m=c.manager;if(m){m.age=num(m.age||48)+1;var q=drop(m.age-3);if(q){var f=['tactics','management','development'][ri(0,2)];m[f]=Math.max(60,num(m[f])-q);}}
+    (c.retiredPool||[]).forEach(function(x){x.age=num(x.age||40)+1;});c.retiredPool=(c.retiredPool||[]).filter(function(x){return num(x.age)<58;});
+    (c.candidates||[]).forEach(function(x){x.age=num(x.age||45)+1;});
+  }
+  /* 11월: 은퇴 선언 */
+  function leave(c){
+    var o=c.coaches||{},n=0,list=[];
+    Object.keys(o).forEach(function(k){
+      var x=o[k];if(!x||n>=2||Math.random()>=quit(num(x.age)))return;n++;
+      var y=window.bmMakeCoach(NAME[k]||x.role,{ability:ri(68,77),age:ri(38,50),originTag:'2군 코치 내부 승격',noForeign:true});o[k]=y;
+      list.push(x.name+' '+(NAME[k]||x.role));
+      say('[코치 은퇴] '+x.name+' '+(NAME[k]||x.role)+'('+x.age+'세)가 지도자 생활을 마칩니다. 2군에서 올라온 '+y.name+' 코치(능력 '+y.ability+')가 자리를 잇습니다. [코칭스태프]에서 다른 후보로 바꿀 수 있습니다.','high');
+    });
+    var m=c.manager;
+    if(m&&!m.isInterim&&Math.random()<quit(num(m.age)-3)){
+      m.bmQuit=1;c.managerDecisionPending=true;window.bmBuildExternalManagers();list.push(m.name+' 감독');
+      say('[감독 은퇴] '+m.name+' 감독('+m.age+'세)이 은퇴를 선언했습니다. [코칭스태프]에서 다음 감독을 정하세요.','high');
+    }
+    if(list.length&&window.bmToast)window.bmToast(list.join(' · ')+' 은퇴','t-info');
+  }
+  window.__bm230={older:older,leave:leave};
+  var st=window.bmMgrStay;
+  if(typeof st==='function')window.bmMgrStay=function(){var m=S&&S.coaching&&S.coaching.manager;return m&&m.bmQuit?false:st.apply(this,arguments);};
+  bmHook('nextMonth','SEC230',function(prev){return function(){
+    var pm=S?num(S.month):0,r=prev.apply(this,arguments);
+    try{if(S&&S.coaching&&num(S.month)!==pm){if(pm===12&&num(S.month)===1)older(S.coaching);else if(pm===10&&num(S.month)===11)leave(S.coaching);}}catch(e){console.error('SEC230',e);}
+    return r;
+  };});
 })();
 </script>
 </body></html>
