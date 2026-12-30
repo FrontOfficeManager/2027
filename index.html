@@ -4831,7 +4831,11 @@ window.bmTradeRatio=function(other,outgoing,incoming){
   const multi=outgoing.length>1||incoming.length>1;
   /* 특급 유망주(25세 이하 · 잠재력 A 이상): 가진 구단은 훨씬 비싸게 본다 */
   const prem=bmEliteP;
-  const vOut=outgoing.reduce((n,p)=>n+tvOf(p,multi)+prem(p)*.5,0),vIn=incoming.reduce((n,p)=>n+tvOf(p,multi)+prem(p),0);
+  /* 여러 명이 오갈 때: 평범한 선수 여럿으로 스타를 살 수 없게, 79부터 값이 가파르게 오른다 */
+  const star=p=>!multi||p.foreign||p.asianQuota?0:Math.pow(Math.max(0,Number(p.overall)-78),1.5)*(Number(p.age)>=35?.3:Number(p.age)>=33?.6:1);
+  const outV=outgoing.map(p=>tvOf(p,multi)+prem(p)*.5+star(p)).sort((a,b)=>b-a);
+  /* 받는 쪽보다 많이 얹어 줄 때: 가장 좋은 선수 말고 덤으로 붙는 선수는 60%만 쳐준다 */
+  const vOut=outV.reduce((n,v,i)=>n+v*(i>=incoming.length?.6:1),0),vIn=incoming.reduce((n,p)=>n+tvOf(p,multi)+prem(p)+star(p),0);
   return {vOut,vIn,ratio:vIn>0?(vOut/vIn):0,min:((other.style==='리빌딩형'&&incoming.some(p=>p.age>=30))?0.95:0.98)+busy()};
 };
 window.bmTradeAccepts=function(other,outgoing,incoming){
@@ -13601,6 +13605,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     }
     return S.draftPicks[year];
   }
+  /* 지명권의 값(억): 현금 트레이드 몸값(OVR·나이·계약 반영)과 견준다 */
+  const PICKV={1:11,2:4.5,3:2},PICKO={1:77,2:73,3:69},pv=q=>{try{return __bm182.price(q);}catch(e){return 99;}};
   const pickKid=q=>Number(q.age)<=25&&Number(q.pot)>82;   /* 핵심 유망주 */
   const pickClosed=()=>[8,9,10].includes(Number(S&&S.month));
   const pickLocked=q=>q.foreign||q.asianQuota||q.rookie||q.releaseProtected||q.retirementProtected||(typeof bmIsLockedRealPlayer==='function'&&bmIsLockedRealPlayer(q));
@@ -13625,10 +13631,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const aiTargets=(S.teams||[]).filter(t=>Number(t.id)!==Number(userTeam.id)&&!(window.bmGMBlocked&&window.bmGMBlocked(t.id)));
     const usedIds=new Set();
     const sellRows=myPicks.map((pk,idx)=>{
-      const minOvr=pk.round===1?74:(pk.round===2?69:65), maxOvr=pk.round===1?81:(pk.round===2?74:70);
+      const V=PICKV[pk.round]||2;
       for(let off=0;off<aiTargets.length;off++){
         const buyer=aiTargets[(idx+off)%aiTargets.length];
-        const targetPlayer=(buyer?.players||[]).filter(q=>!pickLocked(q)&&!pickKid(q)&&!usedIds.has(q.id)&&q.overall>=minOvr&&q.overall<=maxOvr).sort((a,b)=>b.overall-a.overall)[0];
+        const targetPlayer=(buyer?.players||[]).filter(q=>!pickLocked(q)&&!pickKid(q)&&!usedIds.has(q.id)&&!bmCoreStar(q,buyer)&&Number(q.years)>0&&pv(q)<=V&&pv(q)>=V*.5&&q.overall<=PICKO[pk.round]).sort((a,b)=>pv(b)-pv(a)||b.overall-a.overall)[0];
         if(buyer&&targetPlayer){
           usedIds.add(targetPlayer.id);
           return `<tr><td>${pk.year} ${pk.round}R (${pk.originTeamName} 원소유)</td><td>${buyer.name} · <b>${targetPlayer.name}</b> (${targetPlayer.pos}, OVR ${targetPlayer.overall})</td><td><button type="button" class="primary" onclick="bmExecPickForPlayer('${pk.id}',${buyer.id},${targetPlayer.id})">지명권 양도 · 영입</button></td></tr>`;
@@ -13638,10 +13644,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     }).filter(Boolean).join('');
 
     const aiPicks=picks.filter(p=>Number(p.ownerTeamId)!==Number(userTeam.id)&&!p.traded&&!(window.bmGMBlocked&&window.bmGMBlocked(p.ownerTeamId))).slice(0,9);
-    const myTradeable=(userTeam.players||[]).filter(q=>!pickLocked(q)&&!pickKid(q)&&q.overall>=65&&q.overall<=80).sort((a,b)=>b.overall-a.overall);
+    const myTradeable=(userTeam.players||[]).filter(q=>!pickLocked(q)&&!pickKid(q)&&!bmCoreStar(q,userTeam)&&Number(q.years)>0&&q.overall>=62).sort((a,b)=>pv(a)-pv(b));const sentIds=new Set();
     const buyRows=aiPicks.map((pk,i)=>{
-      const minOvr=pk.round===1?73:(pk.round===2?68:64), maxOvr=pk.round===1?80:(pk.round===2?74:70);
-      const sendP=myTradeable.find(q=>q.overall>=minOvr&&q.overall<=maxOvr);
+      const V=PICKV[pk.round]||2,sendP=myTradeable.find(q=>!sentIds.has(q.id)&&pv(q)>=V*1.1&&pv(q)<=V*1.8);
+      if(sendP)sentIds.add(sendP.id);
       if(!sendP)return '';
       return `<tr><td>${pk.year} ${pk.round}R (${pk.originTeamName})</td><td>우리 <b>${sendP.name}</b> (${sendP.pos}, OVR ${sendP.overall})</td><td><button type="button" class="primary" onclick="bmExecPlayerForPick('${pk.id}',${sendP.id})">선수 양도 · 지명권 확보</button></td></tr>`;
     }).filter(Boolean).join('');
@@ -13663,7 +13669,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const p=(seller?.players||[]).find(x=>Number(x.id)===Number(playerId));
     if(!pk||!seller||!p||Number(pk.ownerTeamId)!==Number(userTeam.id))return;
     if(pickClosed()){alert('트레이드 기간이 마감되어 확정할 수 없습니다.');return;}
-    if(pickKid(p)){alert('상대 구단이 핵심 유망주는 지명권과 바꾸지 않겠다고 합니다.');return;}
+    if(pickKid(p)||pv(p)>(PICKV[pk.round]||2)||p.overall>PICKO[pk.round]){alert('상대 구단이 이 지명권으로는 내줄 수 없는 선수라고 합니다.');return;}
     if(pickLocked(p)){alert('보호 중이거나 고정된 선수는 트레이드할 수 없습니다.');return;}
     if(typeof window.bmOrgCount==='function'&&window.bmOrgCount(userTeam)>=68){alert('소속 정원 68명을 초과해 지명권 트레이드로 선수를 받을 수 없습니다. 선수단 정리 후 다시 진행해 주세요.');return;}
     const tradedOut=picks.filter(x=>Number(x.originTeamId)===Number(userTeam.id)&&Number(x.ownerTeamId)!==Number(userTeam.id)).length;
