@@ -24440,7 +24440,8 @@ body.bm-club-dark:not(.bm-club-mono):not(.bm-light) #bmLoader .bm-ld-handle,body
   }
   /* 사용자가 직접 누른 경우에만 로딩창을 띄우고, 내부에서 이어서 부르는 경우는 그대로 실행 */
   function wrap(name,label,when){
-    var orig=window[name];if(typeof orig!=='function')return;
+    var orig0=window[name],orig=orig0;if(typeof orig0!=='function')return;
+    if(/^(advanceMonth|nextMonth|loadGame)$/.test(name))orig=function(){var a=this,b=arguments;return window.bmBatch(function(){return orig0.apply(a,b);});};
     var w=function(){
       var self=this,args=arguments;
       if(depth>0||!userEvent()||(when&&!when.apply(self,args))){
@@ -25479,7 +25480,8 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   function grade(a){a=num(a);return a>=80?'상':a>=68?'중':'하';}
   window.bmAptGrade=grade;
   var FULL_INN=600;   /* 한 시즌 풀타임 기준: 그 포지션에서 수비 600이닝 이상(주전으로 한 시즌) */
-  function isPit(p){return /투수|선발|계투|셋업|마무리|구원|릴리프|불펜/.test(String(p&&p.pos||''));}
+  var PT={};   /* 포지션 이름 → 투수 여부 (같은 판정을 수만 번 되풀이하지 않게) */
+  function isPit(p){var k=String(p&&p.pos||''),v=PT[k];return v===undefined?PT[k]=/투수|선발|계투|셋업|마무리|구원|릴리프|불펜/.test(k):v;}
   function isHitter(p){return !!p&&!isPit(p)&&typeof p.pos==='string';}
 
   /* ---------- 1) 적성 생성 ---------- */
@@ -25539,6 +25541,7 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
     var share={},mx=1;
     pool.forEach(function(p){var st=p.stats||{},a=num(st.season&&st.season.pa),b=num(st.priorSeason&&st.priorSeason.pa);share[p.id]=num(t.w)+num(t.l)>=40?a/Math.max(1,(num(t.w)+num(t.l))*4):Math.max(a,b)/560;});
     var pref=function(p,pos){return p?Math.min(1,share[p.id]||0)*3.5+(p.pos===pos?2.5:0):0;};
+    var AP=new Map(),apt=function(p,pos){var a=AP.get(p);if(a===undefined){a=ensureApt(p);AP.set(p,a);}return a?num(a[pos],0):0;};
     var used={},rows=[];
     ORDER.forEach(function(pos){
       var best=null,bs=-1e9;
@@ -26071,12 +26074,18 @@ body.bm-light .bm-conv-est>div{background:#f6f7f9}
   window.BM_FA_SCARCITY=SC;
   function grp(p){var pos=String(p&&p.pos||'');if(/선발/.test(pos))return '선발';if(isPit(p))return '불펜';if(/좌익|중견|우익|외야/.test(pos))return '외야수';return pos||'기타';}
   var scCache={key:'',map:{}};
+  var AC={};
+  function alignOf(t){
+    if(!window.bmTeamDefAlign)return null;
+    var k=S.year+'/'+S.month+'/'+t.w+'/'+t.l,a=t.players||[];for(var i=0;i<a.length;i++){var q=a[i],s=q.stats||{};k+='|'+q.id+','+q.overall+','+q.pos+','+q.squad+','+(q.onIL?1:0)+(num(q.injury)>0?1:0)+','+(s.season&&s.season.pa||0)+','+(s.priorSeason&&s.priorSeason.pa||0);}
+    var c=AC[t.id];if(c&&c.k===k)return c.v;c=AC[t.id]={k:k,v:window.bmTeamDefAlign(t)};return c.v;
+  }
   function teamNeedVal(t,g,p){
     var pl=(t.players||[]).filter(function(x){return x.squad==='1군'&&!x.onIL;});if(pl.length<15)pl=t.players||[];
     var ov=function(x){return num(x.overall,60);};
     if(g==='선발'){var sp=pl.filter(function(x){return /선발/.test(String(x.pos||''));}).map(ov).sort(function(a,b){return b-a;});return {cur:sp[4]!=null?sp[4]:50,me:ov(p)};}
     if(g==='불펜'){var rp=pl.filter(function(x){return isPit(x)&&!/선발/.test(String(x.pos||''));}).map(ov).sort(function(a,b){return b-a;});return {cur:rp[5]!=null?rp[5]:50,me:ov(p)};}
-    var al=window.bmTeamDefAlign?window.bmTeamDefAlign(t):null;if(!al)return {cur:99,me:0};
+    var al=alignOf(t);if(!al)return {cur:99,me:0};
     var pen=window.bmAptPenalty||function(){return 0;},ap=function(x,pos){var a=window.bmEnsurePosApt?window.bmEnsurePosApt(x):null;return a?num(a[pos]):80;};
     var rows=al.rows.filter(function(r){return g==='외야수'?/좌익|중견|우익/.test(r.pos):r.pos===g;});
     if(g==='지명타자')rows=al.rows.filter(function(r){return r.pos==='지명타자';});
@@ -40879,9 +40888,20 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     });
     if(!L.length)return 0;var s=L.reduce(function(a,x){return a+x[1];},0),r=Math.random()*s;for(var i=0;i<L.length;i++){r-=L[i][1];if(r<=0){S.bmSvY.id=L[i][0];break;}}return S.bmSvY.id;
   }
+  /* 팀 세이브 합계는 그대로 두고, 시즌 내내 뒷문을 지킨 투수에게 대부분을 맡긴다. 평균자책 5점을 넘기면 자리를 내준다 */
+  CFG.hold=[.74,.92];
+  function hold(pit,sv,ws,ls){
+    var sum=sv.reduce(function(a,b){return a+b;},0);if(sum<2)return;
+    var room=function(i){return Math.max(0,num(pit[i].d.g)-ws[i]-ls[i]);},b=-1,bs=0;
+    pit.forEach(function(r,i){if(r.p.pos==='선발'||room(i)<4)return;var v=r.b&&r.b.v||{},k=num(v.sv),e=num(v.outs)>=45?num(v.er)*27/num(v.outs):0;if(k>=3&&e<=5&&k>bs){bs=k;b=i;}});
+    if(b<0)sv.forEach(function(v,i){if(v>(b<0?0:sv[b])&&room(i)>=4)b=i;});if(b<0)return;
+    var want=Math.min(room(b),Math.round(sum*(CFG.hold[0]+Math.random()*(CFG.hold[1]-CFG.hold[0]))));
+    while(sv[b]<want){var j=-1;sv.forEach(function(v,i){if(i!==b&&v>0&&(j<0||v>sv[j]))j=i;});if(j<0)break;sv[j]--;sv[b]++;}
+  }
   /* pit: 이번 달 투수들, sv: 나눠 준 세이브, used: 승패로 쓴 등판, w: 팀 승 */
   window.bmSvBoost=function(pit,sv,ws,ls,w){
     try{
+      hold(pit,sv,ws,ls);
       var id=pick();if(!id||w<=0)return;var i=pit.findIndex(function(r){return String(r.p.id)===String(id);});if(i<0)return;
       var room=Math.max(0,num(pit[i].d.g)-ws[i]-ls[i]),want=Math.min(room,Math.floor(w*.60+Math.random()));if(want<=sv[i])return;sv[i]=want;
       /* 늘어난 만큼 같은 팀 다른 투수의 세이브를 줄여 팀 합계가 크게 튀지 않게 */
@@ -42418,6 +42438,33 @@ html{touch-action:manipulation}
     var pm=S?num(S.month):0;try{league();}catch(e){console.error('SEC231',e);}
     var r=prev.apply(this,arguments);
     try{if(S&&num(S.month)!==pm){var L=all();L.forEach(late);L.forEach(rise);L.forEach(peak);if(num(S.month)===1)L.forEach(fade);}}catch(e){console.error('SEC231',e);}
+    return r;
+  };});
+})();
+</script>
+<script>
+/* ===== SECTION 232: 한 달 진행·불러오기 안에서는 같은 화면을 마지막에 한 번만 그린다 ===== */
+(function(){
+  'use strict';
+  var d=0,cur=null,pend=null;
+  window.bmBatch=function(fn){
+    d++;
+    try{return fn();}
+    finally{d--;if(!d&&pend!==null){var p=pend;pend=null;try{window.render(p);}catch(e){console.error('SEC232',e);}}}
+  };
+  bmHook('render','SEC232/batch',function(prev){return function(pg){
+    if(d>0&&arguments.length===1&&pg===cur){pend=pg;return;}   /* 지금 보고 있는 화면을 다시 그리는 경우만 미룬다 */
+    if(d>0)pend=null;cur=pg;return prev.apply(this,arguments);
+  };});
+  /* 시즌 중 한 달은 브리핑 화면 뒤에서 이어서 처리된다. 다 끝나면 한 번 다시 그려 예산·새 제안을 맞춘다 */
+  var tm=0;
+  bmHook('advanceMonth','SEC232/after',function(prev){return function(){
+    var y=S?S.year*100+S.month:0,r=prev.apply(this,arguments),n=0;clearInterval(tm);
+    if(S&&!S.monthDone)tm=setInterval(function(){
+      if(++n>400||!S){clearInterval(tm);return;}
+      if(!S.monthDone&&S.year*100+S.month===y)return;
+      clearInterval(tm);setTimeout(function(){if(cur==='home'&&!d)try{window.render('home');}catch(e){}},200);   /* 입장 수입·새 제안이 뒤이어 들어온다 */
+    },250);
     return r;
   };});
 })();
