@@ -1903,6 +1903,93 @@ window.bmSaveMain=function(state){
   },700);
   return true;
 };
+/* ===== 큰 저장 보관소: 시즌 자동저장·슬롯은 IndexedDB에 둔다 (localStorage 한도 약 5MB) =====
+   - 나머지 코드는 그대로 localStorage로 읽고 쓴다. 맨 아래층에서 해당 키만 메모리 사본 + IndexedDB로 돌린다.
+   - 현재 진행(bm2027_v3)은 localStorage에 두고, 자리가 없을 때만 이쪽으로 넘친다.
+   - bm2027_acc_idx: 키 → 1 보관 중 / 0 지움. 0일 때만 '사용자가 지운 것'으로 본다.
+   - IndexedDB를 못 쓰는 브라우저에서는 예전 방식 그대로 동작한다. */
+(function(){
+  var ls;try{ls=window.localStorage;}catch(e){return;}if(!ls||window.bmCold)return;
+  var P=Object.getPrototypeOf(ls),IDX='bm2027_acc_idx',DB='bm2027',ST='saves';
+  var g=P.getItem,s=P.setItem,r=P.removeItem,kf=P.key,ld=Object.getOwnPropertyDescriptor(P,'length');
+  if(!ld||!ld.get||!ld.configurable)return;
+  var M=new Map(),db=null,ok=false,done=false,busy=0,wait=[],bc=null,ver={};
+  function cold(k){return /(^|__)bm2027_(autosave_season|slot_[123])$/.test(k);}
+  function main(k){return /(^|__)bm2027_v3$/.test(k);}
+  function idx(){try{return JSON.parse(g.call(ls,IDX)||'{}')||{};}catch(e){return {};}}
+  function mark(k,v){try{var o=idx();if(o[k]===v)return;if(v==null)delete o[k];else o[k]=v;s.call(ls,IDX,JSON.stringify(o));}catch(e){}}
+  function settle(){busy--;if(!busy){var w=wait;wait=[];w.forEach(function(f){f();});}}
+  function put(k,v){   /* v==null: 지우기 */
+    var n=ver[k]=(ver[k]||0)+1;busy++;
+    var end=function(good){
+      if(ver[k]===n){
+        if(good){if(v!=null){r.call(ls,k);mark(k,1);}try{if(bc)bc.postMessage(k);}catch(e){}}
+        else if(v!=null){   /* 보관소에 못 썼으면 예전 자리에 */
+          try{s.call(ls,k,v);M.delete(k);mark(k,null);}catch(e){try{if(window.bmToast)window.bmToast('저장 공간에 기록하지 못했습니다. 저장 화면에서 파일로 내보내 주세요.','t-bad');}catch(x){}}
+        }
+      }
+      settle();
+    };
+    try{var t=db.transaction(ST,'readwrite'),o=t.objectStore(ST),fin=false,once=function(x){if(fin)return;fin=true;end(x);};if(v==null)o.delete(k);else o.put(v,k);t.oncomplete=function(){once(true);};t.onabort=t.onerror=function(){once(false);};}catch(e){end(false);}
+  }
+  function set(k,v){v=String(v);M.set(k,v);if(g.call(ls,k)===null)mark(k,1);put(k,v);}   /* 옛 자리에 사본이 있으면 기록이 끝난 뒤에 표시 */
+  P.getItem=function(k){if(this===ls&&ok){k=String(k);if(M.has(k))return M.get(k);}return g.apply(this,arguments);};
+  P.setItem=function(k,v){
+    if(this!==ls||!ok)return s.apply(this,arguments);k=String(k);
+    if(cold(k)){set(k,v);return;}
+    if(!main(k))return s.apply(this,arguments);
+    try{s.call(ls,k,v);}catch(e){set(k,v);return;}   /* 자리가 없으면 넘친다 */
+    if(M.has(k)){M.delete(k);mark(k,null);put(k,null);}
+  };
+  P.removeItem=function(k){
+    k=String(k);if(this===ls&&(cold(k)||main(k)&&M.has(k))){mark(k,0);if(ok){M.delete(k);put(k,null);}}
+    return r.call(this,k);
+  };
+  function extra(){var a=[];M.forEach(function(v,k){if(g.call(ls,k)===null)a.push(k);});return a;}
+  P.key=function(i){if(this!==ls||!M.size)return kf.apply(this,arguments);var n=ld.get.call(ls);return i<n?kf.call(ls,i):extra()[i-n]||null;};
+  Object.defineProperty(P,'length',{configurable:true,enumerable:ld.enumerable,get:function(){var n=ld.get.call(this);return this===ls&&M.size?n+extra().length:n;}});
+  var C=window.bmCold={
+    on:function(){return ok;},
+    has:function(k){return M.has(String(k));},
+    /* 사용자가 지운 것이 확실한가 / 있어야 하는데 지금 못 읽는가 */
+    removed:function(k){return !(cold(k)||main(k))||idx()[k]===0||!(k in idx())&&(ok||cold(k)===false);},
+    missing:function(k){return !ok&&idx()[k]===1&&g.call(ls,k)===null;},
+    lost:function(){if(ok)return false;var o=idx();return Object.keys(o).some(function(k){return C.missing(k);});},
+    idle:function(){return new Promise(function(z){if(!busy)z();else{wait.push(z);setTimeout(z,8000);}});}
+  };
+  C.ready=new Promise(function(res){
+    var fin=function(y){if(done)return;done=true;ok=!!y;if(ok)try{move();}catch(e){}res(ok);};
+    /* 읽어 온 뒤: localStorage에 남은 옛 자리의 저장을 옮긴다 */
+    function move(){
+      var I=idx(),n=ld.get.call(ls),L=[],i,k;for(i=0;i<n;i++){k=kf.call(ls,i);if(k&&(cold(k)||main(k)&&M.has(k)))L.push(k);}
+      M.forEach(function(v,k){if(I[k]===0){M.delete(k);put(k,null);}});
+      L.forEach(function(k){
+        var v=g.call(ls,k);
+        if(M.has(k)&&I[k]!==1){r.call(ls,k);mark(k,1);return;}        /* 옮기던 중에 멈춘 것: 보관소가 새것 */
+        if(main(k)){M.delete(k);mark(k,null);put(k,null);return;}
+        M.set(k,v);put(k,v);
+      });
+    }
+    var tm=setTimeout(function(){fin(false);},5000);
+    try{
+      var q=indexedDB.open(DB,1);
+      q.onupgradeneeded=function(){q.result.createObjectStore(ST);};
+      q.onerror=q.onblocked=function(){clearTimeout(tm);fin(false);};
+      q.onsuccess=function(){
+        if(done){q.result.close();return;}
+        db=q.result;db.onversionchange=function(){db.close();ok=false;};db.onclose=function(){ok=false;};
+        try{
+          var c=db.transaction(ST).objectStore(ST).openCursor();
+          c.onsuccess=function(){var x=c.result;if(x){if(typeof x.value==='string')M.set(String(x.key),x.value);x.continue();}else{clearTimeout(tm);fin(true);}};
+          c.onerror=function(){clearTimeout(tm);M.clear();fin(false);};
+        }catch(e){clearTimeout(tm);fin(false);}
+      };
+    }catch(e){clearTimeout(tm);fin(false);}
+  });
+  /* 다른 탭에서 바뀐 저장 */
+  try{bc=new BroadcastChannel('bm2027_saves');bc.onmessage=function(e){var k=String(e.data);if(!ok)return;var n=ver[k]||0;try{var q=db.transaction(ST).objectStore(ST).get(k);q.onsuccess=function(){if((ver[k]||0)!==n)return;if(typeof q.result==='string')M.set(k,q.result);else M.delete(k);};}catch(x){}};}catch(e){}
+  C.ready.then(function(y){if(!y)return;try{var b=document.getElementById('bmContinueBtn');if(b&&(localStorage.getItem('bm2027_v3')||localStorage.getItem('bm2027_autosave_season')))b.style.display='inline-block';}catch(e){}});
+})();
 /* 저장 키를 읽기 전에는 대기 중인 저장을 먼저 기록하고, 저장 키에 직접 쓰면(슬롯 불러오기 등) 대기 저장을 취소한다.
    계정 분리(SECTION 계정) 래퍼보다 먼저 설치되므로 계정별 키(bm2027_acc_*__bm2027_v3)도 함께 처리된다. */
 (function(){
@@ -26578,9 +26665,10 @@ body.bm-light:not(.bm-pregame) #content .bm-mission-card{background:#ffffff!impo
     var spans=[].slice.call(c.querySelectorAll('.split .sub')).filter(function(s){return s.textContent.trim()==='마지막 저장 크기';});
     if(!spans.length)return;
     var u=usage(),pct=Math.min(100,Math.round(u.tot/LIMIT*100));
-    var html='<div class="bm-storage" style="margin:12px 0 10px"><div class="split"><span class="sub">브라우저 저장 공간</span><b>'+mb(u.tot)+' / 약 5MB ('+pct+'%)</b></div>'+
-      '<div class="bm-u-capbar" style="margin:6px 0"><i style="width:'+Math.max(2,pct)+'%;'+(pct>=80?'background:var(--u-bad,#ff6b6b)':'')+'"></i></div>'+
-      '<div class="sub" style="font-size:12px;line-height:1.5">현재 저장 '+mb(u.main)+' · 시즌 자동저장 '+mb(u.auto)+(u.slot?' · 슬롯 '+mb(u.slot):'')+(u.other>50000?' · 다른 계정·게스트 '+mb(u.other):'')+'. 선수 기록은 저장할 때 자동으로 줄여서 보관합니다.'+(pct>=80?' <b style="color:var(--u-bad,#ff6b6b)">공간이 부족해지고 있어요. 쓰지 않는 슬롯을 지우거나 파일로 내보내기로 백업해 두세요.</b>':'')+'</div>'+(window.bmStorageOthers&&window.bmStorageOthers()>50000?'<button type="button" style="margin-top:8px" onclick="bmStorageTidy()">다른 계정 사본 지우기</button>':'')+'</div>';
+    var big=!!(window.bmCold&&bmCold.on());if(big)pct=0;
+    var html='<div class="bm-storage" style="margin:12px 0 10px"><div class="split"><span class="sub">브라우저 저장 공간</span><b>'+mb(u.tot)+(big?' 사용':' / 약 5MB ('+pct+'%)')+'</b></div>'+
+      (big?'':'<div class="bm-u-capbar" style="margin:6px 0"><i style="width:'+Math.max(2,pct)+'%;'+(pct>=80?'background:var(--u-bad,#ff6b6b)':'')+'"></i></div>')+
+      '<div class="sub" style="font-size:12px;line-height:1.5">현재 저장 '+mb(u.main)+' · 시즌 자동저장 '+mb(u.auto)+(u.slot?' · 슬롯 '+mb(u.slot):'')+(u.other>50000?' · 다른 계정·게스트 '+mb(u.other):'')+'. '+(big?'시즌 자동저장과 슬롯은 한도가 큰 보관소에 따로 두어 5MB 제한을 받지 않습니다.':window.bmCold&&bmCold.lost()?'<b style="color:var(--u-bad,#ff6b6b)">슬롯과 시즌 자동저장을 지금 읽지 못하고 있어 비어 보일 수 있습니다. 지워진 것이 아니니 페이지를 새로고침해 주세요.</b> ':'선수 기록은 저장할 때 자동으로 줄여서 보관합니다.')+(pct>=80?' <b style="color:var(--u-bad,#ff6b6b)">공간이 부족해지고 있어요. 쓰지 않는 슬롯을 지우거나 파일로 내보내기로 백업해 두세요.</b>':'')+'</div>'+(window.bmStorageOthers&&window.bmStorageOthers()>50000?'<button type="button" style="margin-top:8px" onclick="bmStorageTidy()">다른 계정 사본 지우기</button>':'')+'</div>';
     spans[0].closest('.split').insertAdjacentHTML('afterend',html);
   }
   if(typeof window.bmHook==='function'){
@@ -26740,8 +26828,19 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
   function scoped(u,k){return 'bm2027_acc_'+u+'__'+k;}
   function rank(raw){try{var o=window.bmParseSave(raw);return {t:Number(o&&o.bmSavedAt)||0,s:(Number(o&&o.year)||0)*100+(Number(o&&o.month)||0)};}catch(e){return {t:0,s:0};}}
   function newer(a,b){var A=rank(a),B=rank(b);if(A.t&&B.t)return A.t>B.t?1:(A.t<B.t?-1:0);return A.s>B.s?1:(A.s<B.s?-1:0);}
-  function syncLog(u){try{return JSON.parse(localStorage.getItem(scoped(u,'cloudsync'))||'{}')||{};}catch(e){return {};}}
-  function writeSyncLog(u,o){try{localStorage.setItem(scoped(u,'cloudsync'),JSON.stringify(o));}catch(e){}}
+  function coldReady(){return window.bmCold?bmCold.ready:Promise.resolve();}
+  /* 보관소에 둔 저장의 맞춤 기록은 따로 적는다: 예전 버전 화면이 열려 있어도 '지운 저장'으로 보지 않게 */
+  var BIG=/^bm2027_(autosave_season|slot_[123])$/;
+  function syncLog(u){
+    var rd=function(k){try{return JSON.parse(localStorage.getItem(scoped(u,k))||'{}')||{};}catch(e){return {};}},a=rd('cloudsync'),b=rd('cloudsync_big');
+    Object.keys(b).forEach(function(k){if(k==='sig'||k==='srv'){a[k]=a[k]||{};Object.keys(b[k]||{}).forEach(function(q){a[k][q]=b[k][q];});}else a[k]=b[k];});return a;
+  }
+  function writeSyncLog(u,o){
+    var a={},b={},on=window.bmCold&&bmCold.on(),to=function(k){return on&&BIG.test(k)?b:a;};
+    Object.keys(o).forEach(function(k){if(k==='sig'||k==='srv')Object.keys(o[k]||{}).forEach(function(q){var t=to(q);(t[k]=t[k]||{})[q]=o[k][q];});else to(k)[k]=o[k];});
+    try{localStorage.setItem(scoped(u,'cloudsync'),JSON.stringify(a));if(on||localStorage.getItem(scoped(u,'cloudsync_big')))localStorage.setItem(scoped(u,'cloudsync_big'),JSON.stringify(b));}catch(e){}
+  }
+  window.__bmSyncLog=syncLog;
   function metaOf(k,raw){
     if(k==='bm2027_slotmeta')return {};
     try{var o=window.bmParseSave(raw);var t=(o.teams||[]).find(function(x){return Number(x.id)===Number(o.user);})||{};
@@ -26799,11 +26898,11 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
   function upload(keys,force){
     var c=cloudUser();if(!c||!keys.length)return Promise.resolve(false);
     uploading=true;setStatus('saving');
-    return token().then(function(tk){
+    return coldReady().then(token).then(function(tk){
       var rows=[],dels=[],list=[],src={};
       var lg0=syncLog(c.username);
       /* 마지막으로 올린 것과 같으면 다시 올리지 않는다 */
-      keys.forEach(function(k){var raw=localStorage.getItem(scoped(c.username,k));if(raw){if(force||!synced(lg0,k,raw)){list.push([k,raw]);src[k]=raw;}}else if(lg0[k])dels.push(k);});
+      keys.forEach(function(k){var raw=localStorage.getItem(scoped(c.username,k));if(raw){if(force||!synced(lg0,k,raw)){list.push([k,raw]);src[k]=raw;}}else if(lg0[k]&&(!window.bmCold||bmCold.removed(scoped(c.username,k))))dels.push(k);});
       var p=rowsOf(c.uid,list).then(function(x){rows=x;});
       if(list.length)p=p.then(function(){return req('/rest/v1/saves?on_conflict=user_id,slot',{method:'POST',token:tk,prefer:'resolution=merge-duplicates,return=minimal',body:rows});});
       dels.forEach(function(k){p=p.then(function(){return req('/rest/v1/saves?user_id=eq.'+encodeURIComponent(c.uid)+'&slot=eq.'+encodeURIComponent(k),{method:'DELETE',token:tk,prefer:'return=minimal'});});});
@@ -26831,7 +26930,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
   function pull(c,opts){
     opts=opts||{};
     setStatus('saving','서버에서 불러오는 중');
-    return token().then(function(tk){
+    return coldReady().then(token).then(function(tk){
       var base='/rest/v1/saves?user_id=eq.'+encodeURIComponent(c.uid);
       /* 먼저 정보만 받아 비교하고, 서버가 더 최신인 저장만 내용을 내려받는다 */
       return req(base+'&select=slot,meta,updated_at',{token:tk}).then(function(rows){
@@ -26840,7 +26939,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
         rows.forEach(function(r){
           have[r.slot]=1;at[r.slot]=r.updated_at;
           var loc=localStorage.getItem(scoped(c.username,r.slot)),m=r.meta||{};
-          if(!loc){want.push(r.slot);return;}
+          if(!loc){if(window.bmCold&&bmCold.missing(scoped(c.username,r.slot)))return;want.push(r.slot);return;}   /* 지금 못 읽는 저장은 덮어쓰지 않는다 */
           var srvSame=!!(lg.srv&&lg.srv[r.slot])&&lg.srv[r.slot]===Date.parse(r.updated_at);
           if(r.slot==='bm2027_slotmeta'){if(srvSame){if(!synced(lg,r.slot,loc))up.push(r.slot);return;}if(Date.parse(r.updated_at||0)>Number(lg[r.slot]||0))want.push(r.slot);return;}
           if(srvSame&&synced(lg,r.slot,loc)){if(!m.z&&CAN_PACK)up.push(r.slot);return;}   /* 예전 형식은 한 번만 작은 형식으로 다시 올린다 */
@@ -26870,7 +26969,7 @@ window.bmAskCeil=function(){try{var cap=(typeof S!=='undefined'&&S&&Number(S.sal
       writeSyncLog(c.username,lg);
       setStatus('ok');
       var p=up.length?upload(up,true):Promise.resolve(true);
-      return p.then(function(){return {got:got,up:up};});
+      return p.then(function(){return window.bmCold?bmCold.idle():0;}).then(function(){return {got:got,up:up};});   /* 새로고침 전에 기록이 끝나도록 */
     }).catch(function(e){if(status.state!=='expired')setStatus('offline',errText(e));return {got:[],up:[],err:e};});
   }
   window.bmCloudPull=function(){var c=cloudUser();return c?pull(c):Promise.resolve(null);};
@@ -42163,13 +42262,14 @@ html{touch-action:manipulation}
     var u=user(),ids={},n=0,i,k,m;if(!u)return 0;
     for(i=0;i<localStorage.length;i++){k=localStorage.key(i);m=/^bm2027_acc_(.+?)__bm2027_/.exec(k||'');if(m&&m[1]!==u)ids[m[1]]=1;}
     Object.keys(ids).forEach(function(id){
-      var lg=null;try{lg=JSON.parse(R.get(pre(id)+'cloudsync')||'null');}catch(e){}
+      if(window.bmCold&&KS.some(function(q){return bmCold.missing(pre(id)+q);}))return;   /* 아직 못 읽은 저장이 있으면 건드리지 않는다 */
+      var lg=null;try{lg=window.__bmSyncLog?window.__bmSyncLog(id):null;}catch(e){}
       if(!lg||!lg.sig)return;
       var L=KS.filter(function(q){return R.get(pre(id)+q);});
       if(!L.length||!L.every(function(q){return lg.sig[q]===sig(R.get(pre(id)+q));}))return;
       L.forEach(function(q){n+=sz(pre(id)+q,R.get(pre(id)+q));});
       /* 맞춤 기록도 함께 지워야 다음 로그인 때 '지운 저장'으로 보고 서버 것을 지우지 않는다 */
-      if(del){R.rem(pre(id)+'cloudsync');L.forEach(function(q){R.rem(pre(id)+q);});}
+      if(del){R.rem(pre(id)+'cloudsync');R.rem(pre(id)+'cloudsync_big');L.forEach(function(q){R.rem(pre(id)+q);});}
     });
     return n;
   }
