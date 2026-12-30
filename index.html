@@ -751,12 +751,12 @@ function bmOrgTrimPool(team,ok){
        → 나이 비중을 낮추고 현재 기량·잠재력 비중을 올리며, 가망이 낮은 저연차(24세 이하·잠재력 78 미만·OVR 62 미만)를 먼저 정리 */
     const age=Number(p.age)||25,pot=Number(p.pot)||70,ovr=Number(p.overall)||60;
     let s=0.2*age-0.25*pot-0.6*ovr;
-    if(age<=24&&pot<82&&ovr<70)s+=7;
+    if(age<=24&&pot<73&&ovr<70)s+=7;
     if(age>=26&&ovr>=66)s-=7;
     if(age>=34&&ovr>=70)s-=4;
     if(age>=33&&ovr>=65)s-=4;
     if(Number(p.draftYear||p.bmDraftYear||0)>=yr)s-=8;
-    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=25&&pot>=80){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(pot>=83)s-=14;else if(k<=3)s-=7;}if((dy>0||p.bmDevOrigin)&&age<=(p.bmDevOrigin?27:25)&&(Number(p.bmFin)>=75||p.bmCustom))s-=28;if(Number(p.bmDevConv)>=yr)s-=26;else if(p.bmDevOrigin&&age<=26)s-=7;   /* 구단이 가능성을 보고 있는 선수 */}
+    {const dy=Number(p.draftYear||p.bmDraftYear||0);if(dy>0&&age<=25&&pot>=76){const k=yr-dy;if(k<=0)s-=20;else if(k===1)s-=16;else if(pot>=80)s-=14;else if(k<=3)s-=7;}if((dy>0||p.bmDevOrigin)&&age<=(p.bmDevOrigin?27:25)&&(Number(p.bmFin)>=75||p.bmCustom))s-=28;if(Number(p.bmDevConv)>=yr)s-=26;else if(p.bmDevOrigin&&age<=26)s-=7;   /* 구단이 가능성을 보고 있는 선수 */}
     if(p.squad==='잔류군')s+=3;
     return s;
   };
@@ -844,6 +844,14 @@ function releaseScore(p){
   const oldPenalty=(age>=35&&ovr<70&&!bmHasSolidPerformance(p))?18:0;
   return ovr*0.7+pot*0.2+perfBonus+youthBonus-oldPenalty;
 }
+/* 26세 이하에 잠재력 B-(73) 이상이거나, 같은 포지션에서 두 번째 안에 드는 백업(투수는 1군)은 정리 대상으로 권하지 않는다 */
+function bmReleaseKeep(p,t){
+  const o=Number(p.overall||0),a=Number(p.age||0),pit=/투수|선발|불펜|계투|셋업|마무리/.test(String(p.pos||''));
+  if(a<=26&&Number(p.pot||0)>=73)return true;
+  if(a>=34||o<60)return false;
+  if(pit)return p.squad==='1군'&&o>=64;
+  return ((t&&t.players)||[]).filter(q=>q!==p&&q.id!==p.id&&!q.released&&q.pos===p.pos&&Number(q.overall||0)>o).length<2;
+}
 function openReleaseReview(){const _domCnt=T().players.filter(p=>!p.foreign&&!p.released).length;let candidates=T().players.filter(p=>!p.foreign&&!p.released).map(p=>{
   const solid=bmHasSolidPerformance(p);
   const seasons=Math.max(Number(p.careerStats?.seasons||0),Number(p.teamServiceSeasons||0));
@@ -851,10 +859,11 @@ function openReleaseReview(){const _domCnt=T().players.filter(p=>!p.foreign&&!p.
   const isFreshRookie=dy>0?(Number(S?.year||2027)-dy<=1):(!!p.rookie&&Number(p.age||0)<=20);
   const retirement=!solid&&Number(p.age||0)>=34&&Number(p.overall||0)<73&&!p.retirementProtected;
   const oldUseless=!solid&&Number(p.age||0)>=34&&Number(p.overall||0)<73;
-  const stalledLow=!solid&&!isFreshRookie&&(seasons>=2||Number(p.age||0)>=23)&&Number(p.overall||0)<68&&Number(p.pot||0)<77;
-  const bloatTrim=!solid&&!isFreshRookie&&_domCnt>52&&p.squad!=='1군'&&Number(p.overall||0)<70&&Number(p.pot||0)<78;
+  const useful=bmReleaseKeep(p,T());
+  const stalledLow=!solid&&!isFreshRookie&&!useful&&(seasons>=2||Number(p.age||0)>=23)&&Number(p.overall||0)<66;
+  const bloatTrim=!solid&&!isFreshRookie&&!useful&&_domCnt>58&&p.squad!=='1군'&&Number(p.overall||0)<68;
   const release=!retirement&&(oldUseless||stalledLow||bloatTrim)&&!p.releaseProtected;
-  const reason=retirement?"34세 이상·기량 하락 및 최근 성적 부진 (은퇴 권고)":release?(oldUseless?"34세 이상·팀 내 전력 기여도 부족":bloatTrim?"선수단 정원 초과·1군 승격 경쟁력 부족":"데뷔 후 수 시즌 경과·성적 및 성장 정체"):(solid?"주전·핵심 전력 (정리 대상 제외)":"현재는 정리 우선순위가 낮음");
+  const reason=retirement?"34세 이상·기량 하락 및 최근 성적 부진 (은퇴 권고)":release?(oldUseless?"34세 이상·팀 내 전력 기여도 부족":bloatTrim?"선수단 정원 초과·1군 승격 경쟁력 부족":"데뷔 후 수 시즌 경과·성적 및 성장 정체"):(solid?"주전·핵심 전력 (정리 대상 제외)":useful?(Number(p.age||0)<=26&&Number(p.pot||0)>=73?"아직 클 여지가 있는 선수":"백업으로 활용 가능"):"현재는 정리 우선순위가 낮음");
   return {...p,suggested:retirement?"retire":release?"release":"keep",reason};
 }).sort((a,b)=>{
   const rank=x=>x.suggested==='release'?0:(x.suggested==='retire'?1:2);
@@ -29267,9 +29276,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 결과 확률: big 대성공 · ok 성공 · meh 보통 · fail 실패 · ruin 대실패 */
   var KINDS={
     tw:{name:'투타 전향',cost:1,age:28,odds:{big:0.10,ok:0.20,meh:0.30,fail:0.25,ruin:0.15}},
-    pos:{name:'포지션 변경',cost:0.5,age:36,odds:{big:0,ok:0.30,meh:0.40,fail:0.20,ruin:0.10}},
-    role:{name:'보직 변경',cost:0.5,age:36,odds:{big:0,ok:0.30,meh:0.40,fail:0.20,ruin:0.10}},
-    pitch:{name:'구종 추가',cost:0.5,age:36,odds:{big:0.10,ok:0.30,meh:0.30,fail:0.20,ruin:0.10}}
+    pos:{name:'포지션 변경',cost:0.5,age:36,odds:{big:0,ok:0.32,meh:0.56,fail:0.10,ruin:0.02}},
+    role:{name:'보직 변경',cost:0.5,age:36,odds:{big:0,ok:0.32,meh:0.56,fail:0.10,ruin:0.02}},
+    pitch:{name:'구종 추가',cost:0.5,age:36,odds:{big:0.10,ok:0.30,meh:0.50,fail:0.08,ruin:0.02}}
   };
   var CFG={TW_MAX:2,ETC_MAX:3,TW_OVR:70,TW_POT:78,TW_YEARS:3,TW_AGE:24};window.BM_CAREER=KINDS;
   function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
@@ -29334,7 +29343,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function oddsOf(p,kind,target,team){
     var o=KINDS[kind].odds,s=shiftOf(p,kind,target,team);
     var good=o.big+o.ok,bad=o.fail+o.ruin;
-    var g2=Math.max(0.10,Math.min(good+0.15,good+s)),b2=Math.max(0.15,Math.min(bad+0.10,bad-s));
+    var g2=Math.max(0.10,Math.min(good+0.15,good+s)),b2=kind==='tw'?Math.max(0.15,Math.min(bad+0.10,bad-s)):Math.max(0.05,Math.min(bad+0.05,bad-s));
     var meh=Math.max(0,1-g2-b2);
     return {big:good?g2*o.big/good:0,ok:good?g2*o.ok/good:0,meh:meh,fail:b2*o.fail/bad,ruin:b2*o.ruin/bad};
   }
