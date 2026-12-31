@@ -1163,8 +1163,8 @@ function finance(){let payroll=capPayroll(T());return head("FINANCE & CONTRACTS"
 function save(){const autosaveOn=!(S&&S.settings&&S.settings.autosave===false);const savedKB=(()=>{try{const raw=localStorage.getItem('bm2027_v3')||'';return raw?Math.round(raw.length/1024):0;}catch(e){return 0;}})();const ver=(typeof BM_SAVE_VERSION!=='undefined')?BM_SAVE_VERSION:3;return head("SAVE & SETTINGS","저장 · 설정","진행 상황을 브라우저 또는 파일로 저장하고, 게임 환경을 설정합니다.")+`<div class="card"><h3>세이브 관리</h3><div class="actions"><button class="primary" onclick="saveGame()">현재 게임 저장</button><button onclick="loadGame()">저장 게임 불러오기</button><button onclick="bmExportSaveFile()">파일로 내보내기 (.json)</button><button onclick="document.getElementById('bmImportSaveInput')?.click()">파일에서 불러오기 (.json)</button><input id="bmImportSaveInput" type="file" accept=".json,application/json" style="display:none" onchange="bmImportSaveFile(this)"><button class="danger" onclick="bmConfirmAction('새 게임 시작','현재 진행 중인 화면을 닫고 처음 화면으로 돌아갈까요?',()=>location.reload(),'새 게임 시작',true)">새 게임</button></div><div class="notice">저장 데이터는 현재 브라우저에 보관되며, 버전이 바뀌거나 다른 브라우저로 옮길 때는 <b>파일로 내보내기(.json)</b>를 이용하면 안전하게 이어서 플레이할 수 있습니다.</div><div class="split" style="margin-top:10px"><span class="sub">마지막 저장 크기</span><b>${savedKB?savedKB+'KB':'-'}</b></div><div class="split"><span class="sub">세이브 버전</span><b>v${ver}</b></div></div><div class="card"><h3>게임 설정</h3><div class="split" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>화면 테마</b><div class="sub">다크/라이트 모드를 전환합니다.</div></div><button onclick="bmToggleLightMode()">테마 전환</button></div><div class="split" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>시즌 자동저장</b><div class="sub">월 진행 시 현재 게임을, 시즌 종료(10→11월) 시점에 시즌 스냅샷을 자동 저장합니다.</div></div><button class="${autosaveOn?'primary':''}" onclick="bmToggleAutosave()">${autosaveOn?'켜짐':'꺼짐'}</button></div><div class="split" style="padding:10px 0"><div><b>가이드 · 튜토리얼</b><div class="sub">규칙 가이드북과 취임 튜토리얼을 다시 볼 수 있습니다.</div></div><span class="actions"><button onclick="openGuide()">가이드북</button><button onclick="bmReplayTutorial()">튜토리얼 다시 보기</button><button onclick="bmOpenDiagnostics()">시스템 진단</button></span></div><div class="notice">자동저장을 끄더라도 [현재 게임 저장]과 파일 내보내기는 항상 사용할 수 있습니다.</div></div>`}
 function contracts(){let eligible=eligibleBirdPlayers(T()),selected=T().franchiseExceptionId,contractWindow=[1,2].includes(S.month);return head("PLAYER CONTRACTS","연봉 계약","오프시즌 선수단 연봉 협상과 프랜차이즈 예외 선수 지정을 관리합니다.",`<button class="primary" onclick="openSalaryContract()" ${contractWindow?"":"disabled"}>선수 연봉 협상</button>`)+`<div class="notice">${contractWindow?"현재 연봉 계약 기간입니다. 선수별 연봉 협상과 프랜차이즈 예외 선수 지정을 진행할 수 있습니다.":"연봉 계약은 비시즌 1~2월에 진행됩니다. 현재는 계약 현황만 확인할 수 있습니다."}</div><div class="grid two"><div class="card"><h3>프랜차이즈 예외 선수</h3><div class="notice">KBO 2027 규정 기준: 구단 소속선수 등록 이력 7시즌 이상인 선수 중 매년 1명을 지정할 수 있습니다. 해당 선수의 연봉·계약금·옵션 보수 중 50%만 상위 40명 샐러리캡 산정에 반영됩니다. 실제 지급액은 줄어들지 않습니다.</div><div class="split"><span>현재 지정 선수</span><b>${selected?(T().players.find(p=>p.id===selected)||{}).name||"지정 정보 확인 필요":"없음"}</b></div><label class="field">프랜차이즈 예외 선수 선택<select id="birdChoice"><option value="">지정 해제 / 미지정</option>${eligible.map(p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${p.name} · ${p.age}세 · ${p.pos} · ${p.teamServiceSeasons}시즌 · ${money(playerCapValue(p))}</option>`).join("")}</select></label><button class="primary" onclick="setBirdPlayer()" ${eligible.length&&contractWindow?'':'disabled'}>지정 적용</button><div class="sub" style="margin-top:9px">자격 선수 ${eligible.length}명 · 구단당 1명 · 매 시즌 재지정</div>${eligible.map(p=>`<div class="split" style="padding:7px 0;border-bottom:1px solid #293952"><span>${p.name} · ${p.pos}<div class="sub">등록 ${p.teamServiceSeasons}시즌 · OVR ${p.overall}</div></span><span class="tag ${p.id===selected?'good':'warn'}">${p.id===selected?'지정 중':'지정 가능'}</span></div>`).join("")||'<div class="empty">7시즌 이상 등록 이력을 충족한 선수가 없습니다.</div>'}</div><div class="card"><h3>샐러리캡 현황</h3><div class="metric">${money(capRoom(T()))}</div><div class="muted">남은 샐러리캡</div><div class="split" style="margin-top:14px"><span>${S.year}시즌 상한액</span><b>${money(bmSalaryCapForYear(S.year))}</b></div><div class="split"><span>상위 40명 산정 보수</span><b>${money(capPayroll(T()))}</b></div><div class="split"><span>실제 선수단 연봉 합계</span><b>${money(T().players.reduce((a,p)=>a+(p.salary||0),0))}</b></div><div class="notice">실제 지급 연봉과 샐러리캡 산정액은 다를 수 있습니다. 외국인·신인 제외, 상위 40명 기준, 예외 선수 50% 감액이 적용됩니다.</div></div></div><div class="card" style="margin-top:14px"><h3>선수단 연봉 계약 대상</h3><div class="tablewrap"><table><thead><tr><th>선수</th><th>포지션</th><th>나이</th><th>OVR</th><th>현재 연봉</th><th>잔여 계약</th><th>Bird</th><th></th></tr></thead><tbody>${T().players.filter(p=>!p.foreign&&!p.rookie&&!(typeof window.bmIsFixedContract==='function'&&window.bmIsFixedContract(p))).sort((a,b)=>b.overall-a.overall).map(p=>`<tr><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.overall}</td><td>${money(p.salary)}</td><td>${window.bmYearsLabel?window.bmYearsLabel(p):(p.years||0)+'년'}</td><td>${p.id===selected?'<span class="tag good">지정</span>':(p.teamServiceSeasons||0)>=7?'<span class="tag">자격</span>':'-'}</td><td><button onclick="openSalaryContract(${p.id})" ${contractWindow?"":"disabled"}>계약</button></td></tr>`).join("")}</tbody></table></div></div>`}
 function setBirdPlayer(){let id=Number(document.getElementById("birdChoice").value)||null;if(id&&!eligibleBirdPlayers(T()).some(p=>p.id===id)){alert("7시즌 이상 등록 자격을 충족한 선수만 지정할 수 있습니다.");return}T().franchiseExceptionId=id;addlog(id?`프랜차이즈 예외 선수 지정: ${T().players.find(p=>p.id===id).name}`:"프랜차이즈 예외 선수 지정 해제");render("contracts")}
-function openSalaryContract(id){if(![1,2].includes(S.month)){alert("선수 연봉 계약은 비시즌 1~2월에만 진행할 수 있습니다.");return}let list=T().players.filter(p=>!p.foreign&&!p.rookie),p=id?list.find(x=>x.id===id):list[0];if(!p){alert("연봉 계약 대상 선수가 없습니다.");return}document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수 연봉 계약</h2><div class="sub">${p.name} · ${p.age}세 · ${p.pos} · OVR ${p.overall} · 기존 ${money(p.salary)}</div><label class="field">계약 선수<select id="contractPlayer" onchange="openSalaryContract(+this.value)">${list.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${x.name} · ${x.pos} · OVR ${x.overall}</option>`).join("")}</select></label><label class="field">연간 연봉 (억 원)<input id="contractSalary" type="number" min="0.1" max="40" step="0.1" value="${Math.min(50,Math.max(.1,p.salary||1)).toFixed(1)}"></label><label class="field">계약 기간<select id="contractYears">${yearsOptions(p.age,Math.min(3,maxContractYears(p.age)))}</select></label><label class="field">계약금 (억 원)<input id="contractBonus" type="number" min="0" max="100" step="0.1" value="0"></label><div class="notice">신규 계약은 연봉과 계약금을 계약 기간으로 나눈 평균 보수를 샐러리캡 산정에 반영합니다. 국내 선수 연봉은 40억, 계약 기간은 나이에 따라 최대 12년까지 적용합니다. 계약금은 구단 예산에서 별도 지출됩니다.</div><button class="primary" onclick="completeSalaryContract(${p.id})">계약 확정</button>`;document.getElementById("modalback").style.display="flex"}
-function completeSalaryContract(id){if(![1,2].includes(S.month)){alert("현재는 연봉 계약 기간이 아닙니다.");return}let p=T().players.find(x=>x.id===id),salary=Number(document.getElementById("contractSalary").value),years=Number(document.getElementById("contractYears").value),bonus=Number(document.getElementById("contractBonus").value||0);if(!p||salary<=0||salary>40||bonus<0||years<1||years>maxContractYears(p.age)){alert("연봉·계약금·기간 조건을 확인해 주세요.");return}let cost=bonus+(Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0);if(T().budget-cost<window.bmSpendFloor(T())){alert("사용 가능 비용이 부족합니다.");return}let old={salary:p.salary,years:p.years,signingBonus:p.signingBonus||0};p.salary=salary;p.years=years;p.signingBonus=bonus;p.optionAnnual=Number(p.optionAnnual||0);p.contractSignedYear=S.year;T().budget-=cost;if((T().franchiseExceptionId===p.id)&&((p.teamServiceSeasons||0)<7)){T().franchiseExceptionId=null}addlog(`연봉 계약 체결: ${p.name} · ${years}년 · 연봉 ${money(salary)} · 계약금 ${money(bonus)}`);closeModal();alert(`${p.name} 선수와 ${years}년 연봉 계약을 체결했습니다.\n샐러리캡 산정액은 자동 갱신됩니다.`);render("contracts")}
+function openSalaryContract(id){if(![1,2].includes(S.month)){alert("선수 연봉 계약은 비시즌 1~2월에만 진행할 수 있습니다.");return}let list=T().players.filter(p=>!p.foreign&&!p.rookie),p=id?list.find(x=>x.id===id):list[0];if(!p){alert("연봉 계약 대상 선수가 없습니다.");return}document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수 연봉 계약</h2><div class="sub">${p.name} · ${p.age}세 · ${p.pos} · OVR ${p.overall} · 기존 ${money(p.salary)}</div><label class="field">계약 선수<select id="contractPlayer" onchange="openSalaryContract(+this.value)">${list.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${x.name} · ${x.pos} · OVR ${x.overall}</option>`).join("")}</select></label><label class="field">연간 연봉 (억 원)<input id="contractSalary" type="number" min="0.1" max="${bmPayMax(40)}" step="0.1" value="${Math.min(50,Math.max(.1,p.salary||1)).toFixed(1)}"></label><label class="field">계약 기간<select id="contractYears">${yearsOptions(p.age,Math.min(3,maxContractYears(p.age)))}</select></label><label class="field">계약금 (억 원)<input id="contractBonus" type="number" min="0" max="100" step="0.1" value="0"></label><div class="notice">신규 계약은 연봉과 계약금을 계약 기간으로 나눈 평균 보수를 샐러리캡 산정에 반영합니다. 국내 선수 연봉은 40억, 계약 기간은 나이에 따라 최대 12년까지 적용합니다. 계약금은 구단 예산에서 별도 지출됩니다.</div><button class="primary" onclick="completeSalaryContract(${p.id})">계약 확정</button>`;document.getElementById("modalback").style.display="flex"}
+function completeSalaryContract(id){if(![1,2].includes(S.month)){alert("현재는 연봉 계약 기간이 아닙니다.");return}let p=T().players.find(x=>x.id===id),salary=Number(document.getElementById("contractSalary").value),years=Number(document.getElementById("contractYears").value),bonus=Number(document.getElementById("contractBonus").value||0);if(!p||salary<=0||salary>bmPayMax(40)||bonus<0||years<1||years>maxContractYears(p.age)){alert("연봉·계약금·기간 조건을 확인해 주세요.");return}let cost=bonus+(Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0);if(T().budget-cost<window.bmSpendFloor(T())){alert("사용 가능 비용이 부족합니다.");return}let old={salary:p.salary,years:p.years,signingBonus:p.signingBonus||0};p.salary=salary;p.years=years;p.signingBonus=bonus;p.optionAnnual=Number(p.optionAnnual||0);p.contractSignedYear=S.year;T().budget-=cost;if((T().franchiseExceptionId===p.id)&&((p.teamServiceSeasons||0)<7)){T().franchiseExceptionId=null}addlog(`연봉 계약 체결: ${p.name} · ${years}년 · 연봉 ${money(salary)} · 계약금 ${money(bonus)}`);closeModal();alert(`${p.name} 선수와 ${years}년 연봉 계약을 체결했습니다.\n샐러리캡 산정액은 자동 갱신됩니다.`);render("contracts")}
 function camp(){let rawC=S.campYear===S.year?S.camp:null;let chosen=rawC?Object.assign({},(typeof CAMPS!=='undefined'?CAMPS.find(x=>x.name===rawC.name):null)||{},rawC):null;return head("SPRING TRAINING","스프링캠프","플레이어가 직접 전지훈련 장소를 선택합니다. 비용은 1개월 구단 전체 캠프 기준입니다.")+`<div class="notice">캠프 비용에는 선수단·코칭스태프의 숙박, 식비, 구장 대관, 훈련시설 및 이동 관련 비용을 포함한 게임 내 추정치를 적용합니다. 캠프 선택 시 즉시 비용이 지출됩니다.</div>${chosen?`<div class="card"><span class="tag good">올해 캠프 확정</span><h3>${chosen.name||'-'}</h3><div class="metric">${money(Number(chosen.cost)||0)}</div><div class="sub">${chosen.country||'해외'} · ${chosen.type||'기본'}</div></div>`:`<div class="grid two">${CAMPS.map((c,i)=>`<div class="card"><div class="split"><b>${c.name}</b><span class="tag">${c.country}</span></div><div class="metric">${money(c.cost)}</div><div class="sub">${c.type} · 약 1개월</div><button style="margin-top:10px" onclick="chooseCamp(${i})" ${T().budget-c.cost<window.bmSpendFloor(T())?'disabled':''}>이 장소로 결정</button></div>`).join("")}</div>`}<div class="notice">국내는 '국내'로 표시합니다. 장소별 효과는 훈련 컨디션과 선수단 사기 보정으로 적용됩니다(프리미엄 유형 컨디션 +8, 저비용 유형 +2, 그 외 +5, 전 유형 사기 +3). 다른 구단이 먼저 선택한 장소는 선택할 수 없습니다.</div>`}
 function chooseCamp(i){let c=CAMPS[i];if(!c||S.campYear===S.year)return;if(T().budget-c.cost<window.bmSpendFloor(T())){alert("캠프 비용이 부족합니다.");return}T().budget-=c.cost;T().players.forEach(p=>{p.condition=Math.min(100,(p.condition||70)+(c.type==="프리미엄"?8:c.type==="저비용"?2:5));p.morale=Math.min(100,(p.morale||70)+3)});S.camp={...c};S.campYear=S.year;addlog(`스프링캠프 확정: ${c.name} · ${money(c.cost)}`);render("camp")}
 function openGuide(){let monthRows=[11,12,1,2,3,4,5,6,7,8,9,10].map(m=>`<tr><td><b>${m}월</b></td><td>${managerMonthTasks(m).map(x=>`<div style="padding:3px 0">• ${x}</div>`).join("")}</td></tr>`).join("");let sections=[['게임 진행','2026년 11월 오프시즌부터 시작합니다. 월간 시뮬레이션이 끝나면 단장실로 자동 이동하고, 주요 소식이 중요도별 색상으로 중앙에 표시됩니다.'],['월별 단장 업무','아래 표는 감독·코치진의 경기 운영 업무가 아니라 단장이 결정할 계약·영입·방출·예산·전력 보강 업무만 정리합니다.'],['선수단','구단은 평균 65명 안팎을 유지하고, 군 복무 선수를 제외해 최대 68명까지 보유합니다. 선수단은 1군·2군·잔류군으로 나뉩니다.'],['육성선수','정원과 별도로 최대 10명까지 둘 수 있습니다. 드래프트 직후 미지명 신인과 한 해 5명까지 계약하고, 방출 시장의 27세 이하 선수에게도 육성 계약을 제안할 수 있습니다. 육성선수는 1군에 등록할 수 없고, 5월부터 정식선수로 전환할 수 있습니다. 코치진의 전환 추천을 두 달 넘게 미루면 다른 구단이 데려갈 수 있습니다. 계약은 3시즌이며 만료되면 재계약하거나 내보냅니다. 한 시즌에 한 명은 집중 육성(1억)으로 더 빨리 키울 수 있습니다. 육성선수 출신이 우리 팀에서 한 시즌 주전으로 뛰면 커스텀 선수 제작권 1장을 얻습니다.'],['군 복무','만 19~28세 미필 국내 선수는 12월에 자원 입대할 수 있고, 단장은 연중 직접 입대를 결정할 수 있습니다. 만 29세까지 복무하지 않은 선수는 시즌 전환 때 강제 입대합니다. 복무 기간은 18개월이며 복귀 후 2군 또는 잔류군에 배정됩니다.'],['FA·보상','FA 시장에 들어가면 원소속 재계약 선수가 가장 먼저 표시됩니다. 이후 외부 FA를 확인하고 계약 조건을 제시합니다. 보상은 A등급 보호 20명·선수+200%(없으면 300%), B등급 보호 25명·선수+100%(없으면 200%)이며, C등급은 선수 보상 없이 전년도 연봉 150% 금전 보상입니다(KBO 규정과 동일).'],['외국인·아시아쿼터','외국인 선수는 신규 연봉 및 구단 합산 한도를 확인해야 합니다. 일본·대만 선수는 아시아쿼터 후보로 표시됩니다. 일반 외국인 중간 계투 영입은 제한됩니다(게임 밸런스 규칙 · 실제 KBO는 포지션 제한 없음).'],['샐러리캡·프랜차이즈 예외','2027시즌 상한액은 151억 1,709만원입니다. 구단 상위 40명 보수 기준이며, 7시즌 이상 소속선수 등록 이력이 있는 선수 1명을 예외 선수로 지정하면 해당 선수 보수(연봉·계약금·옵션 포함)의 50%를 산정액에서 제외합니다.'],['연봉 계약','연봉 계약은 비시즌 1~2월에 진행합니다. 선수별 연봉·기간·계약금을 협상하고 프랜차이즈 예외 선수를 지정할 수 있습니다.'],['스프링캠프','미국·괌·호주·일본·대만·국내 14개 장소 중 하나를 선택합니다. 표시 비용은 구단 전체 약 1개월 기준의 게임 내 추정치입니다.'],['감독·현장 요구','단장실에서 감독과 코치진이 요구하는 보강 포지션을 확인할 수 있습니다. 요구사항은 현재 선수단의 포지션 수와 전력 수준에 따라 갱신됩니다.'],['전력 분석팀 선수단 정리','전력 분석팀 추천 명단을 먼저 검토합니다. 선수별 방출 금지와 은퇴 권고 금지를 설정하고, 최종 승인한 선수만 정리합니다. 설정은 이후에도 유지됩니다.'],['주요 소식 색상','중요도 높음은 빨강, 보통은 노랑, 낮음은 초록으로 표시합니다. 월간 시뮬레이션 종료 후 중앙 팝업에서 확인하고 단장실 소식에서 다시 볼 수 있습니다.'],['신인·해외 진출','매년 9월 시즌 종료와 함께 신인 드래프트가 열립니다. 1~3라운드는 직접 지명하고(1라운드는 후보 15명 중), 4~11라운드는 자동 진행됩니다. 드래프트는 2027년 9월(2028년 드래프트 클래스)부터 적용되며, 해외 진출은 단장이 결정하지 않고 선수의 의사에 따라 12월에 자동 결정됩니다. 포스팅은 등록 7시즌 이상, 해외 FA는 등록 8시즌 이상이며, 일본은 OVR 85 이상, 미국은 OVR 89 이상에 해당 리그 진출 의지 75% 이상이어야 합니다. 포스팅비는 진출 즉시 입금됩니다.']];document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><div class="eyebrow">GAME MANUAL</div><h2>FRONT OFFICE MANAGER 2027 가이드북</h2>${sections.map(x=>`<div style="padding:12px 0;border-bottom:1px solid #293952"><b>${x[0]}</b><div class="sub" style="margin-top:5px">${x[1]}</div></div>`).join("")}<h3 style="margin-top:18px">월별 단장 업무표</h3><div class="tablewrap"><table><thead><tr><th>월</th><th>단장이 결정할 업무</th></tr></thead><tbody>${monthRows}</tbody></table></div>`;document.getElementById("modalback").style.display="flex"}
@@ -2259,6 +2259,8 @@ function bmPayBonus(t,b,years,name){const now=bmBonusNow(b),rest=Math.round((b-n
 /* FA 시세는 구단 수입과 같은 비율로 오른다 */
 function bmFAIdx(){try{return Math.pow(1.035,Math.max(0,bmCapSeasonYear(S.year,S.month)-2027));}catch(e){return 1;}}
 window.bmFASplit=bmFASplit;window.bmBonusNow=bmBonusNow;window.bmPayBonus=bmPayBonus;window.bmFAIdx=bmFAIdx;
+/* 2027년 기준 상한 n억을 그해 시세에 맞춘다 */
+function bmPayMax(n){return Math.round(n*Math.max(1,bmFAIdx()));}window.bmPayMax=bmPayMax;
 function bmOptionLabel(opt,n){n=Math.max(1,Math.min(3,Number(n)||1));return opt==="player"?`선수 옵션 +${n}년`:opt==="team"?`구단 옵션 +${n}년`:opt==="mutual"?`상호 옵션 +${n}년`:"없음";}
 function bmOptionN(id){return Math.max(1,Math.min(3,Number(document.getElementById(id)?.value)||1));}
 /* 선수가 느끼는 옵션의 값(옵션 연봉 대비): 선수 옵션은 길수록 좋고 구단 옵션은 길수록 묶인다 */
@@ -2298,7 +2300,7 @@ function offerFA(id){
   const defY=o.years||Math.min(3,maxContractYears(p.age));
   window.__bmFaId=id;const __tot=typeof window.bmFAExpectedTotal==='function'?window.bmFAExpectedTotal(p,p.salary,defY):p.salary*defY,ask=o.counterSalary||Math.max(.5,Math.round((__tot-bmFAExpectedBonus(p,p.salary,defY))/defY*10)/10);
   const defBonus=o.counterBonus??o.bonus??bmFAExpectedBonus(p,p.salary,defY);
-  const initS=Math.min(80,Number(o.counterSalary||o.salary||ask));
+  const initS=Math.min(bmPayMax(80),Number(o.counterSalary||o.salary||ask));
   const pendAmt=Number(p.bmPendingFAOptAmt||0);
   const initOpt=Math.round(pendAmt*defY*10)/10;
   const initTotal=Math.round((defBonus+initS*defY+initOpt)*10)/10;
@@ -2307,9 +2309,9 @@ function offerFA(id){
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>${p.name} FA 계약 협상</h2>
     <div class="sub">${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 연평균 요구액 ${money(p.salary)}${p.bmGradeSalary?` · 최근 ${p.bmGradeYears||3}시즌 평균 ${money(p.bmGradeSalary)}`:''}</div>
     ${homeLoyalty>0?`<div class="notice" style="border-color:#f0c66b">팀 로열티 <b>${Math.round(homeLoyalty*100)}%</b> · 원소속 구단 제안을 시장가보다 낮게 평가합니다.</div>`:''}
-    <label class="field">연봉 (억 원)<input id="faSalary" type="number" min="0.1" max="80" step="0.1" value="${initS.toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
+    <label class="field">연봉 (억 원)<input id="faSalary" type="number" min="0.1" max="${bmPayMax(80)}" step="0.1" value="${initS.toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
     <label class="field">계약 기간<select id="faYears" onchange="bmUpdateFATotalPreview();if(window.bmOptNote)bmOptNote('faOut',${p.id})">${yearsOptions(p.age,defY)}</select></label>
-    <label class="field">계약금 (억 원)<input id="faBonus" type="number" min="0" max="200" step="0.1" value="${Number(defBonus).toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
+    <label class="field">계약금 (억 원)<input id="faBonus" type="number" min="0" max="${bmPayMax(200)}" step="0.1" value="${Number(defBonus).toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
     <label class="field">계약 옵션<select id="faOption" onchange="bmUpdateFATotalPreview()"><option value="none">없음</option><option value="player">선수 옵션</option><option value="team">구단 옵션</option><option value="mutual">상호 옵션</option></select></label>
     ${bmOptionYearsField('faOptionN','bmUpdateFATotalPreview',o.optionN)}
     ${window.bmOptField?window.bmOptField('faOut',p,o.optout):''}
@@ -2322,7 +2324,7 @@ function submitFABid(id){
   const p=S.fa.find(x=>x.id===id); if(!p)return;
   if(Number(p.originTeam)!==Number(S.user)&&typeof window.bmFABanActive==='function'&&window.bmFABanActive(T())){alert('경쟁균형세 하한 미달 제재로 이번 FA 시장에서는 외부 FA 영입이 금지됩니다. 원소속 FA 재계약만 가능합니다.');return;}
   const salary=Number(document.getElementById("faSalary").value),years=Number(document.getElementById("faYears").value),bonus=Number(document.getElementById("faBonus").value||0),option=document.getElementById("faOption").value;
-  if(!Number.isFinite(salary)||salary<=0||salary>80||bonus<0||bonus>200||years<1||years>maxContractYears(p.age)){alert("연봉·계약금·계약 기간을 확인해 주세요.");return;}
+  if(!Number.isFinite(salary)||salary<=0||salary>bmPayMax(80)||bonus<0||bonus>bmPayMax(200)||years<1||years>maxContractYears(p.age)){alert("연봉·계약금·계약 기간을 확인해 주세요.");return;}
   const optionN=option==="none"?1:bmOptionN("faOptionN");
   if(option!=="none"&&years+optionN>12){alert("옵션 기간을 포함한 총 계약 기간은 12년을 넘을 수 없습니다. 계약 기간이나 옵션 기간을 줄여 주세요.");return;}
   const optout=window.bmOptRead?window.bmOptRead('faOut',years):0;if(optout<0){alert('옵트아웃은 2년 뒤면 3년 이상, 3년 뒤면 4년 이상 계약에만 넣을 수 있습니다.');return;}
@@ -2361,8 +2363,8 @@ function submitFABid(id){
   }else{
     const reqMult=score<0.78?1.10:1.04;
     const rawCounterTotal=Math.max(Math.round(expectedTotal*(1-homeLoyalty*0.65)*reqMult*10)/10, Math.round(_faEvalTot*1.03*10)/10);
-    const counterBonus=Math.min(200,Math.round(expBonus*reqMult*10)/10);
-    const counterSalary=Math.min(80,Math.max(0.5,Math.round(((rawCounterTotal-counterBonus)/years)*10)/10));
+    const counterBonus=Math.min(bmPayMax(200),Math.round(expBonus*reqMult*10)/10);
+    const counterSalary=Math.min(bmPayMax(80),Math.max(0.5,Math.round(((rawCounterTotal-counterBonus)/years)*10)/10));
     const counterTotal=Math.round((counterBonus+counterSalary*years)*10)/10;
     S.faOffers[id]={salary,years,bonus,option,optionN,optout,status:"역제안",counterSalary,counterBonus,counterTotal,optionLabel:bmOptionLabel(option,optionN)};
     addlog(`${p.name} FA 협상 역제안: ${years}년 총액 ${money(counterTotal)} (계약금 ${money(counterBonus)} + 연봉 ${money(counterSalary)}) 요구`);
@@ -2581,7 +2583,7 @@ function openSalaryContract(id){
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수 연봉 계약 협상</h2>
     <div class="sub">${p.name} · ${p.age}세 · ${p.pos} · OVR ${p.overall} · 기존 ${money(p.salary)}</div>
     <label class="field">계약 선수<select id="contractPlayer" onchange="openSalaryContract(+this.value)">${list.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${x.name} · ${x.pos} · OVR ${x.overall}</option>`).join("")}</select></label>
-    <label class="field">연간 연봉 (억 원)<input id="contractSalary" type="number" min="0.1" max="40" step="0.1" value="${Math.min(50,Math.max(.1,p.salary||1)).toFixed(1)}"></label>
+    <label class="field">연간 연봉 (억 원)<input id="contractSalary" type="number" min="0.1" max="${bmPayMax(40)}" step="0.1" value="${Math.min(50,Math.max(.1,p.salary||1)).toFixed(1)}"></label>
     <div class="field"><b>계약 기간</b><div class="notice">1년 단년 계약 (고정)</div></div>
     <label class="field">계약금 (억 원)<input id="contractBonus" type="number" min="0" max="100" step="0.1" value="0"></label>
     <div class="notice">일반 연봉 계약은 1년 단년 계약이며, 주전·핵심 국내 선수는 FA 시장 화면의 [비FA 다년계약] 탭에서 2~5년 연장 계약을 제안할 수 있습니다.</div>
@@ -2591,7 +2593,7 @@ function openSalaryContract(id){
 function completeSalaryContract(id){
   if(![1,2].includes(S.month)){alert("현재는 연봉 계약 기간이 아닙니다.");return;}
   const p=T().players.find(x=>x.id===id),salary=Number(document.getElementById("contractSalary").value),years=1,bonus=Number(document.getElementById("contractBonus").value||0);
-  if(!p||salary<=0||salary>40||bonus<0){alert("연봉·계약금 조건을 확인해 주세요.");return;}
+  if(!p||salary<=0||salary>bmPayMax(40)||bonus<0){alert("연봉·계약금 조건을 확인해 주세요.");return;}
   const total=salary*years+bonus;if(T().budget-total<window.bmSpendFloor(T())){alert("사용 가능 비용이 부족합니다.");return;}
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>연봉 계약 최종 확인</h2>
     <div class="notice">${p.name} 선수와 아래 조건으로 계약합니다. 최종 확정 후 구단 예산과 샐러리캡에 반영됩니다.</div>
@@ -3393,7 +3395,7 @@ function releasedMarket(){S.releasedMarket=S.releasedMarket||[];const pool=S.rel
 function bmReleasedMin(){return typeof window.bmMinSalary==='function'?window.bmMinSalary(Number(S.year)+(Number(S.month)>=11?1:0)):.33;}
 function bmReleasedAsk(p){return Math.max(bmReleasedMin(),Number(p.marketAskSalary||p.salary)||1);}
 function bmReleasedOffer(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available');if(!p)return;const ask=bmReleasedAsk(p);document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>${p.name} 영입 협상</h2><div class="sub">${p.age}세 · ${p.pos} · OVR ${p.overall} · 요구 ${money(ask)}</div><label class="field">연봉 (억 원)<input id="bmReleasedSalary" type="number" min="${bmReleasedMin()}" max="40" step="0.01" value="${ask}"></label><label class="field">계약 기간<select id="bmReleasedYears"><option value="1" selected>1년</option><option value="2">2년</option><option value="3">3년</option></select></label><button class="primary" onclick="bmReleasedFinalize(${id})">영입 확정</button>`;document.getElementById('modalback').style.display='flex';}
-function bmReleasedFinalize(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available'),salary=Number(document.getElementById('bmReleasedSalary')?.value),years=Number(document.getElementById('bmReleasedYears')?.value);if(!p||salary<=0||salary>40||![1,2,3].includes(years)){alert('계약 조건을 확인하세요.');return;}const relAsk=bmReleasedAsk(p);if(salary<bmReleasedMin()-1e-9){alert(`KBO 최저연봉(${Math.round(bmReleasedMin()*10000).toLocaleString()}만 원)보다 낮게 계약할 수 없습니다.`);return;}if(salary<relAsk*.9-1e-9){alert(`${p.name} 선수가 제시액 ${money(salary)}을 거절했습니다. 요구 연봉은 ${money(relAsk)}입니다.`);return;}const cost=Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0;if(T().budget-cost<window.bmSpendFloor(T())){alert('구단 예산이 부족합니다.');return;}const cap=capPayroll(T())+salary;if(cap>(T().salaryCap||BASE_SALARY_CAP_2027)){alert('샐러리캡이 부족합니다.');return;}if(bmOrgCount(T())>=(Number(window.BM_ORG_LIMIT)||68)){alert(`소속 정원 ${Number(window.BM_ORG_LIMIT)||68}명 초과입니다.`);return;}const q={...p,id:300000+id,team:S.user,foreign:false,asianQuota:false,salary,years,contractOption:'none',squad:'2군',rookie:false,bmAcquiredAt:{year:S.year,month:S.month},bmNewUntil:{year:S.year,month:S.month},releasedMarketId:undefined,marketStatus:undefined};q.morale=Math.min(100,(Number(q.morale)||65)+15);q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relPaidNow=Number(T().bmSalaryPaidYear)===Number(S.year);if(relPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;T().players.push(q);T().budget-=(relPaidNow?salary:0);p.marketStatus='signed';p.signedTeam=S.user;p.signedYear=S.year;p.signedMonth=S.month;addlog(`방출선수 영입: ${p.name} · ${years}년 · ${money(salary)}`);closeModal();render('releasedMarket');}
+function bmReleasedFinalize(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available'),salary=Number(document.getElementById('bmReleasedSalary')?.value),years=Number(document.getElementById('bmReleasedYears')?.value);if(!p||salary<=0||salary>bmPayMax(40)||![1,2,3].includes(years)){alert('계약 조건을 확인하세요.');return;}const relAsk=bmReleasedAsk(p);if(salary<bmReleasedMin()-1e-9){alert(`KBO 최저연봉(${Math.round(bmReleasedMin()*10000).toLocaleString()}만 원)보다 낮게 계약할 수 없습니다.`);return;}if(salary<relAsk*.9-1e-9){alert(`${p.name} 선수가 제시액 ${money(salary)}을 거절했습니다. 요구 연봉은 ${money(relAsk)}입니다.`);return;}const cost=Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0;if(T().budget-cost<window.bmSpendFloor(T())){alert('구단 예산이 부족합니다.');return;}const cap=capPayroll(T())+salary;if(cap>(T().salaryCap||BASE_SALARY_CAP_2027)){alert('샐러리캡이 부족합니다.');return;}if(bmOrgCount(T())>=(Number(window.BM_ORG_LIMIT)||68)){alert(`소속 정원 ${Number(window.BM_ORG_LIMIT)||68}명 초과입니다.`);return;}const q={...p,id:300000+id,team:S.user,foreign:false,asianQuota:false,salary,years,contractOption:'none',squad:'2군',rookie:false,bmAcquiredAt:{year:S.year,month:S.month},bmNewUntil:{year:S.year,month:S.month},releasedMarketId:undefined,marketStatus:undefined};q.morale=Math.min(100,(Number(q.morale)||65)+15);q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relPaidNow=Number(T().bmSalaryPaidYear)===Number(S.year);if(relPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;T().players.push(q);T().budget-=(relPaidNow?salary:0);p.marketStatus='signed';p.signedTeam=S.user;p.signedYear=S.year;p.signedMonth=S.month;addlog(`방출선수 영입: ${p.name} · ${years}년 · ${money(salary)}`);closeModal();render('releasedMarket');}
 const __bmPagesOld=pages;pages={...__bmPagesOld,releasedMarket};
 const __bmRenderOld=render;render=function(page){if(page==='releasedMarket'){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('content').innerHTML=releasedMarket();document.getElementById('topmeta').innerHTML=`<span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#ffffff;padding:2px;box-sizing:border-box;flex-shrink:0">${window.bmTeamLogo(T().name,18)}</span><span>${T().name} · ${S.year}년 ${S.month}월 · ${phaseName()}</span></span>`;return;}return __bmRenderOld(page);};
 const __bmNewNav=document.querySelector('button.nav[data-page="overseas"]');if(__bmNewNav){const b=document.createElement('button');b.className='nav';b.dataset.page='releasedMarket';b.innerHTML=`<span>${window.bmIcon('recycle',14)}</span>방출 선수 시장`;b.addEventListener('click',()=>render('releasedMarket'));__bmNewNav.insertAdjacentElement('afterend',b);}
@@ -6714,7 +6716,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
     document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수 연봉 조정</h2>
       <div class="sub">미계약 선수 ${remaining}명 · 계약 완료 ${done.length}명</div>
       <div class="notice">${p.name} · ${p.age}세 · ${p.pos} · OVR ${p.overall}<br>현재 연봉 ${moneyFmt(p.salary||0)} · 희망 연봉 ${moneyFmt(fairSalary(p))}</div>
-      <label class="field">연간 연봉 조정 (억 원)<input id="contractSalary" type="number" min="0.1" max="40" step="0.1" value="${Math.min(40,Math.max(.1,Number(p.salary)||1)).toFixed(1)}"></label>
+      <label class="field">연간 연봉 조정 (억 원)<input id="contractSalary" type="number" min="0.1" max="${bmPayMax(40)}" step="0.1" value="${Math.min(40,Math.max(.1,Number(p.salary)||1)).toFixed(1)}"></label>
       <div class="notice">추가 단년계약은 회사의 연봉 조정과 같은 방식입니다. 계약금 없이 연봉만 인상하거나 삭감합니다.</div>
       <button class="primary" onclick="bmSubmitSalaryAdjustment(${p.id})">연봉 제시</button>`;
     document.getElementById('modalback').style.display='flex';
@@ -6722,7 +6724,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   window.openSalaryContract=showContract;
   window.bmSubmitSalaryAdjustment=function(id){
     const p=T().players.find(x=>x.id===id&&!x.foreign&&!x.rookie),salary=Number(document.getElementById('contractSalary')?.value);
-    if(!p||isDone(p)||!Number.isFinite(salary)||salary<=0||salary>40){alert('연봉 조건을 확인해 주세요.');return;}
+    if(!p||isDone(p)||!Number.isFinite(salary)||salary<=0||salary>bmPayMax(40)){alert('연봉 조건을 확인해 주세요.');return;}
     const cap=capPayroll(T())-(Number(p.salary)||0)+salary;
     /* 소프트캡 허용 */
     if(lowOffer(p,salary)){
@@ -6730,7 +6732,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>연봉 재협상 요청</h2>
         <div class="notice">${p.name} 선수는 제시된 연봉이 자신의 가치에 비해 지나치게 낮다고 판단했습니다.</div>
         <div class="split"><span>현재 연봉</span><b>${moneyFmt(p.salary||0)}</b></div><div class="split"><span>구단 제시 연봉</span><b>${moneyFmt(salary)}</b></div><div class="split"><span>선수 측 희망 기준</span><b>${moneyFmt(minimum)} 이상</b></div>
-        <label class="field">수정 연봉 (억 원)<input id="bmRenegotiateSalary" type="number" min="${minimum}" max="40" step="0.1" value="${minimum.toFixed(1)}"></label>
+        <label class="field">수정 연봉 (억 원)<input id="bmRenegotiateSalary" type="number" min="${minimum}" max="${bmPayMax(40)}" step="0.1" value="${minimum.toFixed(1)}"></label>
         <button class="primary" onclick="bmFinalizeSalaryAdjustment(${p.id},Number(document.getElementById('bmRenegotiateSalary').value))">재협상 조건으로 계약</button>
         <button onclick="openSalaryContract(${p.id})">제시 연봉 다시 조정</button>`;
       return;
@@ -6739,7 +6741,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   };
   window.bmFinalizeSalaryAdjustment=function(id,salary){
     const p=T().players.find(x=>x.id===id&&!x.foreign&&!x.rookie);salary=Number(salary);
-    if(!p||isDone(p)||!Number.isFinite(salary)||salary<=0||salary>40){alert('연봉을 확인해 주세요.');return;}
+    if(!p||isDone(p)||!Number.isFinite(salary)||salary<=0||salary>bmPayMax(40)){alert('연봉을 확인해 주세요.');return;}
     const next=capPayroll(T())-(Number(p.salary)||0)+salary;
     /* 소프트캡 허용 */
     const prevSal=Number(p.salary)||0;
@@ -9919,7 +9921,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     return Math.max(0,Math.round(avg+Math.min(15,ks*3)+(w+l?(w/(w+l)-.5)*100:0)));
   }
   function gradeOf(v){return v>=65?'S':v>=50?'A':v>=36?'B':v>=22?'C':'D';}
-  window.bmCareerGrade={score:gradeScore,of:gradeOf};
+  window.bmCareerGrade={score:gradeScore,of:gradeOf,fired:firedGrade};
   function careerSummary(c,histOverride){
     const hist=histOverride||c?.history||[];
     const w=hist.reduce((s,x)=>s+(Number(x.w)||0),0);
@@ -9943,20 +9945,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const grade=gradeOf(score);
     return {seasons:hist.length,w,l,d,pct,ksWins,psApps,mvps,roys,ggs,titles,grade,score:Math.round(score)};
   }
-  function bumpCareerGrade(g,steps){
-    const order=['D','C','B','A','S'];
-    const n=Math.max(1,Number(steps)||1);
-    const base=String(g||'');
-    if(base.indexOf('S')===0){
-      const plus=(base.split('+').length-1);
-      return 'S'+'+'.repeat(plus+n);
-    }
-    const i=order.indexOf(base);
-    if(i<0)return base;
-    const idx=i+n;
-    if(idx<order.length)return order[idx];
-    return 'S'+'+'.repeat(idx-(order.length-1));
-  }
+  /* 해임으로 끝난 커리어는 등급을 한 단계 낮춘다 */
+  function firedGrade(g){const o=['D','C','B','A','S'],i=o.indexOf(String(g||'').charAt(0));return i<0?g:o[Math.max(0,i-1)];}
   function bmFiredCount(){try{const n=Number(localStorage.getItem('bm2027_fireCount')||0);return n>0?n:readRecords().filter(r=>r.endType==='fired').length;}catch(e){return 0;}}
   /* 사용자 구단의 3연속 이상 한국시리즈 우승 구간(왕조) 계산 */
   function bmDynastyRuns(){
@@ -9976,7 +9966,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     }catch(e){return [];}
   }
   window.bmDynastyRuns=bmDynastyRuns;
-  window.bmBumpCareerGrade=bumpCareerGrade;
+  window.bmBumpCareerGrade=firedGrade;
 
   window.bmEvaluateSeasonCareer=function(year){
     const c=ensureCareer();
@@ -10110,9 +10100,9 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   const RECORD_KEY='bm2027_records';
   function escR(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function readRecords(){try{var a=JSON.parse(localStorage.getItem(RECORD_KEY)||'[]');if(!Array.isArray(a))return [];
-    if(a.some(function(r){return r&&r.gv!==2;})){
-      a.forEach(function(r){if(!r||r.gv===2)return;var n=Number(r.seasons)||1,k=Number(r.ks)||0,p=Math.max(k,Number(r.ps)||0),w=Number(r.w)||0,l=Number(r.l)||0;
-        r.score=Math.max(0,Math.round((k*100+(p-k)*50+(n-p)*9)/n+Math.min(15,k*3)+(w+l?(w/(w+l)-.5)*100:0)));r.grade=r.endType==='fired'?bumpCareerGrade(gradeOf(r.score),Number(r.fireNo)||1):gradeOf(r.score);r.gv=2;});
+    if(a.some(function(r){return r&&r.gv!==3;})){
+      a.forEach(function(r){if(!r||r.gv===3)return;if(r.gv!==2){var n=Number(r.seasons)||1,k=Number(r.ks)||0,p=Math.max(k,Number(r.ps)||0),w=Number(r.w)||0,l=Number(r.l)||0;
+        r.score=Math.max(0,Math.round((k*100+(p-k)*50+(n-p)*9)/n+Math.min(15,k*3)+(w+l?(w/(w+l)-.5)*100:0)));}r.grade=r.endType==='fired'?firedGrade(gradeOf(r.score)):gradeOf(r.score);r.gv=3;});
       a.sort(function(x,y){return (Number(y.score)||0)-(Number(x.score)||0)||(Number(y.ks)||0)-(Number(x.ks)||0);});
       localStorage.setItem(RECORD_KEY,JSON.stringify(a));
     }
@@ -10133,9 +10123,9 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         fireNo=bmFiredCount()+1;
         try{localStorage.setItem('bm2027_fireCount',String(fireNo));}catch(e){}
         c.fireNo=fireNo;
-        gradeOut=bumpCareerGrade(sum.grade,fireNo);
+        gradeOut=firedGrade(sum.grade);
       }
-      const rec={ts:Date.now(),team:(t&&t.name)||'-',style:rStyle,difficulty:(S&&S.difficulty)||'normal',scenario:(S&&S.scenario)||'standard',start:h.length?Number(h[0].year):2027,end:h.length?Number(h[h.length-1].year):null,seasons:sum.seasons,w:sum.w,l:sum.l,pct:sum.pct,ks:sum.ksWins,ps:sum.psApps,grade:gradeOut,fireNo:fireNo,score:sum.score,gv:2,endType:endType||'term'};
+      const rec={ts:Date.now(),team:(t&&t.name)||'-',style:rStyle,difficulty:(S&&S.difficulty)||'normal',scenario:(S&&S.scenario)||'standard',start:h.length?Number(h[0].year):2027,end:h.length?Number(h[h.length-1].year):null,seasons:sum.seasons,w:sum.w,l:sum.l,pct:sum.pct,ks:sum.ksWins,ps:sum.psApps,grade:gradeOut,fireNo:fireNo,score:sum.score,gv:3,endType:endType||'term'};
       const arr=readRecords();
       arr.push(rec);
       arr.sort(function(a,b){return (Number(b.score)||0)-(Number(a.score)||0)||(Number(b.ks)||0)-(Number(a.ks)||0);});
@@ -10186,7 +10176,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const effTerm=isTerm||(eff&&eff.type==='term_complete');
     /* 기존 세이브처럼 해임 당시 기록 저장 기능이 없던 커리어도 결산 표시 시 1회 저장 */
     if(c.ended&&!c.recordSaved&&(effFired||effTerm))saveCareerRecord(c,hist,effFired?'fired':'term');
-    const gradeShow=effFired?bumpCareerGrade(sum.grade,Number(c.fireNo)||bmFiredCount()||1):sum.grade;
+    const gradeShow=effFired?firedGrade(sum.grade):sum.grade;
     const extraNote=hist.length>(c.history||[]).length?` · 이후 진행된 ${hist.length-(c.history||[]).length}시즌도 함께 집계`:'';
     const rows=hist.slice().reverse().map(h=>`<tr><td>${h.year}</td><td><b>${h.rank}위</b>${h.ksChamp?' <span class="tag good">KS 우승 (+2년)</span>':''}</td><td>${h.w}승 ${h.l}패 ${h.d}무</td><td>${h.pct}</td><td>${h.budget==null?'-':Number(h.budget).toFixed(1)+'억'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">아직 완료된 정규시즌 기록이 없습니다.</td></tr>';
     const actions=effFired
@@ -13953,8 +13943,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const annualBase=Math.max(cur*1.12,Math.max(Math.min(fa*0.92,dom*1.45),fa*0.86)*ageFactor)*(1-loyalty);
     const premium=years>=4?0.06:(years===2?0.02:0);
     return {
-      annualBase:Math.round(Math.min(40,annualBase)*10)/10,
-      totalMarket:Math.round(Math.min(40,annualBase)*years*(1+premium)*10)/10,
+      annualBase:Math.round(Math.min(bmPayMax(40),annualBase)*10)/10,
+      totalMarket:Math.round(Math.min(bmPayMax(40),annualBase)*years*(1+premium)*10)/10,
       loyalty:loyalty
     };
   }
@@ -13974,8 +13964,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const maxY=Math.max(2,Math.min(12,maxContractYears(Number(p.age)||27)));
     const defY=Math.min(4,maxY);
     const est=expectedMultiYearBase(p,defY);
-    const defSal=Math.min(40,Math.max(Number(p.salary||1),est.annualBase)).toFixed(1);
-    const defBonus=Math.min(80,Math.round(est.annualBase*0.6*10)/10).toFixed(1);
+    const defSal=Math.min(bmPayMax(40),Math.max(Number(p.salary||1),est.annualBase)).toFixed(1);
+    const defBonus=Math.min(bmPayMax(80),Math.round(est.annualBase*0.6*10)/10).toFixed(1);
     const yearOpts=Array.from({length:maxY-1},(_,i)=>i+2).map(y=>`<option value="${y}" ${y===defY?'selected':''}>${y}년</option>`).join('');
     document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button>
       <div class="eyebrow">NON-FA MULTI-YEAR EXTENSION</div>
@@ -13986,9 +13976,9 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       ${est.loyalty>0?`<div class="notice" style="border-color:#f0c66b">팀 로열티 <b>${Math.round(est.loyalty*100)}%</b> · 원클럽맨/프랜차이즈 스타로 시장가보다 낮은 조건도 수용할 수 있습니다.</div>`:''}
       <div class="grid two">
         <label class="field">계약 기간 (2~${maxY}년)<select id="bmNonFAYears" onchange="bmNonFAPreview(${p.id},this.value);if(window.bmOptNote)bmOptNote('nfOut',${p.id})">${yearOpts}</select></label>
-        <label class="field">연간 연봉 (억 원)<input id="bmNonFASalary" type="number" min="0.5" max="40" step="0.1" value="${defSal}" oninput="bmNonFAOptionPreview()"></label>
-        <label class="field">계약금 (억 원 · 즉시 지출)<input id="bmNonFABonus" type="number" min="0" max="150" step="0.1" value="${defBonus}"></label>
-        <label class="field">성적 옵션 총액 (억 원)<input id="bmNonFAOption" type="number" min="0" max="40" step="0.1" value="0"></label>
+        <label class="field">연간 연봉 (억 원)<input id="bmNonFASalary" type="number" min="0.5" max="${bmPayMax(40)}" step="0.1" value="${defSal}" oninput="bmNonFAOptionPreview()"></label>
+        <label class="field">계약금 (억 원 · 즉시 지출)<input id="bmNonFABonus" type="number" min="0" max="${bmPayMax(150)}" step="0.1" value="${defBonus}"></label>
+        <label class="field">성적 옵션 총액 (억 원)<input id="bmNonFAOption" type="number" min="0" max="${bmPayMax(40)}" step="0.1" value="0"></label>
         <label class="field">계약 옵션<select id="bmNonFAOptionType" onchange="bmNonFAOptionPreview()"><option value="none">없음</option><option value="player">선수 옵션</option><option value="team">구단 옵션</option><option value="mutual">상호 옵션</option></select></label>
         ${bmOptionYearsField('nfOptionN','bmNonFAOptionPreview',1)}
         ${window.bmOptField?window.bmOptField('nfOut',p,0):''}
@@ -14036,7 +14026,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const fb=document.getElementById('bmNonFAFeedback');
     const reject=(msg)=>{if(fb){fb.style.color='#fca5a5';fb.textContent=`${p.name}: "${msg}"`;}else alert(`${p.name} 거절: ${msg}`);};
 
-    if(!Number.isFinite(salary)||!Number.isFinite(bonus)||!Number.isFinite(option)||salary>40||bonus>150||option>40){reject('입력한 조건을 다시 확인해 주세요.');return;}
+    if(!Number.isFinite(salary)||!Number.isFinite(bonus)||!Number.isFinite(option)||salary>bmPayMax(40)||bonus>bmPayMax(150)||option>bmPayMax(40)){reject('입력한 조건을 다시 확인해 주세요.');return;}
     const optionN=contractOpt==='none'?1:bmOptionN('nfOptionN');
     if(contractOpt!=='none'&&years+optionN>12){reject('옵션 기간을 포함한 총 계약 기간은 12년을 넘을 수 없습니다. 계약 기간이나 옵션 기간을 줄여 주세요.');return;}
     const optout=window.bmOptRead?window.bmOptRead('nfOut',years):0;if(optout<0){reject('옵트아웃은 2년 뒤면 3년 이상, 3년 뒤면 4년 이상 계약에만 넣을 수 있습니다.');return;}
@@ -14180,7 +14170,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
           if(!p.contractOption||p.contractOption==='none'||p.contractOptionUsed)continue;
           if(Number(p.years)>0)continue;
           const type=p.contractOption;
-          const optSal=Math.min(80,Math.max(0.5,Number(p.contractOptionSalary||0)||Math.round(Number(p.salary||0)*1.1*10)/10));
+          const optSal=Math.min(bmPayMax(80),Math.max(0.5,Number(p.contractOptionSalary||0)||Math.round(Number(p.salary||0)*1.1*10)/10));
           const market=window.bmOptionMarketValue(p);
           const optN=Math.max(1,Math.min(3,Number(p.contractOptionYears)||1)),longAge=Number(p.age)>=33?1-0.06*(optN-1):1;
           const playerWants=optSal>=market*longAge*0.97;   /* 시장에서 더 받을 수 있으면 옵션 대신 FA로 나간다 */
@@ -14212,7 +14202,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         if(!p.contractOption||p.contractOption==='none'||p.contractOptionUsed)continue;
         if(Number(p.years)>1)continue;
         const type=p.contractOption;
-        const optSal=Math.min(80,Math.max(0.5,Number(p.contractOptionSalary||0)||Math.round(Number(p.salary||0)*1.1*10)/10));
+        const optSal=Math.min(bmPayMax(80),Math.max(0.5,Number(p.contractOptionSalary||0)||Math.round(Number(p.salary||0)*1.1*10)/10));
         const market=window.bmOptionMarketValue(p);
         const optN=Math.max(1,Math.min(3,Number(p.contractOptionYears)||1)),longAge=Number(p.age)>=33?1-0.06*(optN-1):1;
           const playerWants=optSal>=market*longAge*0.97;   /* 시장에서 더 받을 수 있으면 옵션 대신 FA로 나간다 */
@@ -32051,7 +32041,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       var left0=Math.max(1,Math.min(2,num(p.years)||1));
       var o=num(p.overall),age=num(p.age),sp=String(p.pos)==='선발',rel=isRel(p),mega=!isPit(p)&&age<=29&&o>=86&&Math.random()<0.6;
       var yrs=mega?ri(9,11):rel?(age<=29?ri(4,5):ri(3,4)):age<=27?ri(5,7):age<=30?ri(4,5):ri(3,4);
-      var base=Math.max(fairSalary(p),starAAV(o));if(rel)base=Math.min(15,Math.max(fairSalary(p),starAAV(o)*0.6));var aav=Math.min(rel?15:sp?40:35,Math.max(rel?0:starAAV(o)*0.85,Math.round(base*(mega?(0.82+Math.random()*0.1):(0.9+Math.random()*0.15))*10)/10));aav=Math.round(aav*10)/10;
+      var ix=Math.max(1,bmFAIdx()),sa=starAAV(o)*ix,base=Math.max(fairSalary(p),sa);if(rel)base=Math.min(15*ix,Math.max(fairSalary(p),sa*0.6));var aav=Math.min((rel?15:sp?40:35)*ix,Math.max(rel?0:sa*0.85,Math.round(base*(mega?(0.82+Math.random()*0.1):(0.9+Math.random()*0.15))*10)/10));aav=Math.round(aav*10)/10;
       var before=pay(t),old=num(p.salary);p.salary=aav;
       if(pay(t)>capOf(t)&&pay(t)>before){p.salary=old;return false;}
       var opt=Math.round(aav*yrs*(0.08+Math.random()*0.1)*10)/10;
@@ -42534,14 +42524,14 @@ html{touch-action:manipulation}
   function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.map(regrade):[];}catch(e){return [];}}
   function write(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(e){return false;}}
   function career(){return window.__bm25.career();}
-  function isTerm(c){return !!(c&&c.ended&&!c.infiniteMode&&c.endReason&&c.endReason.type==='term_complete');}
+  function isEnd(c){return !!(c&&c.ended&&!c.infiniteMode&&c.endReason&&/^(term_complete|fired)$/.test(c.endReason.type));}
   /* 지금 커리어를 한 장으로 정리한다 */
   function snap(){
     var c=career(),t=me(),H=window.__bm25.hist(c),s=window.__bm25.summary(c,H),b={},o={},A=window.__bm149?window.__bm149.count():[0,0];
     try{window.__bm180.collect(1);o=window.__bm180.pick(S.user);}catch(e){console.error('SEC233',e);}
     Object.keys(o).forEach(function(k){var e=o[k],nk=window.bmNickOf&&window.bmNickOf(e.i);b[k]={n:e.n,y:e.y,w:e.w,t:e.t};if(nk)b[k].k=nk;});
     var R=(t.players||[]).filter(function(p){return !p.released&&!p.isDevelopment;}).sort(function(x,y){return num(y.overall)-num(x.overall);}).slice(0,30).map(function(p){return [p.name,p.pos,num(p.age),num(p.overall)];});
-    return {id:c.archId,t:t.name,s:H.length?num(H[0].year):2027,e:H.length?num(H[H.length-1].year):num(S.year),g:s.grade,w:s.w,l:s.l,d:s.d,pc:s.pct,ks:s.ksWins,ps:s.psApps,mv:s.mvps,ry:s.roys,gg:s.ggs,a:A,h:H.map(function(h){return [num(h.year),num(h.rank),h.ksChamp?1:0,num(h.w),num(h.l),num(h.d)];}),b:b,r:R};
+    return {id:c.archId,f:c.endReason&&c.endReason.type==='fired'?1:0,fr:c.endReason&&c.endReason.type==='fired'?String(c.endReason.reason||''):'',t:t.name,s:H.length?num(H[0].year):2027,e:H.length?num(H[H.length-1].year):num(S.year),g:s.grade,w:s.w,l:s.l,d:s.d,pc:s.pct,ks:s.ksWins,ps:s.psApps,mv:s.mvps,ry:s.roys,gg:s.ggs,a:A,h:H.map(function(h){return [num(h.year),num(h.rank),h.ksChamp?1:0,num(h.w),num(h.l),num(h.d)];}),b:b,r:R};
   }
   function keep(){
     var c=career();if(!c.archId)c.archId=Date.now();
@@ -42565,12 +42555,12 @@ html{touch-action:manipulation}
       +SP.map(function(p){var e=b[p[0]];return '<div class="bm-bl-s'+(e?'':' no')+'" style="left:'+p[1]+'%;top:'+p[2]+'%"><small>'+(p[0]==='선발'?'선발 투수':p[0])+'</small>'+one(e)+'</div>';}).join('')
       +'<div class="bm-bl-s" style="left:17%;top:86%"><small>마무리 투수</small>'+two(b['마무리'])+'<small style="margin-top:2px">중간 계투</small>'+two(b['계투'])+'</div></div>';
   }
-  function regrade(x){var G=window.bmCareerGrade;if(G&&x&&x.h&&x.h.length)x.sc=G.score(x.h.map(function(q){return [q[1],q[2]];}),num(x.w),num(x.l)),x.g=G.of(x.sc);return x;}
+  function regrade(x){var G=window.bmCareerGrade;if(G&&x&&x.h&&x.h.length)x.sc=G.score(x.h.map(function(q){return [q[1],q[2]];}),num(x.w),num(x.l)),x.g=G.of(x.sc),x.f&&(x.g=G.fired(x.g));return x;}
   function body(x){
     regrade(x);var K=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자','선발','계투','마무리'],nm={'선발':'선발 투수','계투':'중간 계투','마무리':'마무리 투수'};
-    return '<div class="bm-fin-top"><div class="bm-fin-l"><div class="sub">'+esc(x.t)+' · '+x.s+'~'+x.e+' · '+x.h.length+'시즌</div>'
-      +'<h1>단장 등급 <em>'+esc(x.g)+'</em></h1><details class="bm-fin-w"><summary>'+num(x.sc)+'점 · 등급 기준 <i aria-hidden="true">›</i></summary><div class="sub">S 65점 · A 50점 · B 36점 · C 22점 이상<br>한 시즌 평균으로 매겨서, 오래 하는 것만으로는 오르지 않습니다. 우승은 100점, 준우승은 70점이고 순위가 낮을수록 점수가 줄어듭니다. 여기에 우승 1회마다 3점(최대 15점)과 통산 승률 점수를 더합니다.</div></details><div class="bm-fin-k"><span>총 우승 횟수</span><b>'+x.ks+'회</b></div><div class="bm-fin-k"><span>달성 업적 수</span><b>'+x.a[0]+'개 <small>/ '+x.a[1]+'</small></b></div>'
-      +'<div class="sub bm-fin-s">통산 '+x.w+'승 '+x.l+'패 '+x.d+'무 (승률 '+esc(x.pc)+') · 가을야구 '+x.ps+'회<br>MVP '+x.mv+'명 · 신인왕 '+x.ry+'명 · 골든글러브 '+x.gg+'개</div><h3>역대 순위 그래프</h3>'+graph(x)+'</div>'
+    return '<div class="bm-fin-top"><div class="bm-fin-l"><div class="sub">'+esc(x.t)+' · '+x.s+'~'+x.e+' · '+x.h.length+'시즌'+(x.f?' · 해임':'')+'</div>'
+      +'<h1>단장 등급 <em>'+esc(x.g)+'</em></h1><details class="bm-fin-w"><summary>'+num(x.sc)+'점 · 등급 기준 <i aria-hidden="true">›</i></summary><div class="sub">S 65점 · A 50점 · B 36점 · C 22점 이상'+(x.f?'<br>해임으로 끝나 한 단계 낮췄습니다.':'')+'<br>한 시즌 평균으로 매겨서, 오래 하는 것만으로는 오르지 않습니다. 우승은 100점, 준우승은 70점이고 순위가 낮을수록 점수가 줄어듭니다. 여기에 우승 1회마다 3점(최대 15점)과 통산 승률 점수를 더합니다.</div></details><div class="bm-fin-k"><span>총 우승 횟수</span><b>'+x.ks+'회</b></div><div class="bm-fin-k"><span>달성 업적 수</span><b>'+x.a[0]+'개 <small>/ '+x.a[1]+'</small></b></div>'
+      +'<div class="sub bm-fin-s">통산 '+x.w+'승 '+x.l+'패 '+x.d+'무 (승률 '+esc(x.pc)+') · 가을야구 '+x.ps+'회<br>MVP '+x.mv+'명 · 신인왕 '+x.ry+'명 · 골든글러브 '+x.gg+'개</div>'+(x.f&&x.fr?'<div class="notice" style="margin-top:10px"><b>해임 사유</b><br>'+esc(x.fr)+'</div>':'')+'<h3>역대 순위 그래프</h3>'+graph(x)+'</div>'
       +'<div class="bm-fin-r"><h3>역대 최고 라인업</h3>'+diamond(x)+'</div></div>'
       +'<details class="bm-fin-f"><summary>라인업 시즌 기록 <i aria-hidden="true">›</i></summary>'+K.map(function(k){var e=(x.b||{})[k];return '<div class="bm-bl-r"><span>'+(nm[k]||k)+'</span><div>'+(e?'<b>'+esc(e.n)+'</b> <small>'+e.y+'년</small><div class="sub">'+esc(e.t)+'</div>':'<span class="sub">없음</span>')+'</div><em>'+(e?'WAR '+num(e.w).toFixed(1):'')+'</em></div>';}).join('')+'</details>'
       +'<details class="bm-fin-f"><summary>마지막 선수단 <i aria-hidden="true">›</i></summary>'+(x.r||[]).map(function(p){return '<div class="bm-bl-r"><span>'+esc(p[1])+'</span><div><b>'+esc(p[0])+'</b> <small>'+p[2]+'세</small></div><em>OVR '+p[3]+'</em></div>';}).join('')+'</details>';
@@ -42608,8 +42598,9 @@ html{touch-action:manipulation}
   var base=window.bmShowCareerModal;
   window.bmShowCareerModal=function(info){
     var c=career();
-    if(c&&!c.infiniteMode&&(info&&info.type==='term_complete'||isTerm(c))){
-      var first=!c.ended;c.ended=true;if(info)c.endReason=info;
+    if(c&&!c.infiniteMode&&(info&&/^(term_complete|fired)$/.test(info.type)||isEnd(c))){
+      var first=!c.archId;c.ended=true;if(info)c.endReason=info;
+      if(!c.recordSaved){base(c.endReason);if(typeof closeModal==='function')closeModal();}
       if(first)done();else window.bmFinalShow();return;
     }
     var r=base.apply(this,arguments);
@@ -42620,10 +42611,10 @@ html{touch-action:manipulation}
   var lobby=window.bmShowLobby;
   window.bmShowLobby=function(){
     var r=lobby.apply(this,arguments),a=read(),m=document.getElementById('modal'),c=m&&m.querySelector('.card');
-    if(c&&a.length)c.insertAdjacentHTML('beforebegin','<div class="card" style="margin-top:14px"><h3>저장한 팀</h3>'+a.map(function(x){return '<div class="bm-fin-row"><b class="g">'+esc(x.g)+'</b><div><b>'+esc(x.t)+'</b><div class="sub">'+x.s+'~'+x.e+' · 우승 '+x.ks+'회 · 업적 '+x.a[0]+'개</div></div><button class="primary" onclick="bmFinalView('+num(x.id)+')">보기</button><button onclick="bmFinalDel('+num(x.id)+')">삭제</button></div>';}).join('')+'</div>');
+    if(c&&a.length)c.insertAdjacentHTML('beforebegin','<div class="card" style="margin-top:14px"><h3>저장한 팀</h3>'+a.map(function(x){return '<div class="bm-fin-row"><b class="g">'+esc(x.g)+'</b><div><b>'+esc(x.t)+'</b><div class="sub">'+(x.f?'해임 · ':'')+x.s+'~'+x.e+' · 우승 '+x.ks+'회 · 업적 '+x.a[0]+'개</div></div><button class="primary" onclick="bmFinalView('+num(x.id)+')">보기</button><button onclick="bmFinalDel('+num(x.id)+')">삭제</button></div>';}).join('')+'</div>');
     return r;
   };
-  bmHook('loadGame','SEC233/ended',function(prev){return function(){var r=prev.apply(this,arguments);setTimeout(function(){try{if(S&&isTerm(career())&&!document.getElementById('bmFinal'))window.bmFinalShow();}catch(e){}},400);return r;};});
+  bmHook('loadGame','SEC233/ended',function(prev){return function(){var r=prev.apply(this,arguments);setTimeout(function(){try{if(S&&isEnd(career())&&!document.getElementById('bmFinal'))window.bmFinalShow();}catch(e){}},400);return r;};});
   var css=document.createElement('style');
   css.textContent='#bmFinal{position:fixed;inset:0;z-index:99990;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--u-bg,#0c0d10);color:var(--u-txt,#e9ebee)}body.bm-light #bmFinal{background:#f5f6f8;color:#16181d}.bm-fin-in{max-width:1120px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}.bm-fin-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}#bmFinal h1{font-size:clamp(34px,5.4vw,60px);line-height:1.15;margin:6px 0 14px;font-weight:900;letter-spacing:-.02em}#bmFinal h1 em{font-style:normal;color:var(--u-gold,#f2c46b)}body.bm-light #bmFinal h1 em{color:#9a6700}#bmFinal h3{font-size:18px;margin:20px 0 8px}.bm-fin-r h3{text-align:center;margin-top:4px!important}.bm-fin-w{margin:-6px 0 10px;font-size:14px}.bm-fin-w>summary{cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:36px;list-style:none;opacity:.8}.bm-fin-w>summary::-webkit-details-marker{display:none}.bm-fin-w>summary i{font-style:normal}.bm-fin-w[open]>summary i{transform:rotate(90deg)}.bm-fin-k{display:flex;gap:12px;align-items:baseline;font-size:clamp(19px,2.6vw,27px);font-weight:800;margin:6px 0}.bm-fin-k small{font-size:.62em;font-weight:600;opacity:.7}.bm-fin-s{margin-top:10px;line-height:1.6}'
     +'.bm-fin-g{display:block;width:100%;height:auto}.bm-fin-g text{font-size:14px;fill:currentColor;opacity:.75}.bm-fin-g .g{stroke:currentColor;opacity:.16;stroke-width:1}.bm-fin-g .l{fill:none;stroke:var(--club-ink,var(--club-accent,#39ca8b));stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bm-fin-g .p{fill:var(--club-ink,var(--club-accent,#39ca8b))}.bm-fin-g .c{fill:#f2b632;stroke:var(--u-bg,#0c0d10);stroke-width:2}body.bm-light .bm-fin-g .c{stroke:#f5f6f8}.bm-fin-g rect{cursor:pointer}.bm-fin-tip{min-height:22px;font-size:13.5px;text-align:center;opacity:.85}.bm-fin-tip i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f2b632}'
