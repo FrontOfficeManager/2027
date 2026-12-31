@@ -19584,16 +19584,23 @@ details.bm-fold[open] summary::after{content:'접기 ▴'}
   if(window.__bmSection91Loaded)return;
   window.__bmSection91Loaded=true;
 
+  /* FA 계약을 원래 있던 구단과 맺었는지: 지금 구단에 온 해가 계약 시작보다 앞서면 잔류 */
+  window.bmFAStayed=function(p){
+    if(!p||!p.faSigned)return false;
+    const h=(p.teamHistory||[]).filter(x=>x&&x.teamName),last=h[h.length-1],y=Number(p.bmContractStartYear)||0,from=last?Number(last.fromYear)||0:0;
+    if(p.originTeam!=null)return Number(p.originTeam)===Number(p.team)&&(!y||!from||from<y);
+    return !!(y&&from&&from<y-1);
+  };
   window.bmPlayerStoryTags=function(p){
     if(!p)return [];
     const tags=window.bmAwardTags?window.bmAwardTags(p):[];
     if(p.bmRealSquad===1||p.bmReal2026Applied===1)tags.push({txt:'프랜차이즈 스타',gold:true});
     else if(p.rookie)tags.push({txt:'신인 육성 자원',gold:false});
     const _kboHist=new Set((p.teamHistory||[]).map(x=>x&&x.teamName).filter(n=>n&&!/타국 리그|해외 리그|독립 리그/.test(n)));
-    const _moved=_kboHist.size>1||(p.returnedFromAbroad?false:(!!p.movedClub||!!p.faSigned||p.oneClubMan===false));
+    const _moved=_kboHist.size>1||(p.returnedFromAbroad?false:(!!p.movedClub||(!!p.faSigned&&!window.bmFAStayed(p))||p.oneClubMan===false));
     if(!_moved&&!p.foreign&&Number(p.teamServiceSeasons||0)>=7)tags.push({txt:`프랜차이즈 ${p.teamServiceSeasons}년차`,gold:true});
     if(p.nonFAMultiYear)tags.push({txt:'비FA 다년계약',gold:false});
-    if(p.faSigned)tags.push({txt:'FA 영입',gold:false});
+    if(p.faSigned)tags.push({txt:window.bmFAStayed(p)?'FA 잔류':'FA 영입',gold:false});
     const c=p.careerStats||{};
     const isPit91=/투수|선발|불펜|계투|셋업|마무리|구원|릴리프/.test(String(p.pos||''))||(p.stuff!==undefined&&Number(p.velo||0)>0&&Number(p.contact||0)===0);
     if(isPit91){
