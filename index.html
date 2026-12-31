@@ -2297,7 +2297,7 @@ function offerFA(id){
   try{if(window.bmAdjustFAAsk)window.bmAdjustFAAsk();}catch(e){}
   const p=S.fa.find(x=>x.id===id); if(!p)return;
   const o=S.faOffers?.[id]||{};
-  const defY=o.years||Math.min(3,maxContractYears(p.age));
+  const wish=window.bmFAWish?window.bmFAWish(p):null,defY=o.years||(wish?wish.y:Math.min(3,maxContractYears(p.age)));
   window.__bmFaId=id;const __tot=typeof window.bmFAExpectedTotal==='function'?window.bmFAExpectedTotal(p,p.salary,defY):p.salary*defY,ask=o.counterSalary||Math.max(.5,Math.round((__tot-bmFAExpectedBonus(p,p.salary,defY))/defY*10)/10);
   const defBonus=o.counterBonus??o.bonus??bmFAExpectedBonus(p,p.salary,defY);
   const initS=Math.min(bmPayMax(80),Number(o.counterSalary||o.salary||ask));
@@ -2309,6 +2309,7 @@ function offerFA(id){
   document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>${p.name} FA 계약 협상</h2>
     <div class="sub">${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 연평균 요구액 ${money(p.salary)}${p.bmGradeSalary?` · 최근 ${p.bmGradeYears||3}시즌 평균 ${money(p.bmGradeSalary)}`:''}</div>
     ${homeLoyalty>0?`<div class="notice" style="border-color:#f0c66b">팀 로열티 <b>${Math.round(homeLoyalty*100)}%</b> · 원소속 구단 제안을 시장가보다 낮게 평가합니다.</div>`:''}
+    ${wish?`<div class="bm-mf-note bm-nf-wish">희망 기간 <b>${wish.y}년</b> · ${wish.why}</div>`:''}
     <label class="field">연봉 (억 원)<input id="faSalary" type="number" min="0.1" max="${bmPayMax(80)}" step="0.1" value="${initS.toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
     <label class="field">계약 기간<select id="faYears" onchange="bmUpdateFATotalPreview();if(window.bmOptNote)bmOptNote('faOut',${p.id})">${yearsOptions(p.age,defY)}</select></label>
     <label class="field">계약금 (억 원)<input id="faBonus" type="number" min="0" max="${bmPayMax(200)}" step="0.1" value="${Number(defBonus).toFixed(1)}" oninput="bmUpdateFATotalPreview()"></label>
@@ -2368,7 +2369,7 @@ function submitFABid(id){
     const counterTotal=Math.round((counterBonus+counterSalary*years)*10)/10;
     S.faOffers[id]={salary,years,bonus,option,optionN,optout,status:"역제안",counterSalary,counterBonus,counterTotal,optionLabel:bmOptionLabel(option,optionN)};
     addlog(`${p.name} FA 협상 역제안: ${years}년 총액 ${money(counterTotal)} (계약금 ${money(counterBonus)} + 연봉 ${money(counterSalary)}) 요구`);
-    document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수의 역제안</h2><p>${p.name} 선수가 총액 조건을 이유로 제안을 그대로 수락하지 않았습니다.</p><div class="notice">제시 총액: ${money(_faOfferedTot)} (${years}년${optionValueTotal>0?", 옵션 포함":""})<br>선수 희망 조건: <b>${years}년 총액 ${money(counterTotal)}</b> (계약금 ${money(counterBonus)} + 연봉 ${money(counterSalary)})</div><button class="primary" onclick="closeModal();offerFA(${id})">역제안 조건으로 재협상</button>`;
+    document.getElementById("modal").innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>선수의 역제안</h2><p>${p.name} 선수가 총액 조건을 이유로 제안을 그대로 수락하지 않았습니다.${(w=>w&&w.y!==years?` 희망 기간은 ${w.y}년입니다.`:'')(window.bmFAWish?window.bmFAWish(p):null)}</p><div class="notice">제시 총액: ${money(_faOfferedTot)} (${years}년${optionValueTotal>0?", 옵션 포함":""})<br>선수 희망 조건: <b>${years}년 총액 ${money(counterTotal)}</b> (계약금 ${money(counterBonus)} + 연봉 ${money(counterSalary)})</div><button class="primary" onclick="closeModal();offerFA(${id})">역제안 조건으로 재협상</button>`;
   }
   if(S.faOffers[id].status==="역제안")render("fa");
 }
@@ -2614,7 +2615,7 @@ function openGuide(){
   const sections=[
     ["게임 진행","2026년 11월 오프시즌부터 시작합니다. 월간 시뮬레이션이 끝나면 단장실로 이동하고 주요 소식을 확인합니다."],
     ["단장과 현장 역할 구분","단장은 영입·방출·FA·연봉 계약·트레이드·예산·샐러리캡과 현장 보강 요청에 대한 최종 결정을 담당합니다. 1군·2군·잔류군 이동, 1군 등록, 라인업, 선발 로테이션, 작전·교체, 훈련·컨디션 관리는 감독·코치진의 업무입니다."],
-    ["FA 협상","FA는 입찰이나 경매가 아니라 구단과 선수의 개별 협상입니다. 선수에게 계약 기간·연봉·계약금·옵션을 제안하고 수락 또는 역제안을 확인합니다. 연평균 요구액은 계약금까지 합친 금액이고, 계약이 클수록 계약금 비중이 큽니다. 20억 원 이상인 계약금은 절반만 계약할 때 내고 나머지는 다음 시즌부터 나눠 냅니다. 원소속 재계약 대상이 먼저 표시됩니다."],
+    ["FA 협상","FA는 입찰이나 경매가 아니라 구단과 선수의 개별 협상입니다. 선수에게 계약 기간·연봉·계약금·옵션을 제안하고 수락 또는 역제안을 확인합니다. 선수마다 원하는 기간이 있어 목록과 협상 창에 표시되고, 다른 기간을 제시하면 돈을 더 요구합니다. 연평균 요구액은 계약금까지 합친 금액이고, 계약이 클수록 계약금 비중이 큽니다. 20억 원 이상인 계약금은 절반만 계약할 때 내고 나머지는 다음 시즌부터 나눠 냅니다. 원소속 재계약 대상이 먼저 표시됩니다."],
     ["FA 보상","A등급은 보호 20명 외 선수 1명+전년도 연봉 200%(선수 없이 300%), B등급은 보호 25명 외 선수 1명+100%(선수 없이 200%)입니다. C등급은 선수 보상 없이 전년도 연봉 150% 금전 보상입니다(KBO 규정과 동일)."],
     ["외국인 선수","후보 화면에서 나이·포지션·국적·아시아쿼터 여부·지난 시즌 리그와 성적을 확인할 수 있습니다. 지난 시즌 우리 구단에서 뛴 외국인 선수는 재계약 여부를 선택하고 연봉을 직접 제안할 수 있습니다. 외국인 선수 신규 계약은 1년, 재계약은 1년 또는 2년 중 선택할 수 있으며, 계약 마지막 시즌이 끝나는 11월(포스트시즌 종료 후)에 계약이 만료되며 12월 시한까지 재계약 여부를 결정해야 합니다. 재계약할 때마다 일반 외국인 합산 연봉 한도가 $100,000씩 늘어납니다. 아시아쿼터는 초봉 상한 $200,000에서 시작하며 재계약할 때마다 연봉 상한이 $100,000씩 늘어납니다. 시즌 중 외국인 선수가 다치면 부상 대체 선수를 데려올 수 있습니다. 대체 계약은 길어야 그 시즌까지이고, 다친 선수가 돌아오면 둘 중 한 명을 고릅니다."],
     ["프랜차이즈 예외 선수","7시즌 이상 소속선수 등록 이력이 있는 자격 선수 중 현재 연봉이 가장 높은 선수가 자동 지정됩니다. 단장은 연봉 계약 창 맨 위에서 지정 결과만 확인합니다. 예외 선수 보수의 50%가 상위 40명 산정에서 제외됩니다."],
@@ -6812,7 +6813,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   };
   window.faCard=function(p,offers){
     const o=(offers||{})[p.id], abandoned=!!S.bmFAAbandoned?.[p.id];
-    return `<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b>${p.marquee?'⭐ ':''}${p.name}</b><div class="sub">${p.originTeam!==undefined?`원소속 ${clubs[p.originTeam]?.[0]||'미상'} · `:''}${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 요구 연봉 ${money(p.salary)}${p.marquee?' · 대어급 FA':''}</div><div class="sub">${abandoned?'내 입찰 포기':o?`내 입찰: 계약금 ${money(o.bonus)}, 연봉 ${money(o.salary)}, ${o.years}년, 옵션 ${o.optionLabel}`:'아직 입찰하지 않음'}</div></div><div class="actions"><button onclick="offerFA(${p.id})" ${abandoned?'disabled':''}>${abandoned?'입찰 포기함':o?'입찰 수정':'협상'}</button>${Number(p.originTeam)===Number(S.user)?`<button class="danger" onclick="bmAbandonFABid(${p.id})" ${abandoned?'disabled':''}>입찰 포기</button>`:''}</div></div>`;
+    return `<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b>${p.marquee?'⭐ ':''}${p.name}</b><div class="sub">${p.originTeam!==undefined?`원소속 ${clubs[p.originTeam]?.[0]||'미상'} · `:''}${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 요구 연봉 ${money(p.salary)}${p.marquee?' · 대어급 FA':''}</div><div class="sub">${abandoned?'내 입찰 포기':o?`내 입찰: 계약금 ${money(o.bonus)}, 연봉 ${money(o.salary)}, ${o.years}년, 옵션 ${o.optionLabel}`:'아직 입찰하지 않음'}</div>${(w=>w?`<div class="sub">희망 <b>${w.y}년</b>${w.tag?' · '+w.tag:''}</div>`:'')(window.bmFAWish?window.bmFAWish(p):null)}</div><div class="actions"><button onclick="offerFA(${p.id})" ${abandoned?'disabled':''}>${abandoned?'입찰 포기함':o?'입찰 수정':'협상'}</button>${Number(p.originTeam)===Number(S.user)?`<button class="danger" onclick="bmAbandonFABid(${p.id})" ${abandoned?'disabled':''}>입찰 포기</button>`:''}</div></div>`;
   };
   const oldOffer=window.offerFA;
   if(typeof oldOffer==='function')window.offerFA=function(id){if(S.bmFAAbandoned?.[id]){alert('이미 입찰을 포기한 선수입니다.');return;}return oldOffer.apply(this,arguments);};
@@ -13960,6 +13961,28 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     return {y:y,why:y>=5?'오래 안정적으로 뛰기를 원합니다.':age>=32?'나이를 고려한 기간입니다.':'안정적인 계약을 원합니다.'};
   }
   window.bmNonFAWish=nonFAWish;
+  /* FA 선수의 희망 기간. 4시즌을 채우면 다시 FA가 되므로 4년을 노리는 선수가 있다 */
+  function faWish(p){
+    if(!p||p.foreign||p.asianQuota||typeof S==='undefined'||!S)return null;
+    const Y=Number(S.year)+(Number(S.month)>=11?1:0),age=Number(p.age)||30,ovr=Number(p.overall)||70,pers=ensureContractPersonality(p)||'';
+    const maxY=Math.max(1,Math.min(12,maxContractYears(age))),fit=y=>Math.max(1,Math.min(maxY,y));
+    if(wantsAbroad(p))return {y:fit(4),abroad:1,tag:'해외 진출 뜻',why:'해외 진출 뜻이 있어 4년 계약을 원합니다.'};
+    if(age<=31&&ovr>=76&&pers!=='기간 중점'&&wishRoll(p,Y+500)<.25)return {y:fit(4),again:1,tag:'4년 뒤 FA 재도전',why:'4년 뒤 다시 FA가 되기를 원합니다.'};
+    const pit=/선발|불펜|계투|셋업|마무리|투수/.test(String(p.pos)),rel=pit&&String(p.pos)!=='선발',v=wishRoll(p,Y+900);
+    let y=age<=29?5+Math.floor(v*3):age<=31?5+Math.floor(v*2):age<=33?4+Math.floor(v*2):age<=35?3+Math.floor(v*2):age<=37?2+Math.floor(v*1.4):1+Math.floor(v*1.5);
+    if(!pit&&age<=30&&ovr>=86)y+=2;
+    if(rel&&age<=33)y-=1;
+    if(ovr<72&&age>=30)y-=1;
+    if(pers==='기간 중점')y+=1;
+    y=fit(y);
+    return {y:y,tag:y>=5?'긴 계약 선호':'',why:y>=5?'오래 안정적으로 뛰기를 원합니다.':age>=32?'나이를 고려한 기간입니다.':'안정적인 계약을 원합니다.'};
+  }
+  window.bmFAWish=faWish;
+  window.bmFAWishRate=function(p,years){
+    if(!p||p.foreign||!(S.fa||[]).some(x=>x===p||x.id===p.id))return 1;
+    const w=faWish(p);if(!w)return 1;const d=Number(years)-w.y;if(!d)return 1;
+    return 1+Math.min(.3,d<0?-d*(p.contractPersonality==='기간 중점'?.07:.045):d*(w.abroad||w.again?.06:.015));
+  };
   /* 희망 기간과 다르면 요구액이 오른다 */
   function wishRate(p,years){
     const w=nonFAWish(p);if(w.no)return 1;const d=Number(years)-w.y;if(!d)return 1;
@@ -23068,6 +23091,7 @@ if(S&&S.teams){
     else y=ovr>=79?2:1;
     if(t&&t.style==='우승 도전형'&&age<=32)y=Math.min(6,y+(Math.random()<0.3?1:0));
     var mx=(typeof maxContractYears==='function')?maxContractYears(age):6;
+    var w=window.bmFAWish&&p?window.bmFAWish(p):null;if(w)y=Math.max(w.y-1,Math.min(w.y+(w.abroad||w.again?0:1),y));
     return Math.max(1,Math.min(mx,y));
   };
   /* 외국인 타자: KBO 구단은 대부분 장타력 있는 코너 타자를 뽑는다. 생성 경로가 여러 곳이라
@@ -25068,7 +25092,7 @@ body.bm-light .bm-mf-grid>div{background:#f6f7f9}
     return v;
   };
   window.bmFAExpectedTotal=function(p,ask,years,expBonus){
-    return r1(num(ask)*window.bmFAYearsValue(p&&p.age,num(years,1)));
+    return r1(num(ask)*window.bmFAYearsValue(p&&p.age,num(years,1))*(window.bmFAWishRate?window.bmFAWishRate(p,num(years,1)):1));
   };
   /* 구단주 연 지급 비용 = 선수단 연봉 총액(구단주가 해마다 대 주는 돈) */
   function payrollOf(t){return r1(((t&&t.players)||[]).reduce(function(s,p){return s+num(p.salary,0);},0));}
@@ -37846,7 +37870,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       if(c.classList.contains('bm-mf-note')){keep.push(c);return;}
       if(c.id==='faTotalPreview'){txt.push('<div id="bmNgCalc"></div>');c.hidden=true;c.classList.add('bm-ng-hide');return;}
       if(/시장 경쟁 온도/.test(c.textContent)&&c.classList.contains('notice')){heat=c.querySelector('.tag');var s=c.querySelector('.sub');if(s)txt.unshift(s.textContent);c.remove();return;}
-      if(/^\s*FA 협상 심리/.test(c.textContent)){txt.push(/다년/.test(c.textContent)?'다년(3년 이상) 계약을 선호합니다.':'계약 총액을 중심으로 평가합니다.');c.remove();return;}
+      if(/^\s*FA 협상 심리/.test(c.textContent)){txt.push('희망 기간과 다른 기간을 제시하면 선수가 돈을 더 요구합니다.');c.remove();return;}
       if(c.classList.contains('sub')&&/성과 옵션 총액의 50%/.test(c.textContent)){txt.push(c.innerHTML);c.remove();return;}
       if(!fa&&c.classList.contains('notice')&&/묶을 수 있습니다/.test(c.textContent)){txt.push(c.innerHTML);c.remove();return;}
       if(!fa&&c.classList.contains('sub')&&/예상 기대액/.test(c.textContent)){txt.push('선수마다 중요하게 보는 조건이 달라 협상할 여지가 있습니다.');c.remove();return;}
@@ -42221,9 +42245,9 @@ html{touch-action:manipulation}
   }
   window.bmBackList=list;
   function rowHTML(e){
-    var p=fa(e.id),y=Math.min(3,typeof maxContractYears==='function'?maxContractYears(p.age):3);
+    var p=fa(e.id),w=window.bmFAWish?window.bmFAWish(p):null,y=w?w.y:Math.min(3,typeof maxContractYears==='function'?maxContractYears(p.age):3);
     return '<div style="padding:12px 0;border-bottom:1px solid rgba(127,127,127,.22)"><div><b class="bm-bk-n">'+esc(p.name)+'</b> <span class="tag warn">'+esc(e.lg)+' '+num(e.yrs)+'시즌</span></div>'
-      +'<div class="sub">'+num(p.age)+'세 · '+esc(pos(p))+' · OVR '+num(p.overall)+' · 연평균 요구액 '+mon(num(p.salary))+' (예상 '+y+'년 약 '+mon(num(p.salary)*y)+')</div>'
+      +'<div class="sub">'+num(p.age)+'세 · '+esc(pos(p))+' · OVR '+num(p.overall)+' · 연평균 요구액 '+mon(num(p.salary))+' (희망 '+y+'년 약 '+mon(window.bmFAExpectedTotal?num(window.bmFAExpectedTotal(p,num(p.salary),y)):num(p.salary)*y)+')</div>'
       +'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" style="flex:2;min-height:44px" onclick="bmBackTalk('+num(p.id)+')">계약 협상</button><button type="button" style="flex:1;min-height:44px" onclick="bmBackPass('+num(p.id)+')">보내 주기</button></div></div>';
   }
   var INFO='1월 안에 계약하지 않으면 다른 구단으로 갑니다.';
