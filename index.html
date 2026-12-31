@@ -10068,6 +10068,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     return null;
   };
 
+  window.__bm25={career:ensureCareer,hist:careerFullHistory,summary:careerSummary};
   window.bmContinueInfiniteMode=function(){
     const c=ensureCareer();
     if(c){c.infiniteMode=true;c.ended=false;}
@@ -10325,7 +10326,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
             <div style="margin-top:8px;line-height:1.7;font-size:13px">
               <div><b>기본 임기:</b> 10시즌 (2027~2036) · <b>우승 보너스:</b> KS 우승 1회당 <b>+2년 연장</b></div>
               <div><b>해임 기준:</b> ${rule.summary}</div>
-              <div class="muted" style="margin-top:6px">임기 완주 시 커리어 등급 결산 후 <b>무한 모드</b>로 계속할 수 있습니다.</div>
+              <div class="muted" style="margin-top:6px">임기를 마치면 단장 등급과 역대 최고 라인업을 담은 <b>최종 결산</b>이 나오고, 팀은 <b>명예의 전당</b>에 저장됩니다.</div>
             </div>
           </div>
         </div>
@@ -35449,6 +35450,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     try{(0,eval)('nextMonth=window.nextMonth');}catch(e){}
   }
   function count(){var g=st().got;return L.filter(function(a){return g[a[0]];}).length;}
+  window.__bm149={count:function(){try{check();}catch(e){}return [count(),L.length];}};
   window.bmAchOpen=function(){
     try{check();}catch(e){}
     var g=st().got,d=data(),m=$('modal'),b=$('modalback');if(!m||!b)return;var cat=[];L.forEach(function(a){if(cat.indexOf(a[1])<0)cat.push(a[1]);});
@@ -42476,6 +42478,115 @@ html{touch-action:manipulation}
     },250);
     return r;
   };});
+})();
+</script>
+<script>
+/* ===== SECTION 233: 임기 종료 결산 화면 — 단장 등급 · 우승 · 업적 · 역대 순위 그래프 · 역대 최고 라인업, 팀 저장 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec233)return;window.__bmSec233=1;
+  var KEY='bm2027_teams',MAX=20;
+  var SP=[['중견수',50,11],['좌익수',17,27],['우익수',83,27],['유격수',34,44],['2루수',66,44],['3루수',17,62],['선발',50,64],['1루수',83,62],['포수',50,88],['지명타자',83,88]];
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function me(){return (S&&S.teams||[]).find(function(t){return num(t.id)===num(S.user);});}
+  function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+  function write(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(e){return false;}}
+  function career(){return window.__bm25.career();}
+  function isTerm(c){return !!(c&&c.ended&&!c.infiniteMode&&c.endReason&&c.endReason.type==='term_complete');}
+  /* 지금 커리어를 한 장으로 정리한다 */
+  function snap(){
+    var c=career(),t=me(),H=window.__bm25.hist(c),s=window.__bm25.summary(c,H),b={},o={},A=window.__bm149?window.__bm149.count():[0,0];
+    try{window.__bm180.collect(1);o=window.__bm180.pick(S.user);}catch(e){console.error('SEC233',e);}
+    Object.keys(o).forEach(function(k){var e=o[k],nk=window.bmNickOf&&window.bmNickOf(e.i);b[k]={n:e.n,y:e.y,w:e.w,t:e.t};if(nk)b[k].k=nk;});
+    var R=(t.players||[]).filter(function(p){return !p.released&&!p.isDevelopment;}).sort(function(x,y){return num(y.overall)-num(x.overall);}).slice(0,30).map(function(p){return [p.name,p.pos,num(p.age),num(p.overall)];});
+    return {id:c.archId,t:t.name,s:H.length?num(H[0].year):2027,e:H.length?num(H[H.length-1].year):num(S.year),g:s.grade,w:s.w,l:s.l,d:s.d,pc:s.pct,ks:s.ksWins,ps:s.psApps,mv:s.mvps,ry:s.roys,gg:s.ggs,a:A,h:H.map(function(h){return [num(h.year),num(h.rank),h.ksChamp?1:0,num(h.w),num(h.l),num(h.d)];}),b:b,r:R};
+  }
+  function keep(){
+    var c=career();if(!c.archId)c.archId=Date.now();
+    var x=snap(),a=read().filter(function(q){return q.id!==x.id;});a.unshift(x);
+    return {x:x,ok:write(a.slice(0,MAX))};
+  }
+  /* ---------- 그림 ---------- */
+  function graph(x){
+    var H=x.h,n=H.length;if(!n)return '<div class="sub">기록된 시즌이 없습니다.</div>';
+    var W=560,h=270,L=54,R=16,T=18,B=32,X=function(i){return n<2?(L+W-R)/2:L+(W-L-R)*i/(n-1);},Y=function(r){return T+(h-T-B)*(r-1)/9;},f=function(v){return v.toFixed(1);};
+    var g=[1,5,10].map(function(r){return '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+f(Y(r))+'" y2="'+f(Y(r))+'" class="g"/><text x="'+(L-8)+'" y="'+f(Y(r)+5)+'" text-anchor="end">'+r+'위</text>';}).join('');
+    var step=Math.max(1,Math.ceil(n/6)),tx=H.map(function(q,i){return i===n-1||i%step===0&&n-1-i>=step*.7?'<text x="'+f(X(i))+'" y="'+(h-8)+'" text-anchor="'+(i===n-1&&n>1?'end':i?'middle':'start')+'">'+q[0]+'</text>':'';}).join('');
+    var ln='<polyline class="l" points="'+H.map(function(q,i){return f(X(i))+','+f(Y(q[1]));}).join(' ')+'"/>';
+    var dt=H.map(function(q,i){return '<circle cx="'+f(X(i))+'" cy="'+f(Y(q[1]))+'" r="'+(q[2]?7:n>24?3.5:4.5)+'" class="'+(q[2]?'c':'p')+'"/>';}).join('');
+    var bw=(W-L-R)/Math.max(1,n-1),hit=H.map(function(q,i){var tip=q[0]+'년 '+q[1]+'위'+(q[2]?' · 한국시리즈 우승':'')+' · '+q[3]+'승 '+q[4]+'패 '+q[5]+'무';return '<rect x="'+f(X(i)-bw/2)+'" y="0" width="'+f(bw)+'" height="'+h+'" fill="transparent" data-tip="'+tip+'"><title>'+tip+'</title></rect>';}).join('');
+    return '<svg class="bm-fin-g" viewBox="0 0 '+W+' '+h+'" role="img" aria-label="역대 순위 그래프">'+g+tx+ln+dt+hit+'</svg><div class="bm-fin-tip">'+(x.ks?'<i></i> 우승한 시즌 · ':'')+'점을 누르면 그해 성적이 나옵니다</div>';
+  }
+  function diamond(x){
+    var b=x.b||{},one=function(e){return e?'<b>'+esc(e.n)+'</b><i>'+(e.k?'‘'+esc(e.k)+'’':e.y)+'</i>':'<b>공석</b>';},two=function(e){return '<b>'+(e?esc(e.n):'공석')+'</b>';};
+    return '<div class="bm-diamond-box bm-bl-box bm-fin-d"><svg class="bm-diamond-svg" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="none"><path d="M 24 122 Q 200 8 376 122 L 200 284 Z" fill="#2d8446" stroke="#ffffff66" stroke-width="2"/><path d="M 88 182 Q 200 68 312 182 L 200 284 Z" fill="#c79153" stroke="#b07b3e" stroke-width="1.5"/><polygon points="200,132 268,200 200,268 132,200" fill="#349650" stroke="#e4be8b" stroke-width="2"/></svg>'
+      +SP.map(function(p){var e=b[p[0]];return '<div class="bm-bl-s'+(e?'':' no')+'" style="left:'+p[1]+'%;top:'+p[2]+'%"><small>'+(p[0]==='선발'?'선발 투수':p[0])+'</small>'+one(e)+'</div>';}).join('')
+      +'<div class="bm-bl-s" style="left:17%;top:86%"><small>마무리 투수</small>'+two(b['마무리'])+'<small style="margin-top:2px">중간 계투</small>'+two(b['계투'])+'</div></div>';
+  }
+  function body(x){
+    var K=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자','선발','계투','마무리'],nm={'선발':'선발 투수','계투':'중간 계투','마무리':'마무리 투수'};
+    return '<div class="bm-fin-top"><div class="bm-fin-l"><div class="sub">'+esc(x.t)+' · '+x.s+'~'+x.e+' · '+x.h.length+'시즌</div>'
+      +'<h1>단장 등급 <em>'+esc(x.g)+'</em></h1><div class="bm-fin-k"><span>총 우승 횟수</span><b>'+x.ks+'회</b></div><div class="bm-fin-k"><span>달성 업적 수</span><b>'+x.a[0]+'개 <small>/ '+x.a[1]+'</small></b></div>'
+      +'<div class="sub bm-fin-s">통산 '+x.w+'승 '+x.l+'패 '+x.d+'무 (승률 '+esc(x.pc)+') · 가을야구 '+x.ps+'회<br>MVP '+x.mv+'명 · 신인왕 '+x.ry+'명 · 골든글러브 '+x.gg+'개</div><h3>역대 순위 그래프</h3>'+graph(x)+'</div>'
+      +'<div class="bm-fin-r"><h3>역대 최고 라인업</h3>'+diamond(x)+'</div></div>'
+      +'<details class="bm-fin-f"><summary>라인업 시즌 기록 <i aria-hidden="true">›</i></summary>'+K.map(function(k){var e=(x.b||{})[k];return '<div class="bm-bl-r"><span>'+(nm[k]||k)+'</span><div>'+(e?'<b>'+esc(e.n)+'</b> <small>'+e.y+'년</small><div class="sub">'+esc(e.t)+'</div>':'<span class="sub">없음</span>')+'</div><em>'+(e?'WAR '+num(e.w).toFixed(1):'')+'</em></div>';}).join('')+'</details>'
+      +'<details class="bm-fin-f"><summary>마지막 선수단 <i aria-hidden="true">›</i></summary>'+(x.r||[]).map(function(p){return '<div class="bm-bl-r"><span>'+esc(p[1])+'</span><div><b>'+esc(p[0])+'</b> <small>'+p[2]+'세</small></div><em>OVR '+p[3]+'</em></div>';}).join('')+'</details>';
+  }
+  function close(){var e=document.getElementById('bmFinal');if(e)e.remove();document.documentElement.style.overflow='';}
+  function open(x,btn,note){
+    close();var d=document.createElement('div');d.id='bmFinal';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','커리어 결산');
+    d.innerHTML='<div class="bm-fin-in">'+body(x)+(note?'<div class="bm-fin-n">'+note+'</div>':'')+'<div class="bm-fin-b">'+btn+'</div></div>';
+    document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+    d.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[data-tip]');if(r)d.querySelector('.bm-fin-tip').textContent=r.getAttribute('data-tip');});
+  }
+  window.bmFinalClose=close;
+  window.bmFinalShow=function(){
+    var k=keep();
+    open(k.x,'<button class="primary" onclick="location.reload()">새 게임 시작</button><button onclick="bmFinalClose()">구단 둘러보기</button>',
+      k.ok?'팀을 저장했습니다. 시작 화면의 [명예의 전당]에서 언제든 다시 볼 수 있습니다.':'저장 공간이 부족해 팀을 저장하지 못했습니다.');
+  };
+  window.bmFinalView=function(id){var x=read().find(function(q){return String(q.id)===String(id);});if(x)open(x,'<button class="primary" onclick="bmFinalClose()">닫기</button>');};
+  window.bmFinalDel=function(id){
+    var x=read().find(function(q){return String(q.id)===String(id);});if(!x)return;
+    var go=function(){write(read().filter(function(q){return String(q.id)!==String(id);}));window.bmShowLobby();};
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('저장한 팀 삭제',esc(x.t)+' ('+x.s+'~'+x.e+') 기록을 지울까요? 되돌릴 수 없습니다.',go,'삭제',true);else if(confirm('저장한 팀을 지울까요?'))go();
+  };
+  /* 무한 모드로 하던 저장: 원할 때 은퇴하고 결산 */
+  window.bmFinalRetire=function(){
+    var c=career();if(!c||!c.infiniteMode)return;
+    var go=function(){
+      var n=window.__bm25.hist(c).length;c.infiniteMode=false;c.ended=true;c.recordSaved=false;
+      c.endReason={type:'term_complete',title:n+'시즌 단장 커리어 결산',reason:n+'시즌을 마치고 은퇴했습니다.',year:num(S.year),style:String((me()||{}).style||'')};
+      base(c.endReason);if(typeof closeModal==='function')closeModal();done();
+    };
+    if(typeof window.bmConfirmAction==='function')window.bmConfirmAction('은퇴하고 결산','지금 커리어를 마치고 최종 결산을 봅니다.<br><b>은퇴하면 이 구단으로 더 진행할 수 없습니다.</b>',go,'은퇴',true);else if(confirm('은퇴할까요?'))go();
+  };
+  function done(){window.bmFinalShow();try{if(window.bmSaveMain)window.bmSaveMain(S);}catch(e){}try{if(typeof render==='function')render('home');}catch(e){}}
+  var base=window.bmShowCareerModal;
+  window.bmShowCareerModal=function(info){
+    var c=career();
+    if(c&&!c.infiniteMode&&(info&&info.type==='term_complete'||isTerm(c))){
+      var first=!c.ended;c.ended=true;if(info)c.endReason=info;
+      if(first)done();else window.bmFinalShow();return;
+    }
+    var r=base.apply(this,arguments);
+    if(c&&c.infiniteMode){var b=document.querySelector('#modal button.primary');if(b)b.insertAdjacentHTML('afterend',' <button onclick="bmFinalRetire()">은퇴하고 최종 결산</button>');}
+    return r;
+  };
+  /* 명예의 전당에 저장한 팀 목록 */
+  var lobby=window.bmShowLobby;
+  window.bmShowLobby=function(){
+    var r=lobby.apply(this,arguments),a=read(),m=document.getElementById('modal'),c=m&&m.querySelector('.card');
+    if(c&&a.length)c.insertAdjacentHTML('beforebegin','<div class="card" style="margin-top:14px"><h3>저장한 팀</h3>'+a.map(function(x){return '<div class="bm-fin-row"><b class="g">'+esc(x.g)+'</b><div><b>'+esc(x.t)+'</b><div class="sub">'+x.s+'~'+x.e+' · 우승 '+x.ks+'회 · 업적 '+x.a[0]+'개</div></div><button class="primary" onclick="bmFinalView('+num(x.id)+')">보기</button><button onclick="bmFinalDel('+num(x.id)+')">삭제</button></div>';}).join('')+'</div>');
+    return r;
+  };
+  bmHook('loadGame','SEC233/ended',function(prev){return function(){var r=prev.apply(this,arguments);setTimeout(function(){try{if(S&&isTerm(career())&&!document.getElementById('bmFinal'))window.bmFinalShow();}catch(e){}},400);return r;};});
+  var css=document.createElement('style');
+  css.textContent='#bmFinal{position:fixed;inset:0;z-index:99990;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--u-bg,#0c0d10);color:var(--u-txt,#e9ebee)}body.bm-light #bmFinal{background:#f5f6f8;color:#16181d}.bm-fin-in{max-width:1120px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}.bm-fin-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}#bmFinal h1{font-size:clamp(34px,5.4vw,60px);line-height:1.15;margin:6px 0 14px;font-weight:900;letter-spacing:-.02em}#bmFinal h1 em{font-style:normal;color:var(--u-gold,#f2c46b)}body.bm-light #bmFinal h1 em{color:#9a6700}#bmFinal h3{font-size:18px;margin:20px 0 8px}.bm-fin-r h3{text-align:center;margin-top:4px!important}.bm-fin-k{display:flex;gap:12px;align-items:baseline;font-size:clamp(19px,2.6vw,27px);font-weight:800;margin:6px 0}.bm-fin-k small{font-size:.62em;font-weight:600;opacity:.7}.bm-fin-s{margin-top:10px;line-height:1.6}'
+    +'.bm-fin-g{display:block;width:100%;height:auto}.bm-fin-g text{font-size:14px;fill:currentColor;opacity:.75}.bm-fin-g .g{stroke:currentColor;opacity:.16;stroke-width:1}.bm-fin-g .l{fill:none;stroke:var(--club-ink,var(--club-accent,#39ca8b));stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bm-fin-g .p{fill:var(--club-ink,var(--club-accent,#39ca8b))}.bm-fin-g .c{fill:#f2b632;stroke:var(--u-bg,#0c0d10);stroke-width:2}body.bm-light .bm-fin-g .c{stroke:#f5f6f8}.bm-fin-g rect{cursor:pointer}.bm-fin-tip{min-height:22px;font-size:13.5px;text-align:center;opacity:.85}.bm-fin-tip i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f2b632}'
+    +'.bm-fin-d{margin:0 auto!important}.bm-fin-f{margin-top:14px;border-top:1px solid rgba(127,140,160,.3)}.bm-fin-f>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;list-style:none}.bm-fin-f>summary::-webkit-details-marker{display:none}.bm-fin-f>summary i{font-style:normal}.bm-fin-f[open]>summary i{transform:rotate(90deg)}.bm-fin-n{margin-top:18px;text-align:center;font-size:14px;opacity:.85}.bm-fin-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.bm-fin-b button{min-height:48px;padding:0 22px;font-size:15px}.bm-fin-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(127,140,160,.25)}.bm-fin-row>div{flex:1;min-width:0}.bm-fin-row .g{min-width:26px;font-size:20px;color:var(--u-gold,#f2c46b)}body.bm-light .bm-fin-row .g{color:#9a6700}.bm-fin-row button{min-height:40px}@media(max-width:560px){.bm-fin-g text{font-size:20px}}@media(max-width:820px){.bm-fin-top{grid-template-columns:minmax(0,1fr);gap:10px}}';
+  document.head.appendChild(css);
 })();
 </script>
 </body></html>
