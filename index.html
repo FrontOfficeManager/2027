@@ -3419,7 +3419,7 @@ function releasedMarket(){S.releasedMarket=S.releasedMarket||[];const pool=S.rel
 function bmReleasedMin(){return typeof window.bmMinSalary==='function'?window.bmMinSalary(Number(S.year)+(Number(S.month)>=11?1:0)):.33;}
 function bmReleasedAsk(p){return Math.max(bmReleasedMin(),Number(p.marketAskSalary||p.salary)||1);}
 function bmReleasedOffer(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available');if(!p)return;const ask=bmReleasedAsk(p);document.getElementById('modal').innerHTML=`<button class="close" onclick="closeModal()">닫기</button><h2>${p.name} 영입 협상</h2><div class="sub">${p.age}세 · ${p.pos} · OVR ${p.overall} · 요구 ${money(ask)}</div><label class="field">연봉 (억 원)<input id="bmReleasedSalary" type="number" min="${bmReleasedMin()}" max="40" step="0.01" value="${ask}"></label><label class="field">계약 기간<select id="bmReleasedYears"><option value="1" selected>1년</option><option value="2">2년</option><option value="3">3년</option></select></label><button class="primary" onclick="bmReleasedFinalize(${id})">영입 확정</button>`;document.getElementById('modalback').style.display='flex';}
-function bmReleasedFinalize(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available'),salary=Number(document.getElementById('bmReleasedSalary')?.value),years=Number(document.getElementById('bmReleasedYears')?.value);if(!p||salary<=0||salary>bmPayMax(40)||![1,2,3].includes(years)){alert('계약 조건을 확인하세요.');return;}const relAsk=bmReleasedAsk(p);if(salary<bmReleasedMin()-1e-9){alert(`KBO 최저연봉(${Math.round(bmReleasedMin()*10000).toLocaleString()}만 원)보다 낮게 계약할 수 없습니다.`);return;}if(salary<relAsk*.9-1e-9){alert(`${p.name} 선수가 제시액 ${money(salary)}을 거절했습니다. 요구 연봉은 ${money(relAsk)}입니다.`);return;}const cost=Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0;if(T().budget-cost<window.bmSpendFloor(T())){alert('구단 예산이 부족합니다.');return;}const cap=capPayroll(T())+salary;if(cap>(T().salaryCap||BASE_SALARY_CAP_2027)){alert('샐러리캡이 부족합니다.');return;}if(bmOrgCount(T())>=(Number(window.BM_ORG_LIMIT)||68)){alert(`소속 정원 ${Number(window.BM_ORG_LIMIT)||68}명 초과입니다.`);return;}const q={...p,id:300000+id,team:S.user,foreign:false,asianQuota:false,salary,years,contractOption:'none',squad:'2군',rookie:false,bmAcquiredAt:{year:S.year,month:S.month},bmNewUntil:{year:S.year,month:S.month},releasedMarketId:undefined,marketStatus:undefined};q.morale=Math.min(100,(Number(q.morale)||65)+15);q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relPaidNow=Number(T().bmSalaryPaidYear)===Number(S.year);if(relPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;T().players.push(q);T().budget-=(relPaidNow?salary:0);p.marketStatus='signed';p.signedTeam=S.user;p.signedYear=S.year;p.signedMonth=S.month;addlog(`방출선수 영입: ${p.name} · ${years}년 · ${money(salary)}`);closeModal();render('releasedMarket');}
+function bmReleasedFinalize(id){const p=(S.releasedMarket||[]).find(x=>x.releasedMarketId===id&&x.marketStatus==='available'),salary=Number(document.getElementById('bmReleasedSalary')?.value),years=Number(document.getElementById('bmReleasedYears')?.value);if(!p||salary<=0||salary>bmPayMax(40)||![1,2,3].includes(years)){alert('계약 조건을 확인하세요.');return;}const relAsk=bmReleasedAsk(p);if(salary<bmReleasedMin()-1e-9){alert(`KBO 최저연봉(${Math.round(bmReleasedMin()*10000).toLocaleString()}만 원)보다 낮게 계약할 수 없습니다.`);return;}if(salary<relAsk*.9-1e-9){alert(`${p.name} 선수가 제시액 ${money(salary)}을 거절했습니다. 요구 연봉은 ${money(relAsk)}입니다.`);return;}const cost=Number(T().bmSalaryPaidYear)===Number(S.year)?salary:0;if(T().budget-cost<window.bmSpendFloor(T())){alert('구단 예산이 부족합니다.');return;}const cap=capPayroll(T())+salary;if(cap>(T().salaryCap||BASE_SALARY_CAP_2027)){alert('샐러리캡이 부족합니다.');return;}if(bmOrgCount(T())>=(Number(window.BM_ORG_LIMIT)||68)){alert(`소속 정원 ${Number(window.BM_ORG_LIMIT)||68}명 초과입니다.`);return;}const q={...p,id:300000+id,team:S.user,foreign:false,asianQuota:false,salary,years,contractOption:'none',squad:'2군',rookie:false,bmAcquiredAt:{year:S.year,month:S.month},bmNewUntil:{year:S.year,month:S.month},releasedMarketId:undefined,marketStatus:undefined};q.morale=Math.min(100,(Number(q.morale)||65)+15);q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relPaidNow=Number(T().bmSalaryPaidYear)===Number(S.year);if(relPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;T().players.push(q);if(Number(q.registrationTeam)!==Number(S.user))window.bmMoveBook(q,T());T().budget-=(relPaidNow?salary:0);p.marketStatus='signed';p.signedTeam=S.user;p.signedYear=S.year;p.signedMonth=S.month;addlog(`방출선수 영입: ${p.name} · ${years}년 · ${money(salary)}`);closeModal();render('releasedMarket');}
 const __bmPagesOld=pages;pages={...__bmPagesOld,releasedMarket};
 const __bmRenderOld=render;render=function(page){if(page==='releasedMarket'){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('content').innerHTML=releasedMarket();document.getElementById('topmeta').innerHTML=`<span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#ffffff;padding:2px;box-sizing:border-box;flex-shrink:0">${window.bmTeamLogo(T().name,18)}</span><span>${T().name} · ${S.year}년 ${S.month}월 · ${phaseName()}</span></span>`;return;}return __bmRenderOld(page);};
 const __bmNewNav=document.querySelector('button.nav[data-page="overseas"]');if(__bmNewNav){const b=document.createElement('button');b.className='nav';b.dataset.page='releasedMarket';b.innerHTML=`<span>${window.bmIcon('recycle',14)}</span>방출 선수 시장`;b.addEventListener('click',()=>render('releasedMarket'));__bmNewNav.insertAdjacentElement('afterend',b);}
@@ -3654,7 +3654,7 @@ function bmFreshPid(lo,n){
   let id;for(let i=0;i<500;i++){id=lo+Math.floor(Math.random()*n);if(!used.has(id))return id;}
   while(used.has(id))id++;return id;
 }
-function bmAIReleasedMarketMoves(){S.releasedMarket=S.releasedMarket||[];const pool=S.releasedMarket.filter(p=>p.marketStatus==='available');if(!pool.length)return[];const notes=[];const orgLim=Number(window.BM_ORG_LIMIT)||68;for(const club of S.teams.filter(t=>t.id!==S.user)){if(Math.random()>.13||bmOrgCount(club)>=orgLim)continue;const needs=buildManagerNeeds(club),positions=[...(needs.manager||[]),...(needs.staff||[])].map(x=>x.position);let candidates=pool.filter(p=>p.pos!=='지명타자').sort((a,b)=>{const needA=positions.includes(a.pos)?1:0,needB=positions.includes(b.pos)?1:0;return needB-needA+(b.overall-a.overall)*.12;});const p=candidates.find(x=>x.marketStatus==='available');if(!p)continue;const salary=Number(p.marketAskSalary||p.salary||.8),cost=salary*1,cap=capPayroll(club)+salary;if(club.budget-(Number(club.bmSalaryPaidYear)===Number(S.year)?cost:0)<window.bmSpendFloor(club)||cap>(club.salaryCap||BASE_SALARY_CAP_2027)||salary>40)continue;const q={...p,id:bmFreshPid(500000,1000000),team:club.id,foreign:false,asianQuota:false,salary,years:1,contractOption:'none',squad:'2군',rookie:false,marketStatus:undefined,releasedMarketId:undefined,released:false,releasedAt:undefined,releaseReason:undefined};q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relAiPaidNow=Number(club.bmSalaryPaidYear)===Number(S.year);if(relAiPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;club.players.push(q);club.budget-=(relAiPaidNow?salary:0);p.marketStatus='signed';p.signedId=q.id;p.signedTeam=club.id;p.signedYear=S.year;p.signedMonth=S.month;notes.push(`${club.name} 방출 선수 영입: ${p.name}`);addlog(`타 구단 방출 선수 영입: ${club.name} · ${p.name} · ${money(salary)}`);}return notes;}
+function bmAIReleasedMarketMoves(){S.releasedMarket=S.releasedMarket||[];const pool=S.releasedMarket.filter(p=>p.marketStatus==='available');if(!pool.length)return[];const notes=[];const orgLim=Number(window.BM_ORG_LIMIT)||68;for(const club of S.teams.filter(t=>t.id!==S.user)){if(Math.random()>.13||bmOrgCount(club)>=orgLim)continue;const needs=buildManagerNeeds(club),positions=[...(needs.manager||[]),...(needs.staff||[])].map(x=>x.position);let candidates=pool.filter(p=>p.pos!=='지명타자').sort((a,b)=>{const needA=positions.includes(a.pos)?1:0,needB=positions.includes(b.pos)?1:0;return needB-needA+(b.overall-a.overall)*.12;});const p=candidates.find(x=>x.marketStatus==='available');if(!p)continue;const salary=Number(p.marketAskSalary||p.salary||.8),cost=salary*1,cap=capPayroll(club)+salary;if(club.budget-(Number(club.bmSalaryPaidYear)===Number(S.year)?cost:0)<window.bmSpendFloor(club)||cap>(club.salaryCap||BASE_SALARY_CAP_2027)||salary>40)continue;const q={...p,id:bmFreshPid(500000,1000000),team:club.id,foreign:false,asianQuota:false,salary,years:1,contractOption:'none',squad:'2군',rookie:false,marketStatus:undefined,releasedMarketId:undefined,released:false,releasedAt:undefined,releaseReason:undefined};q.bmContractStartYear=S.month>=11?S.year+1:S.year;const relAiPaidNow=Number(club.bmSalaryPaidYear)===Number(S.year);if(relAiPaidNow)q.bmSalaryPaidForYear=q.bmContractStartYear;club.players.push(q);if(Number(q.registrationTeam)!==Number(club.id)){q.team=club.id;window.bmMoveBook(q,club);}club.budget-=(relAiPaidNow?salary:0);p.marketStatus='signed';p.signedId=q.id;p.signedTeam=club.id;p.signedYear=S.year;p.signedMonth=S.month;notes.push(`${club.name} 방출 선수 영입: ${p.name}`);addlog(`타 구단 방출 선수 영입: ${club.name} · ${p.name} · ${money(salary)}`);}return notes;}
 const __bmAdvanceWithAIReleased=advanceMonth;advanceMonth=function(){const r=__bmAdvanceWithAIReleased();bmAIReleasedMarketMoves();if(!window.bmAutoSaveOn||window.bmAutoSaveOn())window.bmSaveMain();return r;};
 const __bmRenderTradeInitial=render;render=function(page){const r=__bmRenderTradeInitial(page);if(page==='trade'){try{refreshTrade();bmTradeModeStyle(document.getElementById('bmTradeType')?.value||'1:1');}catch(e){if(window.bmDebug)console.error(e)}}return r;};
 /* Fix stale page registry: use the final trade screen implementation. */
@@ -11853,13 +11853,18 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       <div style="max-height:320px;overflow:auto"><table><thead><tr><th>이름</th><th>포지션</th><th>나이</th><th>OVR</th><th>잠재력</th><th>현재</th><th>단장 조치</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="muted">입대 가능한 미필 선수가 없습니다.</td></tr>'}</tbody></table></div>`;
     document.getElementById('modalback').style.display='flex';
   };
-  window.bmConfirmSangmu=function(pid){
+  window.bmConfirmSangmu=function(pid,sure){
     const t=typeof T==='function'?T():S.teams[0];
     /* 연간 상무 입대 인원 제한 없음 */
     const p=(t.players||[]).find(x=>Number(x.id)===Number(pid));
     if(!p)return;
     if(!isSangmuEligible(p)){alert('만 19~28세 미필 국내 선수만 단장 입대를 결정할 수 있습니다.');return;}
+    if(sure!==true&&typeof window.bmConfirmAction==='function'){
+      window.bmConfirmAction('상무 입대',`<b>${p.name}</b> ${normPos(p.pos)} · ${p.age}세 · OVR ${p.overall} · ${p.squad||'2군'}<br>지금 입대하면 18개월 동안 뛸 수 없고 되돌릴 수 없습니다.`,()=>window.bmConfirmSangmu(pid,true),'입대');
+      return;
+    }
     enlistToSangmu(t,p);
+    if(typeof window.bmBalanceFirstTeam==='function')try{window.bmBalanceFirstTeam(t,S.month);}catch(e){}
     if(typeof render==='function')render('roster');
     window.bmOpenSangmuModal();
   };
@@ -11871,7 +11876,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const isCurrentFA=!!(Number(p.faSignedYear||0)===yr||(S?.fa||[]).some(f=>Number(f.id)===Number(p.id)));
     const draftYr=Number(p.draftYear||p.bmDraftYear||0);
     const isYoungRookie=draftYr>0?(yr-draftYr<=3):(!!p.rookie&&Number(p.teamServiceSeasons||0)<4);
-    const lowService=(draftYr===0&&!p.rookie)?(Number(p.teamServiceSeasons||0)<4):false;
+    const lowService=(draftYr===0&&!p.rookie)?((typeof window.bmCareerServiceYears==='function'?Number(window.bmCareerServiceYears(p)):Number(p.teamServiceSeasons||0))<3&&Number(p.age)<=25):false;   /* 안내대로 입단 1~3년차만. 이적한 베테랑은 대상 */
     return !!(p.foreign||p.asianQuota||isYoungRookie||lowService||p.militaryStatus==='sangmu'||isCurrentFA);
   }
   function ensureSecondDraftState(){
@@ -11931,10 +11936,17 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       <div class="split" style="margin-top:12px"><span class="muted">지명을 원하지 않으면 패스 후 전체 구단 2차 드래프트를 마무리합니다.</span><button class="primary" onclick="bmExecSecondDraft(0)">지명 패스 · 2차 드래프트 완료</button></div>`;
     document.getElementById('modalback').style.display='flex';
   };
-  window.bmExecSecondDraft=function(userPickId){
+  window.bmExecSecondDraft=function(userPickId,sure){
     if(!ensureSecondDraftState())return;
     const yr=Number(S.year);
     const userTeam=typeof T==='function'?T():S.teams[0];
+    const want=userPickId?S.teams.filter(t=>t!==userTeam).flatMap(t=>t.players||[]).find(x=>Number(x.id)===Number(userPickId)):null;
+    if(want&&typeof bmOrgCount==='function'&&bmOrgCount(userTeam)>=68){alert('소속 정원 68명이 가득 차 지명할 수 없습니다. 선수단을 정리한 뒤 다시 진행해 주세요.');return;}
+    if(want&&Number(userTeam.budget||0)<4){alert('예산이 부족합니다. 양도금 4억이 필요합니다.');return;}
+    if(sure!==true&&typeof window.bmConfirmAction==='function'){
+      window.bmConfirmAction('2차 드래프트 확정',(want?`<b>${want.name}</b> ${normPos(want.pos)} · ${want.age}세 · OVR ${want.overall}<br>양도금 4억을 내고 지명합니다.`:'지명하지 않고 마칩니다.')+`<br>우리 보호선수 ${(S.bmProtected35[yr]||[]).length}명이 확정되고, 다른 구단의 지명까지 한 번에 진행됩니다.`,()=>window.bmExecSecondDraft(userPickId,true),want?'지명':'마치기');
+      return;
+    }
     const protByTeam=new Map();
     const lostCount=new Map();
     S.teams.forEach(t=>{
@@ -11946,11 +11958,12 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       }
       lostCount.set(t.id,0);
     });
-    const logs=[];
+    const logs=[],taken=new Set(),full=t=>typeof bmOrgCount==='function'&&bmOrgCount(t)>=68;
     const transferPick=(buyer,seller,p,fee)=>{
       seller.players=seller.players.filter(x=>Number(x.id)!==Number(p.id));
-      p.team=buyer.id;p.squad='2군';
-      buyer.players.push(p);if(typeof bmRecordTeamMove==='function')bmRecordTeamMove(p,buyer.name,yr);
+      if(Number(seller.franchiseExceptionId)===Number(p.id))seller.franchiseExceptionId=null;
+      p.squad='2군';delete p.bmGuarantee;taken.add(p.id);
+      buyer.players.push(p);window.bmMoveBook(p,buyer);if(Number(buyer.id)===Number(userTeam.id)&&typeof bmMarkNew==='function')bmMarkNew(p);
       buyer.budget=Math.round((Number(buyer.budget||0)-fee)*100)/100;
       seller.budget=Math.round((Number(seller.budget||0)+fee)*100)/100;
       lostCount.set(seller.id,(lostCount.get(seller.id)||0)+1);
@@ -11972,12 +11985,12 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     [4,3,2].forEach((fee,rIdx)=>{
       aiOrder.forEach(ai=>{
         if(Number(ai.id)===Number(userTeam.id))return;
-        if(Math.random()>0.55)return;
+        if(Math.random()>0.55||full(ai))return;
         let best=null, bestSeller=null, bestVal=-1;
         S.teams.forEach(ot=>{
           if(Number(ot.id)===Number(ai.id)||(lostCount.get(ot.id)||0)>=3)return;
           const pSet=protByTeam.get(ot.id)||new Set();
-          (ot.players||[]).filter(p=>!isAutoProtected2nd(p)&&!pSet.has(p.id)).forEach(p=>{
+          (ot.players||[]).filter(p=>!taken.has(p.id)&&!isAutoProtected2nd(p)&&!pSet.has(p.id)).forEach(p=>{
             const val=(Number(p.overall)||0)+(Number(p.pot)||0)*0.3;
             if(val>bestVal){bestVal=val;best=p;bestSeller=ot;}
           });
@@ -15113,6 +15126,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
   function isDevJerseyPlayer(p){
     if(!p)return false;
     if(p.isDevelopment)return true;
+    if(Number(p.jerseyNo)>=1&&Number(p.jerseyNo)<=99||Number(p.age)>=25||Number(p.overall||0)>=66)return false;
     if(p.bmDevConv||p.bmHeir||Number(p.bmDraftRound)>=1&&Number(p.bmDraftRound)<=3)return false;
     if(p.squad==='잔류군')return true;
     if(p.squad==='2군'&&((p.rookie&&Number(p.overall||0)<67)||Number(p.overall||0)<62))return true;
@@ -21518,9 +21532,10 @@ else refresh();
     for(var i=0;i<q.length;i++)if(String(q[i].playerId)===String(id))return {entry:q[i],index:i,list:q};
     return null;
   }
-  window.bmRetireWillAccept=function(id){
+  window.bmRetireWillAccept=function(id,sure){
     var hit=queueEntry(id);if(!hit)return;
     var t=T(),p=(t.players||[]).find(function(x){return String(x.id)===String(id);});
+    if(p&&sure!==true&&typeof window.bmConfirmAction==='function'){window.bmConfirmAction('은퇴 수용','<b>'+p.name+'</b> '+p.age+'세 · OVR '+p.overall+'<br>은퇴를 받아들이면 바로 팀을 떠나고 되돌릴 수 없습니다.',function(){window.bmRetireWillAccept(id,true);},'은퇴 수용');return;}
     if(p)removePlayer(t,p,'선수 본인의 은퇴 의사를 존중해 은퇴');
     S.bmRetireWillQueue=(S.bmRetireWillQueue||[]).filter(function(e){return String(e.playerId)!==String(id);});
     try{if(typeof window.bmSaveMain==='function')window.bmSaveMain();}catch(e){}
