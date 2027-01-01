@@ -43139,5 +43139,28 @@ html{touch-action:manipulation}
 #content .fa-player-row>.actions button[onclick*="offerFA("]{order:-1}
 #content .bm-nf-t button{min-height:44px;padding:0 16px}#content .bm-nf-t td:last-child,#content .bm-nf-t th:last-child{text-align:right}
 }</style>
+<script>
+/* 홈 화면 앱에는 브라우저의 새로고침이 없다: 저장한 뒤 새 파일을 받아 다시 여는 버튼 (홈 화면 앱에서만 보인다) */
+(function(){
+  'use strict';
+  var b=document.getElementById('bmThemeModeBtn');if(!b||!document.documentElement.classList.contains('bm-standalone'))return;
+  var n=document.createElement('button'),busy=false;n.id='bmReloadBtn';n.type='button';n.title='새로고침';n.setAttribute('aria-label','저장하고 새로고침');n.style.cssText=b.style.cssText;
+  n.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>';
+  function toast(t,c){if(typeof window.bmToast==='function')window.bmToast(t,c);}
+  function working(){var l=document.getElementById('bmLoader'),o=document.getElementById('bmSimOverlay');return l&&l.classList.contains('on')||o&&o.innerHTML.trim()!=='';}
+  n.onclick=function(){
+    if(busy)return;if(working()){toast('진행이 끝난 뒤 눌러 주세요.','t-info');return;}
+    busy=true;n.style.opacity='.5';toast('새 파일을 받고 있습니다.','t-info');
+    var back=function(t){busy=false;n.style.opacity='';toast(t,'t-err');};
+    fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){
+      if(t.indexOf('__bmBoot&&window.__bmBoot()')<0)throw 0;
+      if(working()){back('진행이 끝난 뒤 다시 눌러 주세요.');return;}
+      if(typeof S!=='undefined'&&S&&Array.isArray(S.teams)){window.bmSaveMain();if(!window.bmFlushSave()){back('저장하지 못해 새로고침을 멈췄습니다. 저장 화면을 확인해 주세요.');return;}}
+      setTimeout(function(){location.reload();},400);
+    }).catch(function(){back('인터넷에 연결되지 않아 새로고침하지 못했습니다.');});
+  };
+  b.parentNode.insertBefore(n,b);
+})();
+</script>
 <script>try{window.__bmOverlay();}catch(e){console.error('overlay',e);}try{window.__bmLoaders();}catch(e){console.error('loader',e);}window.__bmBoot&&window.__bmBoot();</script>
 </body></html>
