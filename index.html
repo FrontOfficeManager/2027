@@ -630,7 +630,7 @@ window.bmSettleCompetitiveBalance=function(){
 /* 경쟁균형세 하한 미달 2연속 이상 제재로 부과된 외부 FA 영입 금지 기간인지 판정한다.
    제재 시점(12월)부터 다음 FA 시장 종료(2월)까지 적용된다. */
 window.bmIncomeIdx=function(t){
-  if(typeof S==='undefined'||!S||!t||Number(t.id)!==Number(S.user))return 1;
+  if(typeof S==='undefined'||!S||!t)return 1;
   return Math.pow(1.035,Math.max(0,bmCapSeasonYear(S.year,S.month)-2027));
 };
 window.bmFABanActive=function(team){
@@ -649,7 +649,7 @@ window.bmEnsureAIBudgetHealth=function(){
   S.teams.forEach(t=>{
     if(Number(t.id)===Number(S.user))return;
     const b=Number(t.budget)||0;
-    const base=Number((typeof clubs!=='undefined'&&clubs[t.id])?clubs[t.id][1]:0)||0;
+    const base=(Number((typeof clubs!=='undefined'&&clubs[t.id])?clubs[t.id][1]:0)||0)*window.bmIncomeIdx(t);
     const floor=base>0?Math.round(base*0.35*10)/10:-10;
     const target=b<-30?Math.max(-10,floor):floor;
     if(b>=target)return;
@@ -947,7 +947,7 @@ function randomMonthlyEvent(t){const events=[
    pool=events.filter(ev=>!(off&&ev.text.indexOf('홈 경기')===0)&&!(rk>0&&rk<=4&&!off&&ev.morale<0));
    if(!pool.length)pool=events;
  }catch(_e){}
- let e=pick(pool);t.budget+=e.budget;t.players.forEach(p=>p.morale=Math.max(0,Math.min(100,p.morale+e.morale)));return `${e.text} (${e.budget>=0?'+':''}${e.budget}억)`}
+ let e=pick(pool);e.budget=Math.round(e.budget*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;t.budget=Math.round((t.budget+e.budget)*10)/10;t.players.forEach(p=>p.morale=Math.max(0,Math.min(100,p.morale+e.morale)));return `${e.text} (${e.budget>=0?'+':''}${e.budget}억)`}
  window.bmRunRookieDraft=function(yr,opt){
    yr=Number(yr||S.year);
    const newsMonth=Number(opt&&opt.month)||9;
@@ -2655,7 +2655,7 @@ function openGuide(){
     ["더블헤더와 불\u2060펜 데이","비로 밀린 경기 가운데 일부는 9월에 하루 두 경기로 치릅니다. 이때 야수와 중간 계투의 피로가 더 쌓입니다. 다섯 번째 선발이 약하거나 다쳐서 비면 감독이 알아서 선발 없이 중간 계투만으로 경기를 치릅니다. 선발은 쉬지만 중간 계투가 지칩니다. 전술이 좋은 감독일수록 잘 고릅니다. 결과는 월간 결산의 마운드 운영에 나옵니다."],
     ["야구인 2세","아주 드물게 은퇴한 스타의 아들이 신인 드래프트에 나옵니다. 우리 팀에서 뛰었던 선수의 아들을 지명하면 팬심과 본인 사기가 오르고, 다른 팀에 가면 팬들이 아쉬워합니다. 게임 안에서 은퇴한 우리 선수의 아들도 몇 년 뒤 나올 수 있습니다."],
     ["선수 메모","선수 상세의 이름 아래에서 꼬리표와 짧은 메모를 남길 수 있습니다. 알림 달을 정하면 그달 단장실의 추천 업무에 나옵니다. 메모는 즐겨찾기 화면 위쪽에 모이고, 목록에서는 이름 뒤에 파란 점이 붙습니다."],
-    ["구단 수입이 해마다 오르는 이유","선수 연봉과 샐러리캡은 해마다 오릅니다. 우리 구단의 입장·중계 수입, 11월 운영예산, 순위에 따른 KBO 지원금, 스폰서 금액도 리그 연봉에 맞춰 해마다 약 3.5%씩 늘어납니다. 순위와 팬심에 따른 차이는 그대로이므로 성적이 좋아야 더 많이 법니다."],
+    ["구단 수입이 해마다 오르는 이유","선수 연봉과 샐러리캡은 해마다 오릅니다. 우리 구단의 입장·중계 수입, 11월 운영예산, 순위에 따른 KBO 지원금, 스폰서 금액도 리그 연봉에 맞춰 해마다 약 3.5%씩 늘어납니다. 다른 구단의 수입과 캠프비, 훈련비, 감독 연봉, 구장 공사비 같은 비용도 같은 비율로 오릅니다. 순위와 팬심에 따른 차이는 그대로이므로 성적이 좋아야 더 많이 법니다."],
     ["시구 행사","4월부터 9월까지 한 달에 한 번, 한 시즌에 세 번 재정 창에서 열 수 있습니다. 은퇴한 우리 스타, 시민 영웅, 인기 연예인, 어린이 팬 가운데 고릅니다. 팬심이 높을수록 관중 수입이 많고, 행사가 잦거나 같은 손님을 또 부르면 효과가 줄어듭니다."],
     ["구단 다큐멘터리","몇 시즌에 한 번, 2월에 한 시즌을 촬영하고 싶다는 제안이 옵니다. 허락하면 촬영비를 받지만 부진한 달에는 선수단이 부담을 느껴 팀 사기가 떨어집니다. 시즌이 끝나면 공개되고, 성적이 좋거나 명장면이 많을수록 흥행해 팬심과 수익이 늘어납니다."],
     ["다른 구단 단장","구단마다 단장이 있고 성향이 다릅니다. 승부사는 주전을, 육성가는 유망주를 높이 치고, 살림꾼은 연봉을 따집니다. 계산가는 가치만 보고, 장사꾼은 남는 거래를 원하며, 의리파는 우리와의 사이를 크게 봅니다. 거래를 하면 가까워지고 터무니없는 제안을 하면 멀어집니다. 두 시즌 뒤 상대가 크게 손해를 본 거래로 드러나면 한동안 거래를 거부할 수 있습니다. 성적이 나쁜 구단은 단장이 바뀌기도 하고, 그러면 사이도 처음부터 다시 쌓입니다."],
@@ -20059,10 +20059,10 @@ body.bm-light .bm-radar-box{background:#f8fafc !important;border-color:#cbd5e1 !
           let bonusB=0;
           stList.forEach(m=>{
             if(!m.done)return;
-            bonusB+=(m.type==='rank'?8:5);
+            bonusB+=Math.round((m.type==='rank'?8:5)*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;
           });
           if(bonusB>0){
-            t.budget=Math.round((Number(t.budget||0)+bonusB)*10)/10;if(typeof window.bmEnforceBudgetCeiling==='function')window.bmEnforceBudgetCeiling(t,'구단주 목표 보너스');
+            bonusB=Math.round(bonusB*10)/10;t.budget=Math.round((Number(t.budget||0)+bonusB)*10)/10;if(typeof window.bmEnforceBudgetCeiling==='function')window.bmEnforceBudgetCeiling(t,'구단주 목표 보너스');
             if(typeof addlog==='function')addlog(`[구단주 목표 ${doneCnt}/${stList.length} 달성] 보너스 예산 +${bonusB}억 지급`);
           }
         }
@@ -28222,7 +28222,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 /* ===== SECTION 96: 잠재력 조정 — 해외 연수 파견 · 코치 궁합 · 상무 복무 ===== */
 (function(){
   if(window.__bmSec96)return;window.__bmSec96=1;
-  var CFG={COST:1.5,MIN:2,MAX:4,AGE:25,SEASON_CAP:3,CAREER_CAP:6,DROP:0.02};
+  var CFG={get COST(){return Math.round(1.5*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;},MIN:2,MAX:4,AGE:25,SEASON_CAP:3,CAREER_CAP:6,DROP:0.02};
   window.BM_TRAIN=CFG;
   function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -29368,6 +29368,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     role:{name:'보직 변경',cost:0.5,age:36,odds:{big:0,ok:0.32,meh:0.56,fail:0.10,ruin:0.02}},
     pitch:{name:'구종 추가',cost:0.5,age:36,odds:{big:0.10,ok:0.30,meh:0.50,fail:0.08,ruin:0.02}}
   };
+  Object.keys(KINDS).map(function(k){return KINDS[k];}).forEach(function(o){var v=o.cost;Object.defineProperty(o,'cost',{enumerable:true,get:function(){return Math.round(v*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;}});});
   var CFG={TW_MAX:2,ETC_MAX:3,TW_OVR:70,TW_POT:78,TW_YEARS:3,TW_AGE:24};window.BM_CAREER=KINDS;
   function num(v,d){v=Number(v);return isFinite(v)?v:(d||0);}
   function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
@@ -29977,7 +29978,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* =========================================================
      3) 수비 특훈 (11~1월 신청 · 2월 결과)
      ========================================================= */
-  var DT={COST:0.5,MAX:3};
+  var DT={get COST(){return Math.round(.5*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;},MAX:3};
   function dst(){var Y=seasonY();S.bmDefTrain=S.bmDefTrain||{};return S.bmDefTrain[Y]=S.bmDefTrain[Y]||{list:[],done:false,results:[]};}
   function trainable(p){return isHitter(p)&&!p.foreign&&!p.released&&p.militaryStatus!=='sangmu'&&num(p.age)<=34;}
   function gainOf(p,k){
@@ -30685,7 +30686,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
   var ri=function(a,b){return a+Math.floor(Math.random()*(b-a+1));};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-  var CFG={COST:0.5,MAX:3};
+  var CFG={get COST(){return Math.round(.5*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;},MAX:3};
   function isPit(p){return typeof bmIsPitcherPos==='function'?bmIsPitcherPos(p):/투수|선발|계투|셋업|마무리|구원|불펜/.test(String(p&&p.pos||''));}
   function seasonY(){return num(S.month)>=11?num(S.year)+1:num(S.year);}
   function inWindow(){var m=num(S.month);return m===11||m===12||m===1;}
@@ -32508,7 +32509,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmInjOnReturn=function(p,info){
     try{
       if(!p||!info||!info.op||p.bmInjAfterDone===String(info.y)+'-'+info.m)return;
-      p.bmInjAfterDone=String(info.y)+'-'+info.m;
+      p.bmInjAfterDone=String(info.y)+'-'+info.m;var q0=num(p.pot);
       var pit=isPit(p),part=info.part,r=Math.random(),mine=teamOf(p)&&Number(teamOf(p).id)===uid(),collapse=false;
       if(pit&&part==='elbow'){            /* 토미존 */
         if(r<0.12){collapse=true;permDrop(p,{velo:ri(5,9),stuff:ri(5,9),control:ri(2,5)},true);}
@@ -32529,7 +32530,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         else tempDip(p,{power:ri(2,4),defense:ri(2,3)},5);
       }
       if(collapse){p.bmCareerHit={y:num(S.year),part:part};
-        if(mine)news('[재활 경과] '+p.name+'('+p.pos+') — 수술 이후 예전 '+(pit?'구위':'몸놀림')+'을 되찾지 못하고 있다는 평가가 나옵니다.','medium');}
+        if(mine)news('[재활 경과] '+p.name+'('+p.pos+') — 수술 이후 예전 '+(pit?'구위를':'몸놀림을')+' 되찾지 못하고 있다는 평가가 나옵니다.'+(function(){var G=window.bmPotGrade,z=Math.max(num(p.pot),num(p.bmPk));return G&&G(q0)!==G(z)?' 잠재력 평가도 '+G(q0)+'에서 '+G(z)+'로 내려갔습니다.':'';})(),'high');}
     }catch(e){console.error('SEC120 after',e);}
   };
   /* 부상 발생 시점: 햄스트링·무릎 염좌는 주력이 떨어질 수 있다 */
@@ -33339,7 +33340,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   };
   window.bmAIGrant=function(t,v){
     if(isUser(t))return v;var k=window.bmCycleStreak(t);
-    return Math.round((31.5+Math.min(12,k.bot*3)-Math.min(8,k.top*2))*10)/10;
+    return Math.round((31.5+Math.min(12,k.bot*3)-Math.min(8,k.top*2))*(window.bmIncomeIdx?window.bmIncomeIdx(t):1)*10)/10;
   };
   window.bmAISignMult=function(t){
     if(isUser(t))return 1;var k=window.bmCycleStreak(t);
@@ -35979,15 +35980,15 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var cap0=(function(){try{return out.length?capPayroll(Object.assign({},t,{players:P})):capPayroll(t);}catch(e){return 0;}})(),old=x.base&&typeof playerCapValue==='function'?playerCapValue(x.base):0;
     var capY=function(Y){var cut=0;P.forEach(function(p){if(p.foreign||p.asianQuota||p.rookie||x.base===p&&inTerm(Y))return;var k=part(p,Y);if(k<1&&typeof playerCapValue==='function')cut+=playerCapValue(p)*(1-k)*(p.id===t.franchiseExceptionId?.5:1);});return cap0-cut+(inTerm(Y)?num(x.cap)-old:0);};
     var ceil=function(v,Y){var c=num(window.bmBudgetCeiling&&window.bmBudgetCeiling(t));if(!c)return v;c*=bmSalaryCapForYear(Y)/bmSalaryCapForYear(num(S.year));return Math.min(v,c);};
-    var over=num(t.capOverStreak),miss=num(t.floorMissStreak),skip=!!S.monthDone,tax={},path=[];
+    var over=num(t.capOverStreak),miss=num(t.floorMissStreak),skip=!!S.monthDone,tax={},path=[],I=function(){return Math.pow(1.035,Math.max(0,(m>=11?y+1:y)-2027));};
     for(var g=0;g<60&&rows.length<3;g++){
       if(!skip){
-        b=ceil(b+rev,y);if(m>=4&&m<=9)b+=gate*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=1-(window.bmMgrMonthly?window.bmMgrMonthly(y):0);   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
-        if(m===11&&y>2026&&num(S.bmAnnualBudgetYear)!==y)b=Math.max(b,ceil(b+base*.33,y));
+        b=ceil(b+rev*I(),y);if(m>=4&&m<=9)b+=gate*I()*(window.bmParkGate?window.bmParkGate(PT,y):1);if(m>=4&&m<=10)b+=1-(window.bmMgrMonthly?window.bmMgrMonthly(y):0);   /* 시즌 중 이벤트·목표 보너스 등 기타 수입(평균보다 조금 낮게) */
+        if(m===11&&y>2026&&num(S.bmAnnualBudgetYear)!==y)b=Math.max(b,ceil(b+base*.33*I(),y));
       }
       path.push([y*100+m,r1(b)]);skip=false;m++;if(m>12){m=1;y++;}
-      b-=(S.bmLowSal?2.6:.8)+(b>180?(b-180)*.06:0);
-      if(m===11){b+=grant;nov.push({y:y,b:r1(b)});}
+      b-=(S.bmLowSal?2.6:.8)*I()+(b>180*I()?(b-180*I())*.06:0);
+      if(m===11){b+=grant*I();nov.push({y:y,b:r1(b)});}
       if(m===12&&window.bmRkDue)b-=window.bmRkDue(y);
       if(m===12&&window.bmParkDue)b-=window.bmParkDue(PT,y);
       if(m===12&&num(S.capSettledYear)!==y){
@@ -35996,7 +35997,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
         if(flo>0&&c<flo){miss++;fee+=(flo-c)*(miss===1?.3:miss===2?.5:1);}else miss=0;
         b-=fee;if(fee>=.05)tax[y]=r1(fee);
       }
-      if(m===2&&num(S.campYear)!==y)b-=5;
+      if(m===2&&num(S.campYear)!==y)b-=5*I();
       if(m===3){
         var due=P.reduce(function(s,p){if(x.base===p&&inTerm(y))return s;if(num(p.bmSalaryPaidForYear)>=y)return s;if(y===2027&&(num(p.bmRealSquad)===1||num(p.bmReal2026Applied)===1))return s;var q=p.bmPendSal;return s+(q&&y>=num(q.y)?num(q.s):annual(p)*part(p,y));},0);
         if(inTerm(y)&&!(x.paid&&y===num(x.start)))due+=num(x.salary);
@@ -37263,6 +37264,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     newp:{n:'새 구장 건립',pay:[26,26,24,24],yr:4,cut:1,max:1,ds:'다른 자리에 28,500석 새 구장을 짓습니다. 관중 한 명당 수입 30%, 관중 8% 상승. 지금까지 한 좌석 증축과 프리미엄석 효과는 새 구장에 포함됩니다.'}
   };
   var KIND={pit:['투수 친화',.86,.93],mid:['중립',1,1],hit:['타자 친화',1.15,1.06]};
+  Object.keys(W).forEach(function(k){var P=W[k].pay;W[k].p0=P;Object.defineProperty(W[k],'pay',{get:function(){var x=(window.bmFAIdx?Math.max(1,bmFAIdx()):1);return P.map(function(v){return r1(v*x);});}});});
+  function jp(j){return W[j.k].p0.map(function(v){return r1(v*(num(j.x)||1));});}   /* 공사 중인 구장: 착공 때 금액 */
   function st(t){t=t||me();if(!t.bmPark||typeof t.bmPark!=='object')t.bmPark={d:{}};if(!t.bmPark.d)t.bmPark.d={};return t.bmPark;}
   function n(t,k){return num(t&&t.bmPark&&t.bmPark.d&&t.bmPark.d[k]);}
   function nextY(){return num(S.month)>=11?num(S.year)+1:num(S.year);}   /* 공사가 시작되는 시즌 */
@@ -37289,7 +37292,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   };
   window.bmParkPer=function(t){return !t||!t.bmPark?1:n(t,'newp')?1.3:n(t,'suite')?1.18:1;};
   /* 예산 예상에 쓰는 값: 그해 12월에 낼 공사비, 그 시즌 입장 수입 배율(지금 좌석 기준) */
-  window.bmParkDue=function(t,y){var j=job(t);if(!j)return 0;var i=j.p+Math.max(0,num(y)-dueY(j));return num(y)>=dueY(j)&&i<W[j.k].pay.length?W[j.k].pay[i]:0;};
+  window.bmParkDue=function(t,y){var j=job(t);if(!j)return 0;var i=j.p+Math.max(0,num(y)-dueY(j));return num(y)>=dueY(j)&&i<jp(j).length?jp(j)[i]:0;};
   function dueY(j){return j.ny;}   /* 다음 공사비를 내는 해(12월) */
   window.bmParkGate=function(t,y){
     var v=window.bmParkFill(t,y)*window.bmParkPer(t),j=job(t);if(!j||num(y)<j.s+j.yr)return v;
@@ -37309,7 +37312,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   }
   function begin(k,kind){
     var t=me();if(can(k))return;var w=W[k],s=nextY(),d=st(t);t.budget=r1(num(t.budget)-w.pay[0]);
-    d.j={k:k,s:s,yr:w.yr,p:1,ny:s,late:0};if(k==='newp'){d.k=kind||'mid';d.nm=nick(t)+' 파크';}
+    d.j={k:k,x:(window.bmFAIdx?Math.max(1,bmFAIdx()):1),s:s,yr:w.yr,p:1,ny:s,late:0};if(k==='newp'){d.k=kind||'mid';d.nm=nick(t)+' 파크';}
     var tx='[구장] '+t.name+', '+jo(w.n,'을','를')+' 시작합니다. '+(s+w.yr)+'시즌 개막에 맞춰 문을 엽니다.';S.news=S.news||[];S.news.push({text:tx,level:'high',year:S.year,month:S.month});if(typeof addlog==='function')addlog(tx+' (첫 공사비 '+mon(w.pay[0])+')');
     if(typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(k==='newp'?5:2,'[구장] '+w.n+' 첫 삽… 기대감 커진 팬들','구장');
     if(window.bmSaveMain)try{window.bmSaveMain();}catch(e){}open=null;if(typeof closeModal==='function')closeModal();window.render('facilities');
@@ -37318,7 +37321,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var w=W[k],y=can(k);if(!w)return;if(y){alert(y);return;}
     var t=me(),s=nextY(),kind='mid',m=$('modal'),b=$('modalback');if(!m)return;
     var pays=w.pay.map(function(v,i){return (i?(s+i-1)+'년 12월':'지금')+' '+mon(v);}).join(' · ');
-    var P={};P.j={k:k,s:s,yr:w.yr,p:1,ny:s};P.d=Object.assign({},t.bmPark&&t.bmPark.d||{});var fc='';
+    var P={};P.j={k:k,x:(window.bmFAIdx?Math.max(1,bmFAIdx()):1),s:s,yr:w.yr,p:1,ny:s};P.d=Object.assign({},t.bmPark&&t.bmPark.d||{});var fc='';
     try{var F=window.bmForecast({park:P,now:w.pay[0]});fc='<div class="bm-pk-fc"><b>공사를 하면 개막 뒤 남는 돈</b>'+F.rows.map(function(r){return '<span>'+r.y+' <em class="'+(r.b<0?'bad':'')+'">'+mon(r.b)+'</em></span>';}).join('')+'</div>';}catch(e){}
     window.__bmPkKind=kind;
     m.innerHTML='<button class="close" onclick="closeModal()">닫기</button><h2>'+w.n+'</h2><div class="sub">'+w.ds+'</div><div class="bm-pk-kv"><div><span>전체 비용</span><b>'+mon(w.pay.reduce(function(a,c){return a+c;},0))+'</b></div><div><span>내는 때</span><b>'+pays+'</b></div><div><span>공사 기간</span><b>'+s+(w.yr>1?'~'+(s+w.yr-1):'')+'시즌'+(w.cut<1?' (관중 '+Math.round((1-w.cut)*100)+'% 감소)':' (지금 구장은 그대로 씁니다)')+'</b></div><div><span>완공</span><b>'+(s+w.yr)+'시즌 개막</b></div><div><span>완공 뒤 수입</span><b>한 시즌 약 +'+mon(gain(k))+'</b></div></div>'
@@ -37330,8 +37333,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   window.bmParkGo=function(k){begin(k,window.__bmPkKind);};
   function tick(){
     var t=me(),j=job(t),m=num(S.month),Y=num(S.year);if(!j)return;var w=W[j.k];
-    if(m===12&&Y>=j.ny&&j.p<w.pay.length){
-      if(num(t.budget)>=w.pay[j.p]){t.budget=r1(num(t.budget)-w.pay[j.p]);if(typeof addlog==='function')addlog('[구장] '+w.n+' 공사비 '+(j.p+1)+'차 '+mon(w.pay[j.p])+' 납부');j.p++;j.ny=Y+1;}
+    if(m===12&&Y>=j.ny&&j.p<w.p0.length){var jj=jp(j);
+      if(num(t.budget)>=jj[j.p]){t.budget=r1(num(t.budget)-jj[j.p]);if(typeof addlog==='function')addlog('[구장] '+w.n+' 공사비 '+(j.p+1)+'차 '+mon(jj[j.p])+' 납부');j.p++;j.ny=Y+1;}
       else{j.ny=Y+1;j.yr++;j.late++;var tx='[구장] 예산이 부족해 '+w.n+' 공사가 1년 미뤄졌습니다. 완공은 '+(j.s+j.yr)+'시즌입니다.';S.news.push({text:tx,level:'high',year:Y,month:m});if(typeof addlog==='function')addlog(tx);if(typeof window.bmAddFanReaction==='function')window.bmAddFanReaction(-3,'[구장] '+w.n+' 공사 지연… 답답한 팬들','구장');}
     }
     if(m===3&&Y>=j.s+j.yr&&j.p>=w.pay.length){
@@ -37351,8 +37354,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     sync();var t=me(),pk=window.BM_PARK_DATA[t.name]||{},j=job(t),a=(S.attendanceStats||{}),Y=num(S.month)>=4&&num(S.month)<=12?num(S.year):num(S.year)-1,q=a[Y+'_'+t.id],h='<div class="card bm-pk" style="margin-top:12px"><div class="split"><h3 style="margin:0">구장 증축</h3><span class="sub">'+esc(pk.park)+' · '+num(pk.cap).toLocaleString()+'석</span></div>';
     if(q)h+='<div class="sub" style="margin-top:4px">'+Y+'시즌 관중 '+Math.round(num(q.totalAtt)/1000)/10+'만 명 · 입장 수입 '+mon(q.totalRev)+'</div>';
     if(j){
-      var w=W[j.k],pd=w.pay.slice(0,j.p).reduce(function(x,y){return x+y;},0),al=w.pay.reduce(function(x,y){return x+y;},0),left=j.p<w.pay.length;
-      h+='<div class="bm-pk-job"><div class="split"><b>'+w.n+(j.k==='newp'?' · '+KIND[t.bmPark.k||'mid'][0]:'')+'</b><span class="tag" data-bt="a">공사 중</span></div><div class="bar" style="margin:10px 0"><i style="width:'+Math.round(pd/al*100)+'%"></i></div><div class="sub">공사비 '+mon(pd)+' / '+mon(al)+' · 완공 '+(j.s+j.yr)+'시즌 개막'+(j.late?' ('+j.late+'년 지연)':'')+'</div>'+(left?'<div class="sub">다음 납부 '+j.ny+'년 12월 '+mon(w.pay[j.p])+'</div>':'<div class="sub">공사비를 모두 냈습니다.</div>')+(w.cut<1?'<div class="sub">공사 중에는 관중이 '+Math.round((1-w.cut)*100)+'% 줄어듭니다.</div>':'')+'</div>';
+      var w=W[j.k],pj=jp(j),pd=pj.slice(0,j.p).reduce(function(x,y){return x+y;},0),al=pj.reduce(function(x,y){return x+y;},0),left=j.p<w.pay.length;
+      h+='<div class="bm-pk-job"><div class="split"><b>'+w.n+(j.k==='newp'?' · '+KIND[t.bmPark.k||'mid'][0]:'')+'</b><span class="tag" data-bt="a">공사 중</span></div><div class="bar" style="margin:10px 0"><i style="width:'+Math.round(pd/al*100)+'%"></i></div><div class="sub">공사비 '+mon(pd)+' / '+mon(al)+' · 완공 '+(j.s+j.yr)+'시즌 개막'+(j.late?' ('+j.late+'년 지연)':'')+'</div>'+(left?'<div class="sub">다음 납부 '+j.ny+'년 12월 '+mon(pj[j.p])+'</div>':'<div class="sub">공사비를 모두 냈습니다.</div>')+(w.cut<1?'<div class="sub">공사 중에는 관중이 '+Math.round((1-w.cut)*100)+'% 줄어듭니다.</div>':'')+'</div>';
     }
     var done=(t.bmPark&&t.bmPark.h||[]);if(done.length)h+='<div class="sub" style="margin-top:8px">완공: '+done.map(function(x){return x.y+' '+W[x.k].n;}).join(' · ')+'</div>';
     h+='<details class="bm-pk-list"'+((open===null?!j||coaching():open)?' open':'')+'><summary>공사 목록</summary>'+Object.keys(W).map(function(k){
@@ -37478,6 +37481,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     {n:'그대로 남기',c:'',v:1.1,stay:1,rain:.05,d:'옮기지 않아 비용이 적고 덜 지침'},
     {n:'국내',c:'대한민국',v:0.6,g:[2,3],rain:.2,d:'상대를 구하기 어려워 실전이 적음'}
   ];
+  A.concat(B).forEach(function(o){var v=o.v;Object.defineProperty(o,'v',{enumerable:true,get:function(){return Math.round(v*(window.bmFAIdx?Math.max(1,bmFAIdx()):1)*10)/10;}});});
   var K={body:['체력','4~6월 부상이 줄어듭니다'],skill:['기술','24세 이하 선수가 성장할 기회가 늘어납니다'],team:['수비 · 조직력','3~6월 팀 승률이 조금 오릅니다']};
   function a(n){return A.find(function(x){return x.n===n;});}
   function b(n){return B.find(function(x){return x.n===n;});}
@@ -39568,7 +39572,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 (function(){
   'use strict';
   if(window.__bmSec185)return;window.__bmSec185=1;
-  var BASE={1:2.4,2:1.2,3:.8},LOW=.35;
+  var BASE={1:2.4,2:1.2,3:.8},LO=.35;
   function num(v){v=Number(v);return isFinite(v)?v:0;}
   function r1(v){return Math.round(v*10)/10;}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -39583,7 +39587,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function all(t,c){return (t.players||[]).filter(function(p){return num(p.draftYear)===c&&num(p.bmDraftRound)>0&&!p.isDevelopment;});}
   function ready(){var c=cls();return c&&S.bmDraftHistory&&S.bmDraftHistory[c]?c:0;}
   function hs(p){return !p.collegeGrad&&num(p.age)<=18;}
-  function ask(p){return Math.max(.4,r1(Math.min(6,BASE[num(p.bmDraftRound)]*(1+Math.max(0,num(p.pot)-74)*.035+Math.max(0,num(p.overall)-60)*.025)*(.92+h01(p.id)*.16))));}
+  function ask(p){return Math.max(.4,r1((window.bmFAIdx?Math.max(1,bmFAIdx()):1)*Math.min(6,BASE[num(p.bmDraftRound)]*(1+Math.max(0,num(p.pot)-74)*.035+Math.max(0,num(p.overall)-60)*.025)*(.92+h01(p.id)*.16))));}
   function rows(){var c=ready();if(!c)return [];var z=st();return all(me(),c).filter(function(p){return num(p.bmDraftRound)<=3&&!(z.L[p.id]&&z.L[p.id].s==='ok');}).map(function(p){var e=z.L[p.id]=z.L[p.id]||{a:ask(p),s:'new',n:0};return {p:p,e:e};}).sort(function(a,b){return num(a.p.bmDraftRound)-num(b.p.bmDraftRound);});}
   function row(id){return rows().find(function(x){return String(x.p.id)===String(id);});}
   function say(m,l){S.news=S.news||[];S.news.push({text:m,level:l||'low',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);}
@@ -39621,9 +39625,9 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 11월이 끝날 때: 남은 협상과 하위 라운드, 다른 구단의 계약금 */
   function close(){
     var c=ready(),z=st();if(!c||z.paid)return;z.paid=1;var R=rows(),v=0;R.forEach(function(x){v+=x.e.a;sign(x,x.e.a,x.e.s==='last'?-3:3);});
-    var n=0,lo=0;all(me(),c).forEach(function(p){if(num(p.bmDraftRound)>3){n++;lo+=LOW;p.bmRkB=LOW;}});lo=r1(lo);if(lo)pay(lo);
+    var n=0,lo=0;all(me(),c).forEach(function(p){if(num(p.bmDraftRound)>3){n++;lo+=(LO*(window.bmFAIdx?Math.max(1,bmFAIdx()):1));p.bmRkB=(LO*(window.bmFAIdx?Math.max(1,bmFAIdx()):1));}});lo=r1(lo);if(lo)pay(lo);
     if(n)say('[신인 계약] 4라운드 이하 신인 '+n+'명과 계약, 계약금 합계 '+mon(lo));
-    (S.teams||[]).forEach(function(t){if(t===me())return;var s=0;all(t,c).forEach(function(p){var b=num(p.bmDraftRound)<=3?ask(p):LOW;p.bmRkB=b;s+=b;});t.budget=r1(num(t.budget)-s);});
+    (S.teams||[]).forEach(function(t){if(t===me())return;var s=0;all(t,c).forEach(function(p){var b=num(p.bmDraftRound)<=3?ask(p):(LO*(window.bmFAIdx?Math.max(1,bmFAIdx()):1));p.bmRkB=b;s+=b;});t.budget=r1(num(t.budget)-s);});
   }
   /* 3년 예산 예상: 이미 낸 해는 빼고 평균만큼 */
   window.bmRkDue=function(y){try{return S.bmRk&&S.bmRk.c===y+1&&S.bmRk.paid?0:7;}catch(e){return 0;}};
@@ -39794,7 +39798,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function mg(){return co()&&co().manager||null;}
   /* 승수에 직접 영향을 주는 전술의 비중이 가장 크다 */
   function ab(m){return (num(m.tactics)||78)*.5+(num(m.management)||78)*.25+(num(m.development)||78)*.25;}
-  function pay(m){var x=Math.max(0,ab(m)-66);return r1(1.5+x*.18+x*x*.012);}
+  function pay(m){var x=Math.max(0,ab(m)-66);return r1((1.5+x*.18+x*x*.012)*(window.bmFAIdx?Math.max(1,bmFAIdx()):1));}
   window.bmMgrFair=pay;
   function cold(){var m=mg();return m&&num(m.bmRel==null?60:m.bmRel)<48;}
   window.bmMgrPay=function(){var m=mg();return m?r1(pay(m)*(cold()?1.2:1)):0;};   /* 사이가 서먹하면 더 요구한다 */
@@ -42904,7 +42908,7 @@ html{touch-action:manipulation}
   function curve(q){var a=0;for(var i=0;i<LG.length;i++){if(q<=LG[i][0])return LG[i][1]-(q-a)/(LG[i][0]-a)*(LG[i][1]-LG[i][2]);a=LG[i][0];}return 55;}
   /* 드래프트를 거치지 않고 생긴 선수(인원 보충): 무작위로 붙은 높은 잠재력을 낮춘다 */
   var MAP=[[58,58],[75,69],[85,75],[92,80],[97,86],[99,88]];
-  function late(p){if(!dom(p)||p.bmPV)return;p.bmPV=1;if(p.bmDevOrigin||p.bmDraftYear||p.draftYear)return;var v=num(p.pot);for(var i=1;i<MAP.length;i++)if(v<=MAP[i][0]){var a=MAP[i-1],b=MAP[i];if(v>a[0])put(p,a[1]+(v-a[0])/(b[0]-a[0])*(b[1]-a[1]));return;}}
+  function late(p){if(!dom(p)||p.bmPV)return;p.bmPV=1;if(num(p.team)===num(S.user)&&p.bmAcquiredAt)return;   /* 이미 보고 데려온 선수는 그대로 */if(p.bmDevOrigin||p.bmDraftYear||p.draftYear)return;var v=num(p.pot);for(var i=1;i<MAP.length;i++)if(v<=MAP[i][0]){var a=MAP[i-1],b=MAP[i];if(v>a[0])put(p,a[1]+(v-a[0])/(b[0]-a[0])*(b[1]-a[1]));return;}}
   function put(p,v){p.bmPV=1;var o=num(p.pot);v=Math.max(num(p.overall),num(p.bmPk),Math.min(o,Math.round(v)));if(v<o){p.bmPotD=num(p.bmPotD)+o-v;p.pot=v;}}
   /* 성장이 끝나 가는 나이에는 남은 여지가 준다 */
   function gap(p){var a=num(p.age),g=a<=26?99:a===27?10:a===28?8:a===29?6:a===30?5:a===31?4:a===32?3:2;return g+(num(p.bmPotUpTotal)>0?4:0);}
@@ -42942,7 +42946,14 @@ html{touch-action:manipulation}
     if(num(p.age)<=26&&typeof window.bmProspectFinal==='function'&&window.bmProspectFinal(p)<=num(p.pot))return;
     if(Math.random()<.3){p.pot=num(p.pot)+1;p.bmPotD--;}
   }
-  window.__bm231={league:league,all:all};
+  window.__bm231={league:league,all:all,late:late};
+  /* 첫 겨울 방출 시장에서 데려온 뒤 낮아진 선수는 데려올 때 보이던 잠재력으로 되돌린다 (한 번) */
+  function back(){
+    if(!S||!Array.isArray(S.teams)||S.bmPotFix)return;S.bmPotFix=1;if(num(S.year)>2028)return;
+    var t=S.teams.find(function(x){return num(x.id)===num(S.user);});(t&&t.players||[]).forEach(function(p){var a=p.bmAcquiredAt;
+      if(!dom(p)||p.draftYear||p.bmDraftYear||p.bmDevOrigin||!a||num(a.year)!==2026||!(num(p.bmPotD)>=5))return;p.pot=Math.min(99,num(p.pot)+num(p.bmPotD));p.bmPotD=0;});
+  }
+  bmHook('render','SEC231/late',function(prev){return function(){try{if(S&&S.bmPotV&&Array.isArray(S.teams)){back();(S.releasedMarket||[]).forEach(late);S.teams.forEach(function(t){(t.players||[]).forEach(late);});}}catch(e){console.error('SEC231',e);}return prev.apply(this,arguments);};});
   ['startGame','loadGame'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;bmHook(n,'SEC231',function(prev){return function(){var r=prev.apply(this,arguments);try{league();}catch(e){console.error('SEC231',e);}return r;};});});
   bmHook('nextMonth','SEC231',function(prev){return function(){
     var pm=S?num(S.month):0;try{league();}catch(e){console.error('SEC231',e);}
