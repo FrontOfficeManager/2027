@@ -42921,7 +42921,7 @@ html{touch-action:manipulation}
     return L.concat((S.bmDev&&S.bmDev.pool)||[]);
   }
   /* 새 게임 시작과 예전 저장에서 한 번. 단장이 훈련으로 올린 몫은 그대로 얹는다 */
-  function league(){
+  function league(fresh){
     if(typeof S==='undefined'||!S||!Array.isArray(S.teams)||S.bmPotV)return;S.bmPotV=1;
     var seen={},L=all().filter(function(p){if(!dom(p)||seen[p.id])return false;seen[p.id]=1;return true;});
     L.forEach(peak);L.forEach(fade);
@@ -42929,6 +42929,7 @@ html{touch-action:manipulation}
     var up=function(p){return mine[p.id]?Math.min(12,Math.max(0,num(p.bmPotUpTotal))):0;};
     L=L.map(function(p){return {p:p,k:Math.min(num(p.pot),num(p.bmCeil)||99)-up(p)+num(p.overall)*.25+Math.random()};}).sort(function(a,b){return b.k-a.k;});
     L.forEach(function(x,i){put(x.p,curve((i+.5)/L.length)+up(x.p));});
+    if(!fresh){S.news=S.news||[];S.news.push({text:'[스카우팅] 리그 전체의 잠재력 평가 기준이 바뀌어 대부분 선수의 등급이 내려갔습니다. 선수가 실제로 크는 정도는 예전과 거의 같습니다.',level:'high',year:S.year,month:S.month});}
   }
   /* 드래프트 한 해 분: 앞 순번 네 명은 클래스 수준에 따라, 나머지는 순위대로 */
   var TOP={S:[[94,98],[88,91],[86,88],[85,87]],A:[[89,92],[87,89],[85,87],[84,86]],B:[[87,90],[85,87],[84,86],[83,85]],C:[[85,88],[84,86],[82,85],[81,84]]};
@@ -42954,7 +42955,7 @@ html{touch-action:manipulation}
       if(!dom(p)||p.draftYear||p.bmDraftYear||p.bmDevOrigin||!a||num(a.year)!==2026||!(num(p.bmPotD)>=5))return;p.pot=Math.min(99,num(p.pot)+num(p.bmPotD));p.bmPotD=0;});
   }
   bmHook('render','SEC231/late',function(prev){return function(){try{if(S&&S.bmPotV&&Array.isArray(S.teams)){back();(S.releasedMarket||[]).forEach(late);S.teams.forEach(function(t){(t.players||[]).forEach(late);});}}catch(e){console.error('SEC231',e);}return prev.apply(this,arguments);};});
-  ['startGame','loadGame'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;bmHook(n,'SEC231',function(prev){return function(){var r=prev.apply(this,arguments);try{league();}catch(e){console.error('SEC231',e);}return r;};});});
+  ['startGame','loadGame'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;bmHook(n,'SEC231',function(prev){return function(){var r=prev.apply(this,arguments);try{league(n==='startGame');}catch(e){console.error('SEC231',e);}return r;};});});
   bmHook('nextMonth','SEC231',function(prev){return function(){
     var pm=S?num(S.month):0;try{league();}catch(e){console.error('SEC231',e);}
     var r=prev.apply(this,arguments);
