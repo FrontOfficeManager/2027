@@ -1,5 +1,21 @@
 <!doctype html>
-<html lang="ko"><head><script>/* SECTION 114a: 첫 화면부터 응원 구단 컬러 (그리기 전에 적용) */(function(){try{var m=document.cookie.match(/(?:^|;\s*)bm_last_fav=(\d)/);if(!m)return;var i=Number(m[1]);var O={0:'#C40037',1:'#000000',2:'#CE0E2D',3:'#315288',4:'#1A1748',5:'#EA0029',6:'#041E42',7:'#074CA1',8:'#FC4E00',9:'#570514'},I={0:'#d75277',1:'#f0474b',2:'#db4d64',3:'#6b82a9',4:'#7f7d99',5:'#ee3354',6:'#728195',7:'#5182bd',8:'#fc4e00',9:'#a1737b'};var r=document.documentElement.style;r.setProperty('--club-accent',O[i]);r.setProperty('--club-ink',I[i]);r.setProperty('--club-on','#ffffff');r.setProperty('--club-point',i===1?'#ED2024':I[i]);}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Front Office Manager 2027</title>
+<html lang="ko"><head><script>
+/* 파일을 끝까지 받기 전에는 누른 버튼을 기억해 두었다가, 준비가 끝나면 그대로 실행한다 */
+(function(){
+  var last=null,box=null;
+  function say(t){
+    if(!document.body)return;if(!box){box=document.createElement('div');box.id='bmBootNote';box.setAttribute('role','status');box.style.cssText='position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;background:#1d2026;color:#fff;border:1px solid #3a3f49;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:700;max-width:88vw;text-align:center';document.body.appendChild(box);}
+    box.textContent=t;
+  }
+  document.addEventListener('click',function(e){
+    if(window.__bmReady)return;var b=e.target&&e.target.closest&&e.target.closest('button,a,[onclick]');if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();last=b;say('게임을 불러오는 중입니다. 준비되면 바로 이어집니다.');
+  },true);
+  window.__bmBoot=function(){window.__bmReady=1;if(box)box.remove();box=null;var b=last;last=null;if(b&&b.isConnected)setTimeout(function(){b.click();},0);};
+  window.addEventListener('load',function(){if(!window.__bmReady)say('게임을 끝까지 받지 못했습니다. 새로고침해 주세요.');});
+})();
+</script>
+<script>/* SECTION 114a: 첫 화면부터 응원 구단 컬러 (그리기 전에 적용) */(function(){try{var m=document.cookie.match(/(?:^|;\s*)bm_last_fav=(\d)/);if(!m)return;var i=Number(m[1]);var O={0:'#C40037',1:'#000000',2:'#CE0E2D',3:'#315288',4:'#1A1748',5:'#EA0029',6:'#041E42',7:'#074CA1',8:'#FC4E00',9:'#570514'},I={0:'#d75277',1:'#f0474b',2:'#db4d64',3:'#6b82a9',4:'#7f7d99',5:'#ee3354',6:'#728195',7:'#5182bd',8:'#fc4e00',9:'#a1737b'};var r=document.documentElement.style;r.setProperty('--club-accent',O[i]);r.setProperty('--club-ink',I[i]);r.setProperty('--club-on','#ffffff');r.setProperty('--club-point',i===1?'#ED2024':I[i]);}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Front Office Manager 2027</title>
 <meta name="google-site-verification" content="64wMUkX4qiOoYB3tBwEemKVkXOVNTijTENHqN4glMy8" />
 <link rel="canonical" href="https://frontofficemanager.github.io/2027/">
 <meta property="og:type" content="website">
@@ -24553,6 +24569,7 @@ body.bm-club-dark:not(.bm-club-mono):not(.bm-light) #bmLoader .bm-ld-handle,body
     try{(0,eval)(name+'=window.'+name);}catch(e){}
   }
   function inSeasonOverlay(){return typeof S!=='undefined'&&S&&S.month>=3&&S.month<=9;}
+  window.__bmLoaders=function(){if(window.__bmLd)return;window.__bmLd=1;   /* 파일 맨 끝에서 부른다: 모든 래퍼의 바깥에 있어야 한다 */
   wrap('startGame',function(){
     var n='';try{n=clubs[chosen][0];}catch(e){}
     return [(n?n+' ':'')+'구단 준비 중','선수단·리그 일정·2026 시즌 기록을 만들고 있어요'];
@@ -24575,6 +24592,7 @@ body.bm-club-dark:not(.bm-club-mono):not(.bm-light) #bmLoader .bm-ld-handle,body
     var m=S&&S.month;
     return [m===10?'시즌 마무리 중':(m===12?'새 시즌 준비 중':'다음 달로 넘어가는 중'),m===10?'시상·기록 정리와 스토브리그를 준비하고 있어요':'잠시만 기다려 주세요'];
   },function(){return typeof S!=='undefined'&&S&&(S.month===10||S.month===12||S.month===11);});
+  };
 })();
 
 </script>
@@ -43117,4 +43135,5 @@ html{touch-action:manipulation}
 #content .fa-player-row>.actions button[onclick*="offerFA("]{order:-1}
 #content .bm-nf-t button{min-height:44px;padding:0 16px}#content .bm-nf-t td:last-child,#content .bm-nf-t th:last-child{text-align:right}
 }</style>
+<script>try{window.__bmLoaders();}catch(e){console.error('loader',e);}window.__bmBoot&&window.__bmBoot();</script>
 </body></html>
