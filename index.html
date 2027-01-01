@@ -3021,10 +3021,15 @@ function bmProcessAIForeignOffseason(){
     if(!bmAsianForeignPlayers(team).length){const q=bmCreateAIReplacement(team,true,Math.random()<.5?"투수":"타자"),cost=usdToEok(q.foreignAnnualUSD||0);if(q&&(!paidNow()||team.budget>=cost)){if(payNow(cost))q.bmSalaryPaidForYear=S.year;team.players.push(q);}}
   }
 }
+/* 외국인 계약의 마지막 시즌 */
+function bmForeignLastSeason(p){return (Number(p&&p.foreignSignedYear)||0)+Math.max(0,(Number(p&&p.foreignContractYears)||1)-1);}
+window.bmForeignLastSeason=bmForeignLastSeason;
 nextMonth = function(){
   const oldYear=S.year;__bmOriginalNextMonth();
   if(S.year>oldYear&&S.month===1){
     S.releaseStageDone=false;S.releaseReview=null;
+    /* 11월에 이미 남은 기간으로 맞춘 계약이 1월에 한 번 더 줄지 않게 */
+    S.teams.forEach(team=>team.players.forEach(p=>{if(p.foreign&&(p.foreignStatus==="active"||p.foreignStatus==="injured_rehab")&&Number(p.foreignContractYears)>1&&bmForeignLastSeason(p)>=S.year)p.years=bmForeignLastSeason(p)-S.year+1;}));
     S.teams.forEach(team=>team.players.filter(p=>p.foreign&&p.foreignStatus==="active"&&Number(p.years||0)<=0&&Number(p.foreignSignedYear||0)<S.year).forEach(p=>{p.foreignStatus="renewal_pending";p.foreignLastSeasonYear=S.year-1;p.lastSeasonYear=S.year-1;}));
     /* 12월 시한이 지났으므로 우리 구단의 미결정 외국인은 자동 불발 처리한다. */
     if(typeof window.bmProcessUserForeignRenewDeadline==='function')window.bmProcessUserForeignRenewDeadline();
@@ -10752,7 +10757,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   function closeRehabSeason(){
     const team=typeof T==='function'?T():null;if(!team)return;
     (team.players||[]).forEach(p=>{
-      if(p.foreign&&p.foreignStatus==='injured_rehab'){p.foreignStatus=Number(S.month)===11||Number(S.month)===12?'renewal_pending':'active';delete p.rehabMonthsLeft;}
+      if(p.foreign&&p.foreignStatus==='injured_rehab'){p.foreignStatus=(Number(S.month)===11||Number(S.month)===12)&&!(window.bmForeignLastSeason(p)>Number(S.year))?'renewal_pending':'active';delete p.rehabMonthsLeft;}
       if(p.foreign&&p.isInjuryTempForeign){p.isInjuryTempForeign=false;delete p.replacesForeignId;}
     });
   }
