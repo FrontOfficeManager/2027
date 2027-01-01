@@ -6813,7 +6813,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   };
   window.faCard=function(p,offers){
     const o=(offers||{})[p.id], abandoned=!!S.bmFAAbandoned?.[p.id];
-    return `<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b>${p.marquee?'⭐ ':''}${p.name}</b><div class="sub">${p.originTeam!==undefined?`원소속 ${clubs[p.originTeam]?.[0]||'미상'} · `:''}${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 요구 연봉 ${money(p.salary)}${p.marquee?' · 대어급 FA':''}</div><div class="sub">${abandoned?'내 입찰 포기':o?`내 입찰: 계약금 ${money(o.bonus)}, 연봉 ${money(o.salary)}, ${o.years}년, 옵션 ${o.optionLabel}`:'아직 입찰하지 않음'}</div>${(w=>w?`<div class="sub">희망 <b>${w.y}년</b>${w.tag?' · '+w.tag:''}</div>`:'')(window.bmFAWish?window.bmFAWish(p):null)}</div><div class="actions"><button onclick="offerFA(${p.id})" ${abandoned?'disabled':''}>${abandoned?'입찰 포기함':o?'입찰 수정':'협상'}</button>${Number(p.originTeam)===Number(S.user)?`<button class="danger" onclick="bmAbandonFABid(${p.id})" ${abandoned?'disabled':''}>입찰 포기</button>`:''}</div></div>`;
+    return `<div class="split" style="padding:10px 0;border-bottom:1px solid #293952"><div><b>${p.marquee?'⭐ ':''}${p.name}</b><div class="sub">${p.originTeam!==undefined?`원소속 ${clubs[p.originTeam]?.[0]||'미상'} · `:''}${p.age}세 · ${p.pos} · OVR ${p.overall} · ${p.faGrade}등급 · 요구 연봉 ${money(p.salary)}${p.marquee?' · 대어급 FA':''}</div><div class="sub">${abandoned?'내 입찰 포기':o?`내 입찰: 계약금 ${money(o.bonus)}, 연봉 ${money(o.salary)}, ${o.years}년, 옵션 ${o.optionLabel}`:'아직 입찰하지 않음'}</div>${(w=>w?`<div class="sub">희망 <b>${w.y}년</b>${w.tag?' · '+w.tag:''}</div>`:'')(window.bmFAWish?window.bmFAWish(p):null)}</div><div class="actions"><button class="primary" onclick="offerFA(${p.id})" ${abandoned?'disabled':''}>${abandoned?'입찰 포기함':o?'입찰 수정':'협상'}</button>${Number(p.originTeam)===Number(S.user)?`<button class="danger" onclick="bmAbandonFABid(${p.id})" ${abandoned?'disabled':''}>입찰 포기</button>`:''}</div></div>`;
   };
   const oldOffer=window.offerFA;
   if(typeof oldOffer==='function')window.offerFA=function(id){if(S.bmFAAbandoned?.[id]){alert('이미 입찰을 포기한 선수입니다.');return;}return oldOffer.apply(this,arguments);};
@@ -43096,5 +43096,13 @@ html{touch-action:manipulation}
 #content table.bm-nf-t{min-width:0!important;width:100%!important;table-layout:auto}#content .bm-nf-t th:nth-child(2),#content .bm-nf-t th:nth-child(3),#content .bm-nf-t th:nth-child(5),#content .bm-nf-t th:nth-child(6),#content .bm-nf-t td:nth-child(2),#content .bm-nf-t td:nth-child(3),#content .bm-nf-t td:nth-child(5),#content .bm-nf-t td:nth-child(6){display:none}
 #content .bm-nf-t .bm-nf-m{display:block}#content .bm-nf-t td{white-space:normal;padding:12px 6px!important;vertical-align:middle}#content .bm-nf-t td:first-child{padding-left:0!important;width:100%}#content .bm-nf-t td:last-child{padding-right:0!important;text-align:right;white-space:nowrap}#content .bm-nf-t .bm-nf-w{white-space:normal}#content .bm-nf-t button{min-height:44px;padding:0 12px}
 #content .fa-player-row.split{display:block!important}#content .fa-player-row>.actions{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:10px;width:100%}#content .fa-player-row>.actions button{min-width:0;width:100%;min-height:44px;margin:0;padding:0 4px;font-size:13px;line-height:1.25;white-space:normal;word-break:keep-all}#content .fa-player-row>.actions button[onclick*="offerFA("]{order:-1;font-weight:800;background:var(--club-accent,#2f5fb3);border-color:transparent;color:#fff}#content .fa-player-row>.actions button[onclick*="offerFA("]:disabled{opacity:.5}
+}</style>
+<style>
+@media(min-width:641px){
+#content .fa-player-row.split{align-items:center;gap:16px}#content .fa-player-row.split>:first-child{flex:1 1 auto;min-width:0}
+#content .fa-player-row>.actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:0 0 256px;width:256px;margin:0}
+#content .fa-player-row>.actions button{width:100%;min-width:0;min-height:44px;margin:0;padding:0 6px;font-size:14px;line-height:1.25;white-space:normal;word-break:keep-all}
+#content .fa-player-row>.actions button[onclick*="offerFA("]{order:-1}
+#content .bm-nf-t button{min-height:44px;padding:0 16px}#content .bm-nf-t td:last-child,#content .bm-nf-t th:last-child{text-align:right}
 }</style>
 </body></html>
