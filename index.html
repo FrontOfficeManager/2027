@@ -22885,6 +22885,7 @@ if(S&&S.teams){
   if(typeof window.advanceMonth!=='function'||typeof window.bmHook!=='function')return;
   window.__bmOverlayOuter=true;
   var running=false;
+  window.__bmOverlay=function(){window.__bmOverlay=null;   /* 파일 맨 끝에서 부른다 */
   window.bmHook('advanceMonth','SEC61/overlay-outer',function(_prev){return function(){
     if(running)return;
     var m=Number(S&&S.month),y=Number(S&&S.year);
@@ -22893,6 +22894,7 @@ if(S&&S.teams){
     if(!isSeason||isNode)return _prev.apply(this,arguments);
     var miss=(typeof bmRequiredMissing==='function')?bmRequiredMissing():[];
     if(miss&&miss.length)return _prev.apply(this,arguments);
+    if(window.bmAdvanceBlocked&&window.bmAdvanceBlocked())return;
     running=true;
     var ov=document.getElementById('bmSimOverlay');
     if(!ov){ov=document.createElement('div');ov.id='bmSimOverlay';document.body.appendChild(ov);}
@@ -22906,6 +22908,8 @@ if(S&&S.teams){
       }
     },(window.bmUISimLead||28));
   };});
+  try{(0,eval)('advanceMonth=window.advanceMonth');}catch(e){}
+  };
 })();
 </script>
 <script>
@@ -43135,5 +43139,5 @@ html{touch-action:manipulation}
 #content .fa-player-row>.actions button[onclick*="offerFA("]{order:-1}
 #content .bm-nf-t button{min-height:44px;padding:0 16px}#content .bm-nf-t td:last-child,#content .bm-nf-t th:last-child{text-align:right}
 }</style>
-<script>try{window.__bmLoaders();}catch(e){console.error('loader',e);}window.__bmBoot&&window.__bmBoot();</script>
+<script>try{window.__bmOverlay();}catch(e){console.error('overlay',e);}try{window.__bmLoaders();}catch(e){console.error('loader',e);}window.__bmBoot&&window.__bmBoot();</script>
 </body></html>
