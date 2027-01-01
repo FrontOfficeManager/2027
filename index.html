@@ -2702,6 +2702,7 @@ function openGuide(){
     ["국가대표 대회와 명단","국제대회는 해마다 돌아가며 열립니다. 2027년 11월 프리미어12, 2028년 8월 올림픽, 2029년 11월 APBC, 2030년 3월 WBC와 9월 아시안게임이 있고 이후 4년마다 되풀이됩니다. 대회가 있는 달이 되면 대표팀 명단이 발표되고, 리그 화면에서 포지션별 명단과 우리 구단 선수를 볼 수 있습니다. 시즌 중 대회에 뽑힌 선수는 그달 출전이 줄어듭니다. 아시안게임은 25세 이하, APBC는 24세 이하나 입단 3년 차 이내 선수가 중심이고 29세 이하 와일드카드를 3명까지 뽑습니다. APBC에는 그해 한국시리즈에 나간 두 팀의 투수가 선수 보호를 위해 뽑히지 않습니다."],
     ["FA 등록일수 · 국가대표 보상일수","1군 등록 145일을 채운 해만 FA 한 시즌으로 인정됩니다. 부상자 명단에 있는 날도 등록일수에 들어갑니다. 145일이 안 되는 해끼리는 날짜를 합치고, 합쳐도 모자라면 국가대표 보상일수로 채웁니다. 보상일수만 145일이 모이면 한 시즌을 더 인정받습니다. 대회별 보상은 WBC 참가 10일 · 8강 20일 · 4강 30일 · 준우승 40일 · 우승 60일, 올림픽 참가 10일 · 동 30일 · 은 40일 · 금 60일, 아시안게임 참가 10일 · 금 25일, 프리미어12 참가 10일 · 4강 20일 · 준우승 30일 · 우승 50일, APBC 참가 10일 · 우승 20일입니다. 군 복무 중인 시즌은 1군 등록이 없으므로 FA 시즌으로 인정되지 않습니다. 올림픽에서 병역 특례를 받은 선수는 그 대회 보상일수를 받지 않습니다. 선수 창의 FA 등록일수에서 확인할 수 있습니다."],
     ["대기록 경기 · 은퇴 투어","노히트노런, 사이클링 히트, 10경기 이상 연승과 연패는 신문과 기록실에 남습니다. 퍼펙트게임은 리그 최정상급 선발만, 수십 시즌에 한 번 나올까 말까 합니다. 오래 뛴 간판 선수가 은퇴 의사를 밝히면 은퇴 투어를 제안할 수 있고, 그 시즌에는 관중과 팬심이 오릅니다."],
+    ["지원금 미리 받기","예산이 10억 아래로 떨어지면 11월에 받을 KBO 지원금을 10억이나 20억까지 미리 받을 수 있습니다. 재정 창과 외국인 선수 창에 나옵니다. 11월에 10%를 더해 정산하고, 정산 전에는 다시 받을 수 없습니다. 금액은 해마다 수입에 맞춰 오릅니다."],
     ["업적","조건을 채우면 구단 지원금이나 커스텀 선수 제작권을 받습니다. 목록과 진행 상황은 기록실의 [업적]에서 볼 수 있습니다."],
     ["좌우 상성","타자는 같은 손 투수에게 약하고(좌타자는 좌투수에게 특히 약함), 투수는 같은 손 타자에게 강합니다. 리그에 우완이 많아 좌타자가 조금 유리하고, 좌완 투수는 희소 가치가 있습니다. 선수마다 좌우 편차도 다릅니다. 선수 상세의 좌우 기록에서 상대 좌투·우투 타율, 좌타·우타 피안타율을 확인하세요."],
     ["포지션 가치","같은 기량이면 포수·유격수처럼 수비 부담이 큰 포지션 선수가 FA 연봉과 트레이드 가치를 더 높게 평가받습니다."],
@@ -4421,7 +4422,7 @@ window.bmForeignSlotsHopeless=function(){
     const f=bmForeignFillState();if(f.ok)return false;
     if(bmForeignPendingList().length)return false;
     const floor=(typeof window.bmSpendFloor==='function')?window.bmSpendFloor(t):-10;
-    const need=Math.max(0,3-f.general)*usdToEok(50000)+Math.max(0,1-f.asian)*usdToEok(20000);
+    const need=typeof window.bmForeignNeed==='function'?window.bmForeignNeed().v:Math.max(0,3-f.general)*usdToEok(500000)+Math.max(0,1-f.asian)*usdToEok(120000);
     return Number(t.budget||0)-need<floor;
   }catch(e){return false;}
 };
@@ -36068,7 +36069,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
       }
       path.push([y*100+m,r1(b)]);skip=false;m++;if(m>12){m=1;y++;}
       b-=(S.bmLowSal?2.6:.8)*I()+(b>180*I()?(b-180*I())*.06:0);
-      if(m===11){b+=grant*I();nov.push({y:y,b:r1(b)});}
+      if(m===11){b+=grant*I()-(window.bmAdvDue?window.bmAdvDue(y):0);nov.push({y:y,b:r1(b)});}
       if(m===12&&window.bmRkDue)b-=window.bmRkDue(y);
       if(m===12&&window.bmParkDue)b-=window.bmParkDue(PT,y);
       if(m===2&&num(S.campYear)!==y)b-=5*I();
@@ -43518,6 +43519,76 @@ html{touch-action:manipulation}
     window.bmHook('render','SEC235/fix',function(prev){return function(pg){if(pg==='releasedMarket')fix();return prev.apply(this,arguments);};});
     try{(0,eval)('nextMonth=window.nextMonth;loadGame=window.loadGame;render=window.render');}catch(e){}
   }
+})();
+</script>
+<script>
+/* ===== SECTION 236: 외국인 자리 자금 — 11월 KBO 지원금 미리 받기 · 외국인 몫 안내 ===== */
+(function(){
+  'use strict';
+  if(window.__bmSec236)return;window.__bmSec236=1;
+  var LOW=10,AMT=[10,20],FEE=.1;
+  function num(v){v=Number(v);return isFinite(v)?v:0;}
+  function r1(v){return Math.round(v*10)/10;}
+  function mon(v){return typeof money==='function'?money(r1(v)):r1(v)+'억';}
+  function me(){return typeof T==='function'&&S&&S.teams?T():null;}
+  function ix(){return window.bmIncomeIdx?Math.max(1,num(window.bmIncomeIdx(me()))):1;}
+  function amt(i){return r1(AMT[i]*ix());}
+  function due(){return num(S.month)>=11?num(S.year)+1:num(S.year);}
+  function loan(){var a=S&&S.bmAdv;return a&&num(a.u)===num(S.user)&&!a.done?a:null;}
+  function low(){return num(me().budget)<LOW*ix();}
+  function can(){return !loan()&&low();}
+  /* 빈자리와, 그 자리를 채우는 데 드는 최소 금액 */
+  function minUSD(as){var m=num(S.month),lim=m>=2&&m<=10?Math.max(50000,(12-m)*(as?20000:100000)):1e9;return Math.min(as?120000:500000,lim);}
+  function need(){
+    var P=(me().players||[]).filter(function(p){return p.foreign&&['declined','released'].indexOf(p.foreignStatus)<0;}),w=P.filter(function(p){return p.foreignStatus==='renewal_pending';}),g=Math.max(0,3-P.filter(function(p){return !p.asianQuota;}).length),a=P.some(function(p){return p.asianQuota;})?0:1;
+    var pend=w.reduce(function(s,p){return s+usdToEok(num(p.foreignAnnualUSD)||500000);},0);
+    return {g:g,a:a,w:w.length,n:g+a,v:r1(g*usdToEok(minUSD(0))+a*usdToEok(minUSD(1))+pend)};
+  }
+  window.bmForeignNeed=need;
+  window.bmAdvDue=function(y){var a=loan();return a&&num(a.y)===num(y)?num(a.back):0;};
+  window.bmAdvTake=function(i){
+    if(!can()){alert(loan()?'이미 미리 받은 지원금이 있습니다. 11월에 정산한 뒤 다시 받을 수 있습니다.':'예산이 '+mon(LOW*ix())+' 미만일 때만 받을 수 있습니다.');return;}
+    var v=amt(i),b=r1(v*(1+FEE)),y=due();
+    window.bmConfirmAction('지원금 미리 받기','지금 <b>'+mon(v)+'</b>을 받고, '+y+'년 11월 KBO 지원금에서 <b>'+mon(b)+'</b>을 뺍니다.<br>정산할 때까지 다시 받을 수 없습니다.',function(){
+      if(!can())return;var t=me();t.budget=r1(num(t.budget)+v);S.bmAdv={u:num(S.user),y:y,v:v,back:b};
+      if(typeof addlog==='function')addlog('[지원금 미리 받기] +'+mon(v)+' · '+y+'년 11월에 '+mon(b)+' 정산');
+      try{if(window.bmSaveMain)window.bmSaveMain();}catch(e){}
+      if(window.bmToast)try{window.bmToast(mon(v)+'을 받았습니다.','t-ok');}catch(e){}
+      if(typeof closeModal==='function')closeModal();if(typeof window.render==='function')window.render(S.page||'finance');
+    },'받기');
+  };
+  function settle(){
+    var a=loan();if(!a||num(S.month)!==11||num(S.year)<num(a.y))return;
+    var t=me();t.budget=r1(num(t.budget)-num(a.back));a.done=1;
+    var m='[지원금 정산] 미리 받은 지원금 '+mon(a.back)+'을 11월 KBO 지원금에서 뺐습니다.';
+    S.news=S.news||[];S.news.push({text:m,level:'medium',year:S.year,month:S.month});if(typeof addlog==='function')addlog(m);
+  }
+  function btns(){return '<div class="bm-adv-b">'+AMT.map(function(x,i){return '<button type="button"'+(i?' class="primary"':'')+' onclick="bmAdvTake('+i+')">'+mon(amt(i))+' 받기</button>';}).join('')+'</div>';}
+  function slots(n){return [n.g?'일반 '+n.g+'자리':'',n.a?'아시아쿼터 1자리':'',n.w?'재계약 대기 '+n.w+'명':''].filter(Boolean).join(' · ');}
+  function card(pg){
+    var c=document.getElementById('content');if(!c||document.getElementById('bmAdvCard')||!me())return;
+    var a=loan(),n=need(),m=num(S.month),win=m>=11||m<=3,free=num(me().budget)+10,h='';
+    if(pg==='overseas'&&win&&n.v>0)h+='<div class="split"><span>'+slots(n)+'</span><b style="white-space:nowrap">최소 약 '+mon(n.v)+'</b></div><div class="sub">지금 쓸 수 있는 돈 '+mon(Math.max(0,free))+' (예산 '+mon(me().budget)+', −10억까지 가능)</div>';
+    if(a)h+='<div class="sub" style="margin-top:6px">미리 받은 지원금 '+mon(a.v)+' · '+a.y+'년 11월에 '+mon(a.back)+' 정산</div>';
+    else if(can()&&(pg==='finance'||n.n||n.w))h+='<div class="sub" style="margin-top:8px">돈이 모자라면 11월 KBO 지원금을 미리 받을 수 있습니다. 11월에 10%를 더해 정산합니다.</div>'+btns();
+    if(!h)return;
+    var d=document.createElement('div');d.className='card';d.id='bmAdvCard';d.dataset.bmI='1';d.style.margin='12px 0';d.innerHTML='<h3>'+(pg==='overseas'?'외국인 자리 자금':'지원금 미리 받기')+'</h3>'+h;
+    var at=c.querySelector(':scope > .stats')||c.querySelector(':scope > .head');if(at)at.parentNode.insertBefore(d,at.nextSibling);else c.insertBefore(d,c.firstChild);
+  }
+  window.bmHook('render','SEC236/card',function(prev){return function(pg){var r=prev.apply(this,arguments);try{if(pg==='overseas'||pg==='finance')card(pg);}catch(e){console.error('SEC236',e);}return r;};});
+  window.bmHook('nextMonth','SEC236/settle',function(prev){return function(){var m=num(S.month),r=prev.apply(this,arguments);try{if(m!==num(S.month))settle();}catch(e){console.error('SEC236',e);}return r;};});
+  /* 달을 못 넘길 때: 막힌 창에서 바로 받기 */
+  window.bmHook('bmAdvanceBlocked','SEC236/blocked',function(prev){return function(){
+    var r=prev.apply(this,arguments);
+    try{var n=need(),m=document.getElementById('modal');if(r&&m&&can()&&n.v>0&&num(me().budget)+10<n.v&&!m.querySelector('.bm-adv-b')){var d=document.createElement('div');d.className='notice';d.style.marginTop='12px';d.innerHTML='외국인 자리를 채울 돈이 모자랍니다(최소 약 '+mon(n.v)+'). 11월 KBO 지원금을 미리 받을 수 있습니다.'+btns();m.appendChild(d);}}catch(e){console.error('SEC236',e);}
+    return r;};});
+  /* FA 협상: 외국인 몫을 남겨 두도록 알린다 */
+  window.bmHook('offerFA','SEC236/fa',function(prev){return function(){
+    var r=prev.apply(this,arguments);
+    try{var n=need(),m=num(S.month),pv=document.getElementById('faTotalPreview');if(pv&&n.v>0&&(m>=11||m<=2)&&!document.getElementById('bmAdvFA')){var d=document.createElement('div');d.id='bmAdvFA';d.className='sub';d.style.margin='8px 0';d.innerHTML='외국인 몫으로 최소 약 <b>'+mon(n.v)+'</b>을 남겨 두세요 ('+slots(n)+' · 지금 예산 '+mon(me().budget)+').';pv.parentNode.insertBefore(d,pv.nextSibling);}}catch(e){console.error('SEC236',e);}
+    return r;};});
+  try{(0,eval)('render=window.render;nextMonth=window.nextMonth;offerFA=window.offerFA');}catch(e){}
+  var css=document.createElement('style');css.textContent='.bm-adv-b{display:flex;gap:8px;margin-top:10px}.bm-adv-b button{flex:1;min-height:44px}';document.head.appendChild(css);
 })();
 </script>
 <script>try{window.__bmOverlay();}catch(e){console.error('overlay',e);}try{window.__bmLoaders();}catch(e){console.error('loader',e);}window.__bmBoot&&window.__bmBoot();</script>
