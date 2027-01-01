@@ -2644,7 +2644,7 @@ function openGuide(){
     ["트레이드 요청 · 사인 앤 트레이드","출전이 적거나 약속한 기용이 지켜지지 않은 선수, 우승을 원하는 베테랑이 트레이드를 요청할 수 있습니다. 단장실에서 다른 구단의 제안을 보고 보내거나, 한 번 설득하거나, 거절합니다. 두 달 동안 답하지 않거나 거절하면 사기가 크게 떨어집니다. 사인 앤 트레이드는 11~2월에 FA 계약과 트레이드를 함께 하는 방식입니다. 우리 FA를 보내고 선수를 받거나, 다른 구단 FA를 데려오면서 FA 보상 대신 우리 선수 한 명을 보냅니다. 한 겨울에 각각 한 번씩 할 수 있습니다. 다른 구단끼리도 가끔 합니다."],
     ["3년 예산 예상","재정 창과 계약 창에서 앞으로 3시즌의 연봉 총액, 샐러리캡, 개막 뒤 남는 돈을 미리 봅니다. 지금 선수단이 같은 연봉으로 이어진다고 본 값이라, 여러 명과 크게 계약할수록 여유를 두는 편이 안전합니다."],
     ["트레이드 횟수","한 시즌(11월부터 다음 해 7월까지)에 트레이드를 네 번 넘게 하면 상대 구단이 점점 더 많은 대가를 원합니다. 26세부터는 남은 잠재력을 덜 쳐 주고, 28세가 넘으면 거의 쳐 주지 않습니다."],
-    ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
+    ["트레이드 역제안","다른 구단이 먼저 선수 교환을 제안합니다. 스토브리그(12~2월)에 한두 번, 6~7월에 한 번쯤 오고 단장실에 뜹니다. 겨울 제안은 그달에 답하지 않으면 사라집니다. 제안에도 트레이드 협상과 같은 가치가 숫자로 나옵니다. 아주 드물게 세 구단이 선수를 돌리는 삼각 트레이드 제안도 옵니다. 트레이드나 방출로 보낸 선수가 3시즌 안에 우리 팀을 상대로 크게 활약하면 팬심이 떨어집니다. FA로 떠난 선수는 해당하지 않습니다. 1군 콜업과 말소는 감독이 알아서 정합니다."],
     ["월간 결산","한 달을 진행하면 성적, 순위와 경기 차, 팬심과 사기, 이달의 선수, 부진했던 선수, 2군에서 눈에 띈 선수, 부상과 복귀, 1군 변동을 한 창에 보여 줍니다. 비시즌에는 들어온 선수와 나간 선수, 예산과 샐러리캡 여유가 나옵니다. 덜 중요한 소식은 접혀 있습니다."],
     ["시즌 명장면","끝내기, 큰 점수 차를 뒤집은 역전승, 만루 홈런, 에이스의 무실점 호투처럼 극적으로 이긴 경기를 시즌마다 다섯 경기까지 남깁니다. 월간 결산과 기록실에서 [다시 보기]를 누르면 주요 장면을 해설과 함께 볼 수 있습니다. 가을야구 명승부와 노히트노런 같은 대기록도 들어가고, 경기 장면은 최근 여섯 시즌까지 다시 볼 수 있습니다."],
     ["우천 취소 · 잔여 경기","4~8월에는 비로 경기가 취소되고, 밀린 경기는 9월에 몰아서 치릅니다. 장마철인 7월에 가장 많이 취소되고, 돔구장인 고척 홈 경기는 취소되지 않습니다. 9월 일정이 빡빡할수록 다섯 번째 이후 선발과 중간 계투가 두꺼운 팀이 유리하고, 얇은 팀은 승률이 떨어집니다. 8월부터 단장실에 우리 팀의 남은 경기와 선발층 상태가 나옵니다. 팀당 144경기는 그대로입니다."],
@@ -12934,6 +12934,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const rebuilders=sorted.slice(5).filter(t=>Number(t.id)!==Number(userTeam.id)&&!(window.bmGMBlocked&&window.bmGMBlocked(t.id)));
 
     let aiTeam=null, aiGive=null, userGive=null, reason='';
+    for(let __n=0;__n<8&&!aiGive;__n++){
     if(contenders.length&&userVets.length&&(Math.random()<0.6||!rebuilders.length||!userPros.length)){
       aiTeam=pick(contenders);
       const aiPros=(aiTeam.players||[]).filter(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)<=24&&Number(p.pot)>=74).sort((a,b)=>b.pot-a.pot);
@@ -12941,7 +12942,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         userGive=pick(userVets.slice(0,6));
         /* 베테랑 가치에 맞는 유망주만 제안: 잠재력 상한 = 베테랑 OVR+4 (33세 이상 -3), S급(91+)은 OVR 86 이상 베테랑일 때만 */
         const __cap=Math.min(Number(userGive.overall)>=86?92:88,Number(userGive.overall)+4-(Number(userGive.age)>=33?3:0));
-        aiGive=aiPros.filter(p=>Number(p.pot)<=__cap&&Number(p.overall)<=Number(userGive.overall)-4)[0]||null;
+        aiGive=bmOfferPick(userGive,aiPros.filter(p=>Number(p.pot)<=__cap&&Number(p.overall)<=Number(userGive.overall)-4),aiTeam);
         if(aiGive)reason=`우승권 도약을 노리는 ${aiTeam.name}가 즉시전력 베테랑 ${userGive.name}(OVR ${userGive.overall})을(를) 원하며 유망주 ${aiGive.name}(잠재력 ${window.bmPotHTML(aiGive.pot,aiGive)})을(를) 역제안했습니다.`;
       }
     }
@@ -12949,12 +12950,13 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       aiTeam=pick(rebuilders);
       const aiVets=(aiTeam.players||[]).filter(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)>=27&&Number(p.age)<=33&&Number(p.overall)>=71).sort((a,b)=>b.overall-a.overall);
       if(aiVets.length){
-        userGive=userPros[0];
+        userGive=pick(userPros.slice(0,4));
         /* 유망주 잠재력에 맞는 가치의 베테랑: OVR이 (잠재력-4)에 가장 가까운 선수 */
-        aiGive=aiVets.slice().sort((a,b)=>Math.abs(Number(a.overall)-Math.min(83,Number(userGive.pot)-4))-Math.abs(Number(b.overall)-Math.min(83,Number(userGive.pot)-4))||Number(b.overall)-Number(a.overall))[0]||null;
-        if(!aiGive||bmEliteP(userGive)&&Number(aiGive.overall)<Math.min(80,Number(userGive.pot)-6))return null;   /* 특급 유망주에게 헐값 제안은 하지 않는다 */
+aiGive=bmOfferPick(userGive,aiVets,aiTeam);
+        if(!aiGive||bmEliteP(userGive)&&Number(aiGive.overall)<Math.min(80,Number(userGive.pot)-6)){aiGive=null;continue;}   /* 특급 유망주에게 헐값 제안은 하지 않는다 */
         reason=`리빌딩 기조의 ${aiTeam.name}가 우리 팀 유망주 ${userGive.name}(잠재력 ${window.bmPotHTML(userGive.pot,userGive)})를 원하며 주전급 ${aiGive.name}(OVR ${aiGive.overall})을(를) 역제안했습니다.`;
       }
+    }
     }
     if(!aiTeam||!aiGive||!userGive)return null;
     S.inboundTradeYear=year;
@@ -12994,7 +12996,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         <div class="card" style="padding:16px;border:1px solid #39ca8b55"><b>우리 구단이 받는 선수 (${o.aiTeamName})</b><div style="font-size:20px;font-weight:800;margin:8px 0 4px">${o.aiGiveName}</div><div class="sub">${o.aiGivePos} · ${o.aiGiveAge}세 · OVR ${o.aiGiveOvr} / 잠재 ${window.bmPotHTML(o.aiGivePot)}</div></div>
         <div class="card" style="padding:16px;border:1px solid #f59e0b55"><b>우리 구단이 보내는 선수</b><div style="font-size:20px;font-weight:800;margin:8px 0 4px">${o.userGiveName}</div><div class="sub">${o.userGivePos} · ${o.userGiveAge}세 · OVR ${o.userGiveOvr} / 잠재 ${window.bmPotHTML(o.userGivePot)}</div></div>
       </div>
-      <div class="split" style="gap:12px"><button type="button" class="danger" style="flex:1;padding:12px;font-size:14px" onclick="bmRespondInboundTrade(false)">제안 거절</button><button type="button" class="primary" style="flex:1;padding:12px;font-size:14px" onclick="bmRespondInboundTrade(true)">트레이드 수락</button></div>`;
+      ${bmTNLine(o.userGiveId,o.aiGiveId)}<div class="split" style="gap:12px;margin-top:12px"><button type="button" class="danger" style="flex:1;padding:12px;font-size:14px" onclick="bmRespondInboundTrade(false)">제안 거절</button><button type="button" class="primary" style="flex:1;padding:12px;font-size:14px" onclick="bmRespondInboundTrade(true)">트레이드 수락</button></div>`;
     document.getElementById('modalback').style.display='flex';
   };
 
@@ -19472,7 +19474,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
       if(!uPros.length)break;
       const aiStar=(ai.players||[]).find(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)>=26&&Number(p.overall)>=74&&Number(p.id)!==Number(ai.franchiseExceptionId));
       if(aiStar){
-        const uGive=uPros[0];
+        const mt=bmOfferMatch(uPros.slice(0,8),(ai.players||[]).filter(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)>=26&&Number(p.overall)>=74&&Number(p.id)!==Number(ai.franchiseExceptionId)),ai);if(!mt)continue;const uGive=mt.p,aiStar=mt.q;
         offers.push({id:1,kind:'즉시전력 보강',aiId:ai.id,aiName:ai.name,getPlayerId:aiStar.id,getName:aiStar.name,getPos:aiStar.pos,getOvr:aiStar.overall,getAge:aiStar.age,givePlayerId:uGive.id,giveName:uGive.name,givePos:uGive.pos,giveOvr:uGive.overall,givePot:uGive.pot,cashDelta:0,status:'open'});
         break;
       }
@@ -19483,8 +19485,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
       if(!uVets.length)break;
       const aiPros=(ai.players||[]).find(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)<=23&&Number(p.pot)>=74&&Number(p.id)!==Number(ai.franchiseExceptionId));
       if(aiPros){
-        const uGive=uVets[0];
-        const cash=Math.min(8,Math.max(3,Math.round((Number(uGive.overall)-Number(aiPros.overall))*0.5)));
+        const mt=bmOfferMatch(uVets.slice(0,8),(ai.players||[]).filter(p=>!p.foreign&&!p.asianQuota&&!bmIsLockedRealPlayer(p)&&Number(p.age)<=23&&Number(p.pot)>=74&&Number(p.id)!==Number(ai.franchiseExceptionId)),ai,.4,.85);if(!mt)continue;const uGive=mt.p,aiPros=mt.q,cash=Math.round(Math.min(bmPayMax(30),Math.max(1,(mt.a-mt.b)/1.2))*10)/10;if(Number(ai.budget)<cash+15)continue;
         offers.push({id:2,kind:'유망주 · 현금 확보',aiId:ai.id,aiName:ai.name,getPlayerId:aiPros.id,getName:aiPros.name,getPos:aiPros.pos,getOvr:aiPros.overall,getAge:aiPros.age,getPot:aiPros.pot,givePlayerId:uGive.id,giveName:uGive.name,givePos:uGive.pos,giveOvr:uGive.overall,cashDelta:cash,status:'open'});
         break;
       }
@@ -19543,7 +19544,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
       const open=(S.bmDeadlineOffers.offers||[]).filter(x=>x.status==='open');
       if(open.length){
         html+=`<div class="card" style="border-color:var(--club-accent,#f0c66b);margin-bottom:13px"><h3>${bmIcon('flame')} 7월 트레이드 데드라인 상대 구단 역제안 (${open.length}건)</h3>`+
-          open.map(o=>`<div class="demand-row"><div><b>[${o.kind}] ${o.aiName}</b><div style="margin-top:4px"><b>받는 선수 ${o.getName}</b> <span class="sub">${window.bmOfferLine(o.aiId,o.getPlayerId)}</span></div><div style="margin-top:4px"><b>보내는 선수 ${o.giveName}</b> <span class="sub">${window.bmOfferLine(S.user,o.givePlayerId)}</span></div>${o.cashDelta?`<div class="sub" style="margin-top:4px">현금 ${o.cashDelta}억을 함께 받습니다.</div>`:''}</div><div class="actions"><button class="primary" onclick="bmRespondDeadlineOffer(${o.id},true)">수락</button><button onclick="bmRespondDeadlineOffer(${o.id},false)">거절</button></div></div>`).join('')+
+          open.map(o=>`<div class="demand-row"><div><b>[${o.kind}] ${o.aiName}</b><div style="margin-top:4px"><b>받는 선수 ${o.getName}</b> <span class="sub">${window.bmOfferLine(o.aiId,o.getPlayerId)}</span></div><div style="margin-top:4px"><b>보내는 선수 ${o.giveName}</b> <span class="sub">${window.bmOfferLine(S.user,o.givePlayerId)}</span></div>${o.cashDelta?`<div class="sub" style="margin-top:4px">현금 ${o.cashDelta}억을 함께 받습니다.</div>`:''}${bmTNLine(o.givePlayerId,o.getPlayerId,o.cashDelta)}</div><div class="actions"><button class="primary" onclick="bmRespondDeadlineOffer(${o.id},true)">수락</button><button onclick="bmRespondDeadlineOffer(${o.id},false)">거절</button></div></div>`).join('')+
           `</div>`;
       }
     }
@@ -19556,7 +19557,7 @@ header{border-bottom:2px solid var(--club-accent) !important;}
     if(window.bmPressCard)html+=window.bmPressCard();
     if(window.bmRainCard)html+=window.bmRainCard();
     const ib=S.inboundTradeOffer;
-    if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR <b>${ib.aiGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.aiGivePot)}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR <b>${ib.userGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.userGivePot)}</span></div>${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
+    if(ib&&ib.status==='pending')html+=`<div class="card" style="margin-bottom:13px"><h3>${ib.aiTeamName} 트레이드 역제안 (1건)</h3><div class="demand-row"><div><b>받는 선수 ${ib.aiGiveName}</b> <span class="sub">${ib.aiGivePos} · ${ib.aiGiveAge}세 · OVR <b>${ib.aiGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.aiGivePot)}</span><div style="margin-top:4px"><b>보내는 선수 ${ib.userGiveName}</b> <span class="sub">${ib.userGivePos} · ${ib.userGiveAge}세 · OVR <b>${ib.userGiveOvr}</b> · 잠재력 ${window.bmPotHTML(ib.userGivePot)}</span></div>${bmTNLine(ib.userGiveId,ib.aiGiveId)}${ib.win?'<div class="sub" style="margin-top:4px">이번 달이 지나면 사라집니다.</div>':''}</div><div class="actions"><button class="primary" onclick="bmOpenInboundTradeModal()">제안 확인</button></div></div></div>`;
     return html;
   }
 
@@ -35606,13 +35607,14 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* p를 받는 대가로 lo~hi 비율의 가치를 가진 선수를 내줄 구단들. 즉시 전력 · 유망주 · 우리 약점 순으로 구단을 나눠 고른다 */
   function packages(p,lo,hi,test,cap,pick){
     cap=cap||{ov:num(p.overall)+1,pot:84};if(bmEliteP(p))cap={ov:Math.max(cap.ov,Math.min(84,Math.round(num(p.overall)+4+bmEliteP(p)))),pot:cap.pot};   /* 핵심 유망주와 더 나은 주전은 내주지 않는다 */
-    var V=val(p),mine=me(),depth={};(mine.players||[]).forEach(function(q){if(num(q.overall)>=70)depth[grp(q)]=num(depth[grp(q)])+1;});
+    var V=val(p),mine=me(),depth={},B=window.__bm234&&(mine.players||[]).indexOf(p)>=0?window.__bm234:null;var FA=window.__bm234&&!B&&(S.fa||[]).indexOf(p)>=0;if(FA){B=window.__bm234;lo=.78;hi=1.05;}else if(B){lo=1-(1-lo)*2.6;hi=hi<1?1-(1-hi)*6:Math.min(hi,1.05);}(mine.players||[]).forEach(function(q){if(num(q.overall)>=70)depth[grp(q)]=num(depth[grp(q)])+1;});
     var need={c:2,'if':6,of:5,sp:5,rp:6},A=[];
     (S.teams||[]).forEach(function(t){
       if(Number(t.id)===Number(S.user)||window.bmGMBlocked&&window.bmGMBlocked(t.id)||test&&!test(t))return;
       var same=(t.players||[]).filter(function(q){return grp(q)===grp(p)&&num(q.injury)<60;}).sort(function(a,b){return num(b.overall)-num(a.overall);}),n={c:1,'if':4,of:3,sp:4,rp:4}[grp(p)];
       if(!bmEliteP(p)&&same.length>=n&&num(same[n-1].overall)>=num(p.overall))return;   /* 이 포지션이 아쉽지 않은 구단 */
-      (t.players||[]).forEach(function(q){if(!free(q,t)||pick&&!pick(q)||num(q.years)<=0||num(q.overall)>cap.ov||num(q.age)<=25&&num(q.pot)>cap.pot)return;var r=val(q)/V;if(r>=lo&&r<=hi)A.push({t:t,q:q,r:r});});
+      if(B){if(!bmOfferSeat(p,t))return;V=FA?B.sv(p):B.gv(p,t);}
+      (t.players||[]).forEach(function(q){if(!free(q,t)||pick&&!pick(q)||num(q.years)<=0||num(q.overall)>cap.ov||num(q.age)<=25&&num(q.pot)>cap.pot)return;var r=(B?B.wv(q,t):val(q))/V;if(r>=lo&&r<=hi)A.push({t:t,q:q,r:r});});
     });
     var out=[],used={},take=function(l,tag){l=l.filter(function(x){return !used[x.t.id];});if(!l.length)return;var x=l[Math.floor(Math.random()*Math.min(3,l.length))];used[x.t.id]=1;out.push({tid:Number(x.t.id),qid:x.q.id,tag:tag});};
     take(A.slice().sort(function(a,b){return num(b.q.overall)-num(a.q.overall);}),'즉시 전력');
@@ -35633,7 +35635,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     if(r.s==='new'){r.s='open';mor(p,4);news('[트레이드 요청] 구단이 '+p.name+' 선수의 요청을 받아들여 이적할 팀을 찾기로 했습니다.','medium');}
     var L=offers(r,p);save();
     show('<button class="close" onclick="closeModal();render(\'home\')">닫기</button><div class="eyebrow">TRADE REQUEST</div><h2>'+esc(p.name)+' 선수에게 온 제안</h2><div class="sub">'+line(p)+'</div>'
-      +(L.length?L.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div>'+(window.bmGMLine?window.bmGMLine(o.t.id,0):'')+'<div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+line(o.q)+'</div></div><div class="actions"><button type="button" class="primary" onclick="bmTRAccept('+num(p.id)+','+i+')">이 트레이드 하기</button><button type="button" onclick="bmCmpShow('+num(p.id)+','+num(o.q.id)+')">비교</button></div></div>';}).join('')
+      +(L.length?L.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div>'+bmTNLine(p.id,o.q.id)+(window.bmGMLine?window.bmGMLine(o.t.id,0):'')+'<div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+line(o.q)+'</div></div><div class="actions"><button type="button" class="primary" onclick="bmTRAccept('+num(p.id)+','+i+')">이 트레이드 하기</button><button type="button" onclick="bmCmpShow('+num(p.id)+','+num(o.q.id)+')">비교</button></div></div>';}).join('')
         :'<div class="notice" style="margin-top:14px">이번 달에는 들어온 제안이 없습니다. 다음 달에 다시 확인하거나 트레이드 창에서 직접 찾아보세요.</div>')
       +'<div class="sub" style="margin-top:12px">요청 사실이 알려져 제값을 다 받기는 어렵습니다. 제안은 달마다 바뀝니다.</div><div class="actions" style="margin-top:10px"><button type="button" onclick="closeModal();render(\'home\')">이번 달은 보류</button><button type="button" onclick="closeModal();render(\'trade\')">트레이드 창에서 찾기</button></div>');
   };
@@ -35701,7 +35703,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
 (function(){
   'use strict';
   if(window.__bmSec148||!window.__bm147)return;window.__bmSec148=1;
-  var X=window.__bm147,RANGE={send:{A:[.86,.93],B:[.84,.915],C:[.80,.89]},take:{A:[.88,.955],B:[.86,.935],C:[.82,.905]}};
+  var X=window.__bm147,RANGE={send:{A:[.86,.93],B:[.84,.915],C:[.80,.89]}};
   function num(v){v=Number(v);return isFinite(v)?v:0;}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function $(i){return document.getElementById(i);}
@@ -35754,8 +35756,8 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var p=fa(id);if(!p)return;var w=why(p);if(w){stop(p,w);return;}
     if(!own(p)){take(p);return;}
     var O=sendOffers(p);save();
-    show(head(p,'사인 앤 트레이드로 보내기')+'<div class="notice" style="margin-top:12px">상대 구단이 선수의 요구 조건으로 계약하고, 그 대가로 선수를 한 명 보냅니다. 연봉과 계약금은 상대 구단이 냅니다. FA 보상은 받지 않습니다.</div>'
-      +(O.length?O.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div><div class="sub">'+o.d.years+'년 총액 '+mon(o.d.salary*o.d.years+o.d.bonus)+' 계약</div><div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+L(o.q)+'</div></div><button type="button" class="primary" onclick="bmSNTSend('+num(p.id)+','+i+')">이 조건으로 보내기</button></div>';}).join('')
+    show(head(p,'사인 앤 트레이드로 보내기')+'<div class="notice" style="margin-top:12px">상대 구단이 선수의 요구 조건으로 계약하고, 그 대가로 선수를 한 명 보냅니다. 연봉과 계약금은 상대 구단이 냅니다. FA 보상은 받지 않습니다. 계약을 새로 맺어야 하는 선수라 가치는 몸값의 절반쯤만 쳐 줍니다.</div>'
+      +(O.length?O.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div><div class="sub">'+o.d.years+'년 총액 '+mon(o.d.salary*o.d.years+o.d.bonus)+' 계약</div><div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+L(o.q)+'</div></div>'+bmSNTLine(p,o.q,o.t,1)+'<button type="button" class="primary" onclick="bmSNTSend('+num(p.id)+','+i+')">이 조건으로 보내기</button></div>';}).join('')
         :'<div class="notice" style="margin-top:12px">이번 달에는 조건이 맞는 구단이 없습니다. 다음 달에 다시 확인해 보세요. 그 사이 다른 구단이 이 선수와 직접 계약할 수도 있습니다.</div>'));
   };
   function doSend(p,o){
@@ -35789,10 +35791,10 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* ---------- 데려오기: 원소속 구단에 우리 선수를 주고 FA를 받는다 ---------- */
   function heat(p){var c=0;try{c=num(window.bmFACompetitionInfo&&(window.bmFACompetitionInfo(p)||{}).count);}catch(e){}return 1+Math.min(.06,c*.02);}
   function wants(p){
-    var R=RANGE.take[p.faGrade]||RANGE.take.C,o=team(p.originTeam),u=X.me(),V=X.val(p);
+    var o=team(p.originTeam),u=X.me(),V=window.__bm234.sv(p);
     return cache(p,function(){
       var dep={};(o.players||[]).forEach(function(q){if(num(q.overall)>=72)dep[X.grp(q)]=num(dep[X.grp(q)])+1;});
-      var A=(u.players||[]).filter(function(q){return X.free(q,u)&&!q.releaseProtected&&!q.retirementProtected&&num(q.years)>0&&num(q.age)<=32&&!q.bmCustom;}).map(function(q){return {q:q,r:X.val(q)/V};}).filter(function(x){return x.r>=R[0]&&x.r<=R[1];});
+      var A=(u.players||[]).filter(function(q){return X.free(q,u)&&!q.releaseProtected&&!q.retirementProtected&&num(q.years)>0&&num(q.age)<=32&&!q.bmCustom;}).map(function(q){return {q:q,r:window.__bm234.gv(q,o)/V};}).filter(function(x){return x.r>=1&&(x.r<=1.35||x.r*V<=V+1);});
       A.sort(function(a,b){return (num(dep[X.grp(a.q)])-num(dep[X.grp(b.q)]))||b.r-a.r;});
       var out=A.slice(0,2),rest=A.slice(2).sort(function(a,b){return a.r-b.r;});return out.concat(rest.slice(0,2)).map(function(x){return x.q.id;});
     }).map(function(i){return (u.players||[]).find(function(q){return String(q.id)===String(i);});}).filter(function(q){return q&&X.free(q,u);});
@@ -35804,12 +35806,12 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     var o=team(p.originTeam),W=wants(p),mx=Math.min(4,typeof maxContractYears==='function'?maxContractYears(num(p.age)):4),d=terms(p,y||Math.min(3,mx)),b=0;save();
     try{b=num(window.bmFACompSalaryBasis&&window.bmFACompSalaryBasis(p));}catch(e){}
     var g=p.faGrade||'C',cmp=g==='A'?'보호선수 20명 외 1명과 '+mon(b*2):g==='B'?'보호선수 25명 외 1명과 '+mon(b):mon(b*1.5);
-    show(head(p,'사인 앤 트레이드로 데려오기')+'<div class="notice" style="margin-top:12px">원소속 구단 '+esc(o.name)+'에 우리 선수를 한 명 보내는 대신 FA 보상('+cmp+')을 하지 않습니다. 연봉과 계약금은 우리 구단이 냅니다.</div>'
+    show(head(p,'사인 앤 트레이드로 데려오기')+'<div class="notice" style="margin-top:12px">원소속 구단 '+esc(o.name)+'에 우리 선수를 한 명 보내는 대신 FA 보상('+cmp+')을 하지 않습니다. 연봉과 계약금은 우리 구단이 내므로 가치는 몸값의 절반쯤으로 칩니다.</div>'
       +'<label class="field" style="margin-top:12px">계약 기간<select onchange="bmSNTTerm('+num(p.id)+',this.value)">'+[1,2,3,4].filter(function(v){return v<=mx;}).map(function(v){return '<option value="'+v+'"'+(v===d.years?' selected':'')+'>'+v+'년</option>';}).join('')+'</select></label>'
       +'<div class="split"><span>연봉'+(heat(p)>1?' <span class="sub">(경쟁 구단이 있어 '+Math.round((heat(p)-1)*100)+'% 높음)</span>':'')+'</span><b>'+mon(d.salary)+'</b></div><div class="split"><span>계약금</span><b>'+mon(d.bonus)+'</b></div><div class="split"><span>총액</span><b>'+mon(d.salary*d.years+d.bonus)+'</b></div><div class="split"><span>지금 나가는 돈 / 사용 가능</span><b>'+mon(pay(p,d))+' / '+mon(X.me().budget)+'</b></div>'
       +(short(p,d)?'<div class="notice" style="margin-top:10px">사용 가능 비용이 부족합니다.</div>':'')+(window.bmFcHTML?window.bmFcHTML({now:pay(p,d),salary:d.salary,years:d.years,start:win(),paid:1,cap:d.salary+d.bonus/d.years}):'')
       +'<h3 style="margin:16px 0 4px">'+esc(o.name)+'에서 원하는 선수</h3>'
-      +(W.length?W.map(function(q){return '<div class="bm-tr-of"><b class="bm-tr-n" role="button" tabindex="0" onclick="profile('+num(q.id)+')">'+esc(q.name)+'</b><div class="sub">'+L(q)+'</div><button type="button" class="primary"'+(short(p,d)?' disabled':'')+' onclick="bmSNTTake('+num(p.id)+','+num(q.id)+','+d.years+')">이 선수를 보내고 데려오기</button></div>';}).join(''):'<div class="notice" style="margin-top:8px">맞교환할 만한 선수가 우리 팀에 없다고 합니다.</div>'));
+      +(W.length?W.map(function(q){return '<div class="bm-tr-of"><b class="bm-tr-n" role="button" tabindex="0" onclick="profile('+num(q.id)+')">'+esc(q.name)+'</b><div class="sub">'+L(q)+'</div>'+bmSNTLine(p,q,o,0)+'<button type="button" class="primary"'+(short(p,d)?' disabled':'')+' onclick="bmSNTTake('+num(p.id)+','+num(q.id)+','+d.years+')">이 선수를 보내고 데려오기</button></div>';}).join(''):'<div class="notice" style="margin-top:8px">맞교환할 만한 선수가 우리 팀에 없다고 합니다.</div>'));
   }
   window.bmSNTTerm=function(id,y){var p=fa(id);if(p)take(p,num(y));};
   function doTake(p,q,d){
@@ -36932,18 +36934,19 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   function T1(id){return (S.teams||[]).find(function(t){return Number(t.id)===Number(id);});}
   function fp(t,id){return t&&(t.players||[]).find(function(p){return String(p.id)===String(id);});}
   function ok(p,t){return X().free(p,t)&&!p.retirementProtected&&!p.releaseProtected&&!num(p.bmFarewellSeason);}
+  function vp(p){return window.__bm182?window.__bm182.price(p):X().val(p);}
   function wants(t,p){var g=X().grp(p),n={c:1,'if':4,of:3,sp:4,rp:4}[g],a=(t.players||[]).filter(function(q){return X().grp(q)===g&&num(q.injury)<60;}).sort(function(x,y){return num(y.overall)-num(x.overall);});return a.length<n||num(a[n-1].overall)<num(p.overall);}
   function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x;}return a;}
   function make(){
     var u=X().me(),oth=(S.teams||[]).filter(function(t){return t!==u&&!(window.bmGMBlocked&&window.bmGMBlocked(t.id));}),mine=shuf((u.players||[]).filter(function(p){return ok(p,u)&&num(p.overall)>=74&&!(window.bmIsCaptain&&window.bmIsCaptain(p));})).slice(0,10);
     for(var i=0;i<mine.length;i++){
-      var p=mine[i],V=X().val(p),Bs=shuf(oth.filter(function(t){return wants(t,p);}));
+      var p=mine[i],V=vp(p),Bs=shuf(oth.filter(function(t){return wants(t,p);}));
       for(var b=0;b<Bs.length;b++){
-        var B=Bs[b],qs=shuf((B.players||[]).filter(function(q){if(!ok(q,B)||num(q.years)<=0||num(q.overall)<70)return false;var r=X().val(q)/V;return r>=.92&&r<=1.05;})).slice(0,4);
+        var B=Bs[b],qs=shuf((B.players||[]).filter(function(q){if(!ok(q,B)||num(q.years)<=0||num(q.overall)<70)return false;var r=vp(q)/V;return r>=.85&&r<=1.1;})).slice(0,4);
         for(var k=0;k<qs.length;k++){
           var q=qs[k],Cs=shuf(oth.filter(function(t){return t!==B&&wants(t,q)&&!wants(t,p);}));   /* C는 p가 필요 없어 둘이서는 안 되는 거래 */
           for(var c=0;c<Cs.length;c++){
-            var C=Cs[c],r=shuf((C.players||[]).filter(function(z){if(!ok(z,C)||num(z.years)<=0||num(z.overall)<74||X().grp(z)===X().grp(p)||!wants(u,z))return false;var v=X().val(z)/V;return v>=.97&&v<=1.1;}))[0];
+            var C=Cs[c],r=shuf((C.players||[]).filter(function(z){if(!ok(z,C)||num(z.years)<=0||num(z.overall)<74||X().grp(z)===X().grp(p)||!wants(u,z))return false;var v=vp(z)/V;return v>=.9&&v<=1.1;}))[0];
             if(r)return {p:p,B:B,q:q,C:C,r:r};
           }
         }
@@ -39899,7 +39902,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
   /* 한 달 동안 같은 제안. 원하는 대가를 바꾸면 그 조건으로 다시 받는다 */
   function offers(e,p){
     var z=st();if(z.k!==k()){z.k=k();z.of={};}var key=e.id+':'+e.w;
-    if(!z.of[key])z.of[key]=H().packages(p,e.rg?.82:.92,1,e.rg?function(t){return e.rg.indexOf(num(t.id))>=0;}:null,{ov:num(p.overall)+1,pot:84},fair(p,wantFn(e.w)));
+    if(!z.of[key])z.of[key]=H().packages(p,e.rg?.9:.95,1.04,e.rg?function(t){return e.rg.indexOf(num(t.id))>=0;}:null,{ov:num(p.overall)+1,pot:84},fair(p,wantFn(e.w)));
     return z.of[key].map(function(o){var t=T1(o.tid),q=t&&t.players.find(function(x){return String(x.id)===String(o.qid);});return q&&H().free(q,t)&&!(window.bmGMBlocked&&window.bmGMBlocked(t.id))?{t:t,q:q,tag:o.tag}:null;}).filter(Boolean);
   }
   function count(){return open()?live().reduce(function(a,e){return a+offers(e,find(e.id)).length;},0):0;}
@@ -39932,7 +39935,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     show('<button class="close" onclick="closeModal();render(typeof curPage!==\'undefined\'&&curPage||\'trade\')">닫기</button><div class="eyebrow">TRADE BLOCK</div><h2>'+esc(p.name)+' 선수에게 온 제안</h2><div class="sub">'+line(p)+'</div>'
       +(L.length>1?'<div class="actions" style="margin-top:10px">'+L.map(function(x){return '<button type="button" class="'+(x===e?'primary':'')+'" onclick="bmTBOpen('+num(x.id)+')">'+esc(find(x.id).name)+'</button>';}).join('')+'</div>':'')
       +'<label class="field" style="margin-top:12px">원하는 대가'+sel('bmTBw',e.w,'bmTBWant('+num(e.id)+',this.value)')+'</label>'
-      +(O.length?O.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div>'+(window.bmGMLine?window.bmGMLine(o.t.id,0):'')+'<div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+line(o.q)+'</div></div><div class="actions"><button type="button" class="primary" onclick="bmTBYes('+num(e.id)+','+i+')">이 트레이드 하기</button></div></div>';}).join('')
+      +(O.length?O.map(function(o,i){return '<div class="bm-tr-of"><div class="split"><b>'+esc(o.t.name)+'</b><span class="tag">'+o.tag+'</span></div>'+bmTNLine(p.id,o.q.id)+(window.bmGMLine?window.bmGMLine(o.t.id,0):'')+'<div class="bm-tr-q"><b role="button" tabindex="0" onclick="profile('+num(o.q.id)+')">'+esc(o.q.name)+'</b><div class="sub">'+line(o.q)+'</div></div><div class="actions"><button type="button" class="primary" onclick="bmTBYes('+num(e.id)+','+i+')">이 트레이드 하기</button></div></div>';}).join('')
         :'<div class="notice" style="margin-top:14px">이번 달에는 이 조건으로 온 제안이 없습니다. 원하는 대가를 바꾸거나 다음 달까지 기다려 보세요.</div>')
       +'<div class="actions" style="margin-top:12px"><button type="button" onclick="bmTBOff('+num(e.id)+')">시장에서 거둬들이기</button></div><div class="sub" style="margin-top:8px">제안은 달마다 바뀝니다. 답하지 않아도 됩니다.</div>');
   };
@@ -43421,9 +43424,22 @@ html{touch-action:manipulation}
     window.bmHook('render','SEC234/trade',function(prev){return function(pg){var r=prev.apply(this,arguments);if(pg==='trade')try{page();}catch(e){console.error('SEC234',e);}return r;};});
     try{(0,eval)('render=window.render');}catch(e){}
   }
-  window.__bm234={st:st,calc:calc,rule:rule,fill:fill,gv:gv,wv:wv,wants:wants,gives:gives,exec:exec,set:function(o){N=null;var n=st();Object.keys(o).forEach(function(k){n[k]=o[k];});return n;}};
+  /* ---------- 상대가 먼저 보내는 제안: 같은 가치로 맞춘다 ---------- */
+  function own(id){for(var i=0;i<S.teams.length;i++){var p=find(S.teams[i],id);if(p)return {p:p,t:S.teams[i]};}return null;}
+  window.bmOfferSeat=function(p,t){return seat(p,t);};   /* 자리가 없는 팀은 먼저 제안하지 않는다 */
+  window.bmOfferPick=function(p,L,t,lo,hi){   /* L에서 p의 값에 가장 가까운 선수 */
+    if(!window.bmOfferSeat(p,t))return null;var a=gv(p,t),R=L.map(function(q){return {q:q,r:wv(q,t)/a};}).filter(function(x){return x.r>=(lo||.85)&&x.r<=(hi||1.05);}).sort(function(x,y){return y.r-x.r;});return R.length?R[0].q:null;
+  };
+  window.bmOfferMatch=function(P,Q,t,lo,hi){var A=[];P.forEach(function(p){var q=window.bmOfferPick(p,Q,t,lo,hi);if(q)A.push({p:p,q:q,a:gv(p,t),b:wv(q,t)});});return A.length?A[Math.floor(Math.random()*Math.min(3,A.length))]:null;};
+  function sv(p){return Math.max(.3,r1(C.price(Object.assign({},p,{salary:0}))*({A:.55,B:.5}[p.faGrade]||.45)));}   /* 사인 앤 트레이드로 오가는 FA의 가치 */
+  window.bmSNTLine=function(p,q,t,send){try{return '<div class="sub bm-tn-o">상대가 본 가치 · 보내는 쪽 <b>'+f1(send?sv(p):gv(q,t))+'</b> · 받는 쪽 <b>'+f1(send?wv(q,t):sv(p))+'</b></div>';}catch(e){return '';}};
+  window.bmTNLine=function(pid,qid,cash){
+    try{var a=own(pid),b=own(qid);if(!a||!b||a.t!==me()||b.t===me())return '';var x=gv(a.p,b.t),y=r1(wv(b.p,b.t)+(cash?cwv(cash):0));
+      return '<div class="sub bm-tn-o">상대가 본 가치 · 보내는 쪽 <b>'+f1(x)+'</b> · 받는 쪽 <b>'+f1(y)+'</b></div>';}catch(e){return '';}
+  };
+  window.__bm234={sv:sv,st:st,calc:calc,rule:rule,fill:fill,gv:gv,wv:wv,wants:wants,gives:gives,exec:exec,set:function(o){N=null;var n=st();Object.keys(o).forEach(function(k){n[k]=o[k];});return n;}};
   var css=document.createElement('style');
-  css.textContent='.bm-tn-b{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:12px;margin-top:12px}.bm-tn-e{padding:12px 0 4px}.bm-tn-r,.bm-tn-p{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}.bm-tn-v{text-align:right;line-height:1.3}.bm-tn-v b{font-size:18px;font-variant-numeric:tabular-nums}.bm-tn-v small{display:block;font-size:11.5px;color:var(--u-muted,#8a919b);white-space:nowrap}#content .bm-tn-x{min-width:44px;min-height:44px;padding:0}.bm-tn-add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#content .bm-tn-add button{min-height:44px;padding:0 4px;margin:0}.bm-tn-m{margin-top:14px}.bm-tn-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bm-tn-n small{display:block;font-size:12px;color:var(--u-muted,#8a919b)}.bm-tn-n b{font-size:24px;font-variant-numeric:tabular-nums}.bm-tn-n b.good{color:var(--u-good,#3fd08f)}.bm-tn-n b.bad{color:var(--u-bad,#ff6b6b)}body.bm-light .bm-tn-n b.good{color:#15803d}body.bm-light .bm-tn-n b.bad{color:#b91c1c}.bm-tn-g{height:8px;border-radius:4px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:8px}.bm-tn-g i{display:block;height:100%;background:#f59e0b}.bm-tn-g i.ok{background:#22a06b}.bm-tn-w{margin-top:8px;line-height:1.55}.bm-tn-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#content .bm-tn-go button{min-height:46px;margin:0}#content .bm-tn-go .primary{flex:1 1 220px}.bm-tn-s{margin-top:12px}#content .bm-tn-s button{display:block;width:100%;text-align:left;padding:12px;margin:8px 0 0;line-height:1.55;white-space:normal;height:auto}.bm-tn-s button span{display:block;font-weight:400;font-size:13.5px}.bm-tn-s button .bm-tn-l{font-size:12.5px;color:var(--u-muted,#8a919b)}.bm-tn-f{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.bm-tn-f label{flex:1 1 30%;font-size:12px}.bm-tn-f select{width:100%;min-height:44px}#modal .bm-tn-p button{min-height:44px;margin:0}';
+  css.textContent='.bm-tn-o{margin-top:6px}.bm-tn-b{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:12px;margin-top:12px}.bm-tn-e{padding:12px 0 4px}.bm-tn-r,.bm-tn-p{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}.bm-tn-v{text-align:right;line-height:1.3}.bm-tn-v b{font-size:18px;font-variant-numeric:tabular-nums}.bm-tn-v small{display:block;font-size:11.5px;color:var(--u-muted,#8a919b);white-space:nowrap}#content .bm-tn-x{min-width:44px;min-height:44px;padding:0}.bm-tn-add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#content .bm-tn-add button{min-height:44px;padding:0 4px;margin:0}.bm-tn-m{margin-top:14px}.bm-tn-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bm-tn-n small{display:block;font-size:12px;color:var(--u-muted,#8a919b)}.bm-tn-n b{font-size:24px;font-variant-numeric:tabular-nums}.bm-tn-n b.good{color:var(--u-good,#3fd08f)}.bm-tn-n b.bad{color:var(--u-bad,#ff6b6b)}body.bm-light .bm-tn-n b.good{color:#15803d}body.bm-light .bm-tn-n b.bad{color:#b91c1c}.bm-tn-g{height:8px;border-radius:4px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:8px}.bm-tn-g i{display:block;height:100%;background:#f59e0b}.bm-tn-g i.ok{background:#22a06b}.bm-tn-w{margin-top:8px;line-height:1.55}.bm-tn-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#content .bm-tn-go button{min-height:46px;margin:0}#content .bm-tn-go .primary{flex:1 1 220px}.bm-tn-s{margin-top:12px}#content .bm-tn-s button{display:block;width:100%;text-align:left;padding:12px;margin:8px 0 0;line-height:1.55;white-space:normal;height:auto}.bm-tn-s button span{display:block;font-weight:400;font-size:13.5px}.bm-tn-s button .bm-tn-l{font-size:12.5px;color:var(--u-muted,#8a919b)}.bm-tn-f{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.bm-tn-f label{flex:1 1 30%;font-size:12px}.bm-tn-f select{width:100%;min-height:44px}#modal .bm-tn-p button{min-height:44px;margin:0}';
   document.head.appendChild(css);
 })();
 </script>
