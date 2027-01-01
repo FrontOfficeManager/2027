@@ -13990,6 +13990,15 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     return 1+Math.min(.35,d<0?-d*(long?.09:.06):d*(w.abroad?.08:w.short?.05:.015));
   }
 
+  function nonFAAsk(p){
+    const Y=Number(S.year)+(Number(S.month)>=11?1:0),u=wishRoll(p,Y+1300);if(u<.45)return 0;
+    const age=Number(p.age)||27,loyal=(typeof window.bmHomeLoyalty==='function'?Number(window.bmHomeLoyalty(p,Number(p.team)))||0:0);
+    let a=u<.8?.06+(u-.45)/.35*.07:.13+(u-.8)/.2*.09,need=8,svc=0;
+    try{need=Number(window.bmRequiredFASeasons(p))||8;svc=Number(window.bmFAServiceYears(p))||0;}catch(e){}
+    if(svc>=need-1)a*=1.15;if(age>=33)a*=.6;if(p.contractPersonality==='팀에 헌신적')a*=.4;
+    return a*Math.max(0,1-loyal*2.5);
+  }
+  window.bmNonFAAsk=nonFAAsk;
   function expectedMultiYearBase(p, years){
     const ovr=Number(p?.overall)||70, age=Number(p?.age)||26;
     const cur=Math.max(.5,Number(p?.salary)||.5);
@@ -14033,7 +14042,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       <div class="sub">${p.age}세 · ${p.pos} · OVR ${p.overall} · 현재 연봉 ${money(p.salary)} · 남은 샐러리캡 ${money(capRoom(t))} · 사용 가능 비용 ${money(t.budget)}</div>
       <div class="bm-mf-note bm-nf-wish">희망 기간 <b>${wish.y}년</b> · ${wish.why}</div>
       <div class="notice" style="margin:10px 0">주전·핵심 선수를 FA 전에 <b>2~12년</b> 계약으로 묶을 수 있습니다. 희망 기간과 다르면 선수가 돈을 더 요구합니다. <b>9~10월</b>에는 협상할 수 없고, 계약금은 즉시 예산에서 차감되며 연봉+계약금 안분액이 경쟁균형세(샐러리캡)에 반영됩니다. 1·2월 체결 시 첫해 연봉도 즉시 지급됩니다.</div>
-      <div class="sub" style="margin:0 0 8px">선수 측 예상 기대액: 연 <b>${money(est.annualBase)}</b> · ${defY}년 총 <b>${money(est.totalMarket)}</b> 내외 (성격에 따라 협상 여지 있음)</div>
+      <div class="sub" style="margin:0 0 8px">선수 측 예상 기대액: 연 <b>${money(est.annualBase)}</b> · ${defY}년 총 <b>${money(est.totalMarket)}</b> 내외 (더 요구하는 선수도 있음)</div>
       ${est.loyalty>0?`<div class="notice" style="border-color:#f0c66b">팀 로열티 <b>${Math.round(est.loyalty*100)}%</b> · 원클럽맨/프랜차이즈 스타로 시장가보다 낮은 조건도 수용할 수 있습니다.</div>`:''}
       <div class="grid two">
         <label class="field">계약 기간 (2~${maxY}년)<select id="bmNonFAYears" onchange="bmNonFAPreview(${p.id},this.value);if(window.bmOptNote)bmOptNote('nfOut',${p.id})">${yearOpts}</select></label>
@@ -14114,7 +14123,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
 
     // 숨겨진 선수 성격에 따른 수락/거절 판정
     const pers=ensureContractPersonality(p)||'총액 중점';
-    const base=expectedMultiYearBase(p,years);if(optout)base.totalMarket*=1-window.bmOptDisc(p,years,optout);
+    const base=expectedMultiYearBase(p,years),ask=nonFAAsk(p);base.totalMarket*=1+ask;if(optout)base.totalMarket*=1-window.bmOptDisc(p,years,optout);
     const guaranteed=salary*years+bonus;
     const totalPkg=guaranteed+option;
     let score=0, hint='';
@@ -14143,10 +14152,11 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       hint='불확실한 옵션보다는 연봉과 계약금 등 확실한 보장 금액을 더 원합니다.';
     }
 
-    if(score<0){if(Math.abs(years-wish.y)>=2&&hint.indexOf('가까운 계약')<0)hint+=` 희망 기간은 ${wish.y}년입니다.`;reject(hint);return;}
+    const more=x=>guaranteed>0&&x<=guaranteed*.12?` 보장 금액이 총 ${money(Math.ceil(x*10+.001)/10)} 더 필요합니다.`:' 아직 차이가 큽니다.';
+    if(score<0){if(hint.indexOf('가까운 계약')<0)hint+=more(-score);if(Math.abs(years-wish.y)>=2&&hint.indexOf('가까운 계약')<0)hint+=` 희망 기간은 ${wish.y}년입니다.`;reject(hint);return;}
     /* 계약 옵션 가치: 선수 옵션은 선수에게 유리, 구단 옵션은 불리 */
     const optVal=salary*({player:[.5,.8,1],team:[-.25,-.4,-.5],mutual:[.15,.25,.35]}[contractOpt]||[0,0,0])[optionN-1];
-    if(score+optVal<0){reject(hint||'계약 옵션 조건까지 포함하면 아직 부족합니다.');return;}
+    if(score+optVal<0){reject('계약 옵션 조건까지 포함하면 아직 부족합니다.'+more(-score-optVal));return;}
 
     // 계약 체결: 계약금은 즉시, 연봉은 다음 시즌 3월(1·2월 체결 시 즉시) 정산
     t.budget=Math.round((Number(t.budget||0)-immediate)*10)/10;
