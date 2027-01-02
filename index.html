@@ -6402,7 +6402,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
   }
   window.bmDeriveAndUpdatePitcher=function(p,s){
   if(!p||!s)return;
-  const g=Math.max(0,Number(s.g||0));
+  const g=Math.max(0,Number(s.g||0)),sv0=Number(s.sv||0),hd0=Number(s.hold||0),w0=Number(s.w||0),l0=Number(s.l||0);
   if(p.pos==="선발"&&Number(s.w||0)>22){s.w=22;}
   if(Number(s.sv||0)>45){s.sv=45;}
   if(Number(s.hold||0)>40){s.hold=40;}
@@ -6420,6 +6420,7 @@ bmHook('nextMonth','SEC08/4',function(_prev){return function(){const old=S.month
       }
     }
   }
+  if(p.stats&&s===p.stats.season)[['sv',sv0],['hold',hd0],['w',w0],['l',l0]].forEach(([k,v])=>{let d=v-Number(s[k]||0);const M=p.stats.monthly||[];for(let i=M.length-1;i>=0&&d>0;i--){const c=Math.min(d,Number(M[i][k])||0);if(c>0){M[i][k]-=c;d-=c;}}});
   derivePitching(s,leagueAverages());updateWAR(p,s);
 };
   window.bmDeriveAndUpdateHitter=function(p,s){if(!p||!s)return;deriveHitting(s,leagueAverages());updateWAR(p,s);};
@@ -10841,6 +10842,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     const c=(ev.tempCandidates||[]).find(x=>x.idx===idx);if(!c)return;
     const costEok=typeof usdToEok==='function'?usdToEok(c.askUSD):(c.askUSD*1300/100000000);
     if(team.budget-costEok<(typeof window.bmSpendFloor==='function'?window.bmSpendFloor(team):-999)){alert('구단 예산이 부족합니다.');return;}
+    if(typeof bmOrgCount==='function'&&bmOrgCount(team)>=68){alert('소속 정원 68명이 가득 차 대체 외국인을 등록할 수 없습니다. 선수단을 정리한 뒤 다시 진행해 주세요.');return;}
     team.budget-=costEok;
     if(inj){inj.foreignStatus='injured_rehab';inj.rehabMonthsLeft=Math.max(1,monthsOut(inj));inj.squad='잔류군';}
     const q=typeof mkPlayer==='function'?mkPlayer(S.user,0):{id:Date.now()};
@@ -15708,7 +15710,7 @@ if(typeof S!=="undefined"&&S?.teams&&typeof window.bmNormalizeTeamDefenseInnings
       target.bmContractStartYear=Number(S.month)>=11?S.year+1:S.year;
       target.salary=salary;target.years=years;target.contractYearsTotal=years;target.signingBonus=bonus;target.optionAnnual=r1(optTot/years);
       target.bmMegaDeal={kind:label,total,years,bonus,year:S.year};
-      if(Number(target.originTeam)!==Number(t.id)){target.teamServiceSeasons=0;target.registrationTeam=t.id;}
+      if(Number(target.originTeam)!==Number(t.id))target.teamServiceSeasons=0;target.registrationTeam=t.id;
       if(typeof bmRecordTeamMove==='function'&&Number(target.originTeam)!==Number(t.id))bmRecordTeamMove(target,t.name,target.bmContractStartYear);
       t.players.push(target);if(window.bmMv)window.bmMv.f(target,t.id,years,r1((total-bonus)/years),bonus);
       const paidNow=Number(t.bmSalaryPaidYear)===Number(S.year);
@@ -43541,7 +43543,7 @@ html{touch-action:manipulation}
   function ids(){
     var seen={},n=390000000;S.teams.forEach(function(t){(t.players||[]).forEach(function(p){if(!bad(p.id))seen[p.id]=1;});});
     S.teams.forEach(function(t){
-      (t.players||[]).forEach(function(p){if(bad(p.id)){while(seen[n])n++;p.id=n;seen[n]=1;}});
+      (t.players||[]).forEach(function(p){if(bad(p.id)){while(seen[n])n++;p.id=n;seen[n]=1;}if(p.registrationTeam!=null&&Number(p.registrationTeam)!==Number(t.id))p.registrationTeam=t.id;});
       if(t.franchiseExceptionId!=null&&!(t.players||[]).some(function(p){return Number(p.id)===Number(t.franchiseExceptionId);}))t.franchiseExceptionId=null;
     });
   }
