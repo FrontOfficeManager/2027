@@ -322,7 +322,7 @@ body.bm-light .bm-acct-del input{background:#fff;color:#0f172a}
    22. function bmBalanceFirstTeam — 1군 엔트리 정원 및 투타 비율 관리: 기본 29명(투수 14·타자 15), 9~10월 확대 엔트리 34명(투수 16·타자 1
    23. function teamRankMap — ===== 시즌 시상식 시스템 (MVP · 골든글러브 · KBO 수비상 · 클래식 스탯별 1등) =====
    24. window.bmFAGrade — ===== KBO FA 등급제(A·B·C) 배지 & 경쟁균형세(소프트캡) 제재금 =====
-   25. function ensureCareer — ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +2년 연장 + 취임 튜토리얼) =====
+   25. function ensureCareer — ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +1년 연장, 최대 15시즌 + 취임 튜토리얼) =====
    26. window.foreignStatText
    27. window.bmPrevPerfMult — ===== 직전 시즌 호성적 선수(외국인 · 내국인) 요구 연봉 상향 반영 =====
    28. function takenByTeam — ===== 스프링캠프 선점 품절 & 국내 캠프 플레이어 전용 =====
@@ -9909,11 +9909,11 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
   // 경쟁균형세 초과·하한 정산은 12월로 이동: window.bmSettleCompetitiveBalance (nextMonth 11→12)
 })();
 
-/* ===== SECTION 25: function ensureCareer — ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +2년 연장 + 취임 튜토리얼) ===== ===== */
-/* ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +2년 연장 + 취임 튜토리얼) ===== */
+/* ===== SECTION 25: function ensureCareer — ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +1년 연장, 최대 15시즌 + 취임 튜토리얼) ===== ===== */
+/* ===== 단장 커리어 · 게임 종료 시스템 (구단 유형별 해임 + 우승 1회당 +1년 연장, 최대 15시즌 + 취임 튜토리얼) ===== */
 (function(){
   'use strict';
-  const BASE_TERM = 10;
+  const BASE_TERM = 10, MAX_TERM = 15;
   function ensureCareer(){
     if(typeof S==='undefined'||!S)return null;
     if(!S.career){
@@ -9921,6 +9921,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         startYear:2027,
         termSeasons:BASE_TERM,
         ksWins:0,
+        termFloor:0,
         psMissStreak:0,
         bottom8Streak:0,
         bottom9Streak:0,
@@ -9932,6 +9933,8 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
         lastEvalYear:2026
       };
     }
+    /* 예전 규칙(+2년)으로 이미 받은 임기는 줄이지 않는다 */
+    if(S.career.termFloor==null)S.career.termFloor=BASE_TERM+(Number(S.career.ksWins)||0)*2;
     return S.career;
   }
   /* 해임 기준은 취임 당시 구단 성향으로 고정한다(유저 구단 성향은 순위로 바뀌지 않음). */
@@ -9949,7 +9952,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     return {missLimit:4, botType:'9~10위 2년 연속', botLimit:2, botRank:9, grace:3, finRule:false, summary:'첫 3시즌(2027~2029) 성적 해임 유예 · 4년 차부터 4년 연속 5강 탈락 또는 2년 연속 9~10위 시 해임'};
   }
   function effectiveTerm(c){
-    return BASE_TERM + (Number(c?.ksWins)||0)*2;
+    return Math.max(Number(c?.termFloor)||0,Math.min(MAX_TERM,BASE_TERM+(Number(c?.ksWins)||0)));
   }
   /* 단장 등급: 오래 한 것이 아니라 한 시즌 평균으로 매긴다. h=[순위,우승 여부] 목록 */
   const RANK_PT=[0,100,70,55,45,35,22,15,8,3,0];
@@ -10094,10 +10097,10 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       S.news.push({text:`[재정 경고] 경쟁균형세 초과 1년 차입니다. 다음 시즌에도 초과 시 해임됩니다.`,level:'high',year:Number(year),month:10});
     }
 
-    // 임기 완주 결산 (기본 10년 + KS 우승 1회당 +2년 연장)
+    // 임기 완주 결산 (기본 10년 + KS 우승 1회당 +1년, 최대 15시즌)
     const termTotal=effectiveTerm(c);
     if(!c.infiniteMode&&c.history.length>=termTotal){
-      c.endReason={type:'term_complete',title:`${termTotal}시즌 단장 임기 완주 결산`,reason:`${c.startYear}~${year}년까지 ${termTotal}시즌 임기(기본 10년${c.ksWins?` + 우승 연장 ${c.ksWins*2}년`:''})를 완주했습니다!`,year:Number(year),style:String(t.style||'')};
+      c.endReason={type:'term_complete',title:`${termTotal}시즌 단장 임기 완주 결산`,reason:`${c.startYear}~${year}년까지 ${termTotal}시즌 임기(기본 10년${termTotal>BASE_TERM?` + 우승 연장 ${termTotal-BASE_TERM}년`:''})를 완주했습니다!`,year:Number(year),style:String(t.style||'')};
       saveCareerRecord(c,careerFullHistory(c),'term');
       window.bmShowCareerModal(c.endReason);
       return c.endReason;
@@ -10216,7 +10219,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
     if(c.ended&&!c.recordSaved&&(effFired||effTerm))saveCareerRecord(c,hist,effFired?'fired':'term');
     const gradeShow=effFired?firedGrade(sum.grade):sum.grade;
     const extraNote=hist.length>(c.history||[]).length?` · 이후 진행된 ${hist.length-(c.history||[]).length}시즌도 함께 집계`:'';
-    const rows=hist.slice().reverse().map(h=>`<tr><td>${h.year}</td><td><b>${h.rank}위</b>${h.ksChamp?' <span class="tag good">KS 우승 (+2년)</span>':''}</td><td>${h.w}승 ${h.l}패 ${h.d}무</td><td>${h.pct}</td><td>${h.budget==null?'-':Number(h.budget).toFixed(1)+'억'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">아직 완료된 정규시즌 기록이 없습니다.</td></tr>';
+    const rows=hist.slice().reverse().map(h=>`<tr><td>${h.year}</td><td><b>${h.rank}위</b>${h.ksChamp?' <span class="tag good">KS 우승</span>':''}</td><td>${h.w}승 ${h.l}패 ${h.d}무</td><td>${h.pct}</td><td>${h.budget==null?'-':Number(h.budget).toFixed(1)+'억'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">아직 완료된 정규시즌 기록이 없습니다.</td></tr>';
     const actions=effFired
       ? `<button class="primary" onclick="location.reload()">새 구단으로 다시 시작</button> <button onclick="bmShowLobby({restart:true})">명예의 전당</button>`
       : effTerm
@@ -10226,7 +10229,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
       ${(!effFired&&!effTerm)?'<button class="close" onclick="closeModal()">닫기</button>':''}
       <div class="eyebrow" style="color:${effFired?'#ef7777':'#f0c66b'}">${effFired?'CAREER TERMINATED':'CAREER SUMMARY'}</div>
       <h2>${eff?.title||`${t.name||''} 단장 커리어 현황`}</h2>
-      <div class="sub">${(eff?.reason||`임기 ${c.history.length} / ${termTotal}시즌 진행 중 (기본 10년 + 우승 연장 ${(c.ksWins||0)*2}년)`)+extraNote}</div>
+      <div class="sub">${(eff?.reason||`임기 ${c.history.length} / ${termTotal}시즌 진행 중 (기본 10년 + 우승 연장 ${termTotal-BASE_TERM}년)`)+extraNote}</div>
       <div class="grid four" style="margin:14px 0">
         <div class="card"><div class="muted">단장 등급</div><div class="metric" style="color:#f0c66b">${gradeShow}</div></div>
         <div class="card"><div class="muted">통산 성적 (${sum.seasons}시즌)</div><div class="metric" style="font-size:18px">${sum.w}승 ${sum.l}패 (${sum.pct})</div></div>
@@ -10297,7 +10300,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
           const warn=(!inGrace&&(c.psMissStreak>=rule.missLimit-1||(rule.botRank===8&&c.bottom8Streak>=rule.botLimit-1)||(rule.botRank===9&&c.bottom9Streak>=rule.botLimit-1)))||(rule.finRule&&c.taxStreak>=1);
           const trust=c.ended?'해임됨':inGrace?`유예 중 (${c.history.length}/${rule.grace}년)`:warn?'경질 위기':c.psMissStreak>=2?'주의':'안정';
           const trustCol=trust==='안정'||inGrace?'#39ca8b':trust==='주의'?'#f0c66b':'#ef7777';
-          const bonusTxt=c.ksWins?` (기본 10 + 우승 +${c.ksWins*2}년)`:'';
+          const bonusTxt=termTotal>BASE_TERM?` (기본 10 + 우승 +${termTotal-BASE_TERM}년)`:'';
           const card=`<div class="card" style="margin-bottom:14px;border:1px solid #2b3c58"><div class="split" style="flex-wrap:wrap;gap:8px"><div><span class="eyebrow">GM TENURE & OWNER TRUST</span><div style="margin-top:4px"><b>임기 ${c.infiniteMode?'무한 모드':`${Math.min(c.history.length+1,termTotal)} / ${termTotal}시즌${bonusTxt}`}</b> · 연속 5강 탈락 <b>${c.psMissStreak}/${rule.missLimit}년</b> · 단장 입지 <b style="color:${trustCol}">${trust}</b></div><div class="muted" style="font-size:11px;margin-top:3px">해임 조건: ${rule.summary}</div></div><button onclick="bmShowCareerModal()">커리어 결산 보기</button></div></div>`;
           const idx=html.indexOf('<div class="grid');
           if(idx!==-1)html=html.slice(0,idx)+card+html.slice(idx);
@@ -10368,7 +10371,7 @@ const next=window.nextMonth;if(typeof next==='function')bmHook('nextMonth','SEC1
           <div class="card" style="border:1px solid #f0c66b66">
             <div class="eyebrow" style="color:#f0c66b">임기 및 해임 조건</div>
             <div style="margin-top:8px;line-height:1.7;font-size:13px">
-              <div><b>기본 임기:</b> 10시즌 (2027~2036) · <b>우승 보너스:</b> KS 우승 1회당 <b>+2년 연장</b></div>
+              <div><b>기본 임기:</b> 10시즌 (2027~2036) · <b>우승 보너스:</b> KS 우승 1회당 <b>+1년 연장, 최대 15시즌</b></div>
               <div><b>해임 기준:</b> ${rule.summary}</div>
               <div class="muted" style="margin-top:6px">임기를 마치면 단장 등급과 역대 최고 라인업을 담은 <b>최종 결산</b>이 나오고, 팀은 <b>명예의 전당</b>에 저장됩니다.</div>
             </div>
@@ -28135,7 +28138,7 @@ body:has(#bm-auth-screen:not(.hidden)) .bm-u-scrim{display:none!important}
     return [
       {id:'hello',who:'ops',text:'단장님, 취임을 축하드립니다! 저는 <b>강운영</b>, 구단 운영팀장이에요. 화면마다 담당 직원들이 나와서 설명해 드릴 거예요. 첫 스토브리그를 같이 둘러볼게요.'},
       {id:'club',who:'ops',text:'우리 구단은 <b>'+esc(info.name||'')+'</b>예요. 구단주가 기대하는 성적을 내지 못하면 단장 자리가 위험해질 수 있어요.',
-        card:'<div><b>구단 성향</b> · '+esc(info.style||'-')+' · 운영 예산 '+esc(info.budget||'-')+'억</div><div><b>임기</b> · 10시즌 (한국시리즈 우승 1회마다 +2년)</div>'+(info.rule?'<div><b>해임 기준</b> · '+esc(info.rule)+'</div>':'')},
+        card:'<div><b>구단 성향</b> · '+esc(info.style||'-')+' · 운영 예산 '+esc(info.budget||'-')+'억</div><div><b>임기</b> · 10시즌 (한국시리즈 우승 1회마다 +1년, 최대 15시즌)</div>'+(info.rule?'<div><b>해임 기준</b> · '+esc(info.rule)+'</div>':'')},
       {id:'todo',who:'ops',page:'home',target:function(){return boxByText(/^이번 달 할 일$/,140);},text:'매달 해야 할 일이 여기에 모여요. <b>필수</b> 업무를 끝내야 다음 달로 넘어갈 수 있어요.'},
       {id:'kpi',who:'fin',page:'home',target:function(){return first(['#content .bm-u-kpis']);},text:'<b>사용 가능 예산</b>은 실제로 쓸 수 있는 돈, <b>샐러리캡 잔여</b>는 선수 연봉에 더 쓸 수 있는 한도예요. 두 지갑을 함께 봐야 해요. 캡을 넘기면 제재금이 나와요!'},
       {id:'goRoster',who:'ana',tap:true,target:function(){return navBtn('roster');},text:'선수 얘기는 제가 할게요. <b>선수단</b>을 눌러 보세요!'},
